@@ -1,0 +1,24 @@
+# Override local : monte le code source en bind (read-only) pour eviter un
+# rebuild Docker (le daemon ne peut pas pull l'image de base sur ce reseau).
+# Les donnees sont sur l'hote (./data) : source de verite unique, sauvegardable.
+services:
+  websearch-agent:
+    volumes: !override
+      - ./data:/app/data
+      - ./core:/app/core:ro
+      - ./sources:/app/sources:ro
+      - ./routes:/app/routes:ro
+      - ./migrations:/app/migrations:ro
+      - ./admin:/app/admin:ro
+      - ./docs-users:/app/docs-users:ro
+      - ./server.py:/app/server.py:ro
+      - ./agent.py:/app/agent.py:ro
+      - ./clients.py:/app/clients.py:ro
+      - ./threads.py:/app/threads.py:ro
+      - ${CORPUS_HOST_DIR:-./corpus}:/corpus:ro
+    environment:
+      - CORPUS_DIR=/corpus
+      - CORPUS_OVERLAY_DIR=/app/data/corpus-overlay
+      - CORPUS_INDEX_PATH=/app/data/corpus.sqlite
+      - RAG_MIN_RATIO=0.5
+      - RAG_CROSSLINGUAL=1

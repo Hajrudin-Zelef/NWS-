@@ -1,0 +1,134 @@
+services:
+  # ============================================================================
+  # WebSearch Agent — FastAPI server
+  # ============================================================================
+  websearch-agent:
+    build: .
+    image: websearch-agent:latest
+    container_name: websearch-agent
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:4500:4500"
+    env_file:
+      - .env
+    volumes:
+      - ${DATA_HOST_DIR:-./data}:/app/data
+      - ${CORPUS_HOST_DIR:-./corpus}:/corpus:ro
+    environment:
+      - PROVIDER=openrouter
+      - SEARXNG_URL=http://searxng:8080
+      - CORPUS_DIR=/corpus
+      - CORPUS_OVERLAY_DIR=/app/data/corpus-overlay
+    depends_on:
+      searxng:
+        condition: service_healthy
+    networks:
+      - websearch
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    sysctls:
+      - net.core.somaxconn=65535
+      - net.ipv4.tcp_max_syn_backlog=65535
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://localhost:4500/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ============================================================================
+  # SearXNG — Meta search engine
+  # ============================================================================
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    networks:
+      - websearch
+    volumes:
+      - searxng-data:/etc/searxng
+      - ./data/searxng-settings.yml:/etc/searxng/settings.yml:rw
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # ============================================================================
+  # Nginx — Reverse proxy HTTPS
+  # ============================================================================
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot
+    depends_on:
+      - websearch-agent
+    networks:
+      - websearch
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+
+# ============================================================================
+# Volumes
+# ============================================================================
+volumes:
+  searxng-data:
+    driver: local
+  certbot-www:
+    driver: local
+  certbot-conf:
+    driver: local
+
+# ============================================================================
+# Networks
+# ============================================================================
+networks:
+  websearch:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1500

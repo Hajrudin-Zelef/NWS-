@@ -1,0 +1,72 @@
+# === SENSIBLE (jamais en git) ===
+.env
+.env.swp
+# Liste de motifs infra du dépôt client (jamais versionnée)
+.publish-deny
+
+# === Python ===
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+
+# === IDE ===
+.idea/
+.vscode/
+
+# === Data (databases, logs, runtime) ===
+data/
+*.db
+*.log
+nohup.out
+
+# === Docker ===
+node_modules/
+
+# === Backups locaux ===
+*.bak
+*.bak.*
+*.or
+*.ancien
+
+# === Fichiers privés/docs (pas pour GitHub) ===
+SECURITY_AUDIT.md
+SECURITY_FIX_INSTRUCTIONS.md
+Bug hunt.md
+Rapport dev.md
+Rapport dev/
+Plan Jetables.md
+MIGRATION.md
+docs/PRIVE.md
+dsh-web-search-local/
+
+# === Tools opencode/claude (pas du projet) ===
+.agents/
+.claude/
+.opencode/
+agent/
+opencode.json
+skills-lock.json
+
+# === Local lourd / outils (non versionne) ===
+.opencode/
+.superpowers/
+.pytest_cache/
+Plan Offline/*.tar.gz
+Plan Offline/*.tgz
+Plan Offline/*.zip
+Plan Offline/.agents.tar
+backup-2026*/
+migrate-nginx*.tar.gz
+docs-users.tar.gz
+memoire.md
+
+# Sauvegardes locales horodatees
+*.bak-*
+
+# Operator Memory (brain local, jamais publie)
+.operator/
+backups/
+nginx.conf
+Plan Offline/

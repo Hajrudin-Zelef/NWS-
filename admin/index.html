@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WebSearch Admin">
+    <meta name="description" content="Interface d'administration pour WebSearch Agent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="WebSearch Admin">
+    <meta name="msapplication-TileColor" content="#3b82f6">
+    <meta name="msapplication-TileImage" content="/admin/img/icon-192.png">
+    <link rel="manifest" href="/admin/manifest.json">
+    <link rel="apple-touch-icon" href="/admin/img/icon-180.png">
+    <title>WebSearch Agent — Administration</title>
+    <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
+    <link rel="stylesheet" href="/admin/styles.css?v=20261123b">
+    <link rel="stylesheet" href="/admin/premium.css?v=20261210a">
+    <link rel="stylesheet" href="/admin/corpus.css?v=20261209c">
+    <script src="/admin/vendor/lucide.js"></script>
+    <script src="/admin/vendor/marked.min.js"></script>
+    <style>
+        /* Service page special */
+        .service-actions {
+            display: flex;
+            gap: var(--sp-3);
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Header -->
+    <header class="mobile-header" id="mobile-header">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+            <i data-lucide="menu"></i>
+        </button>
+        <div class="mobile-header-brand">
+            <img src="/admin/img/web.svg" alt="Logo">
+            <span>WebSearch</span>
+        </div>
+        <button class="mobile-menu-btn" onclick="document.querySelector('[data-page=chat]').click()" aria-label="Chat">
+            <i data-lucide="message-square"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+    <div class="layout">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <div class="sidebar-brand-icon"><img src="/admin/img/web.svg" alt="Logo" style="width:32px;height:32px;border-radius:8px;object-fit:cover"></div>
+                    <div class="sidebar-brand-text">
+                        <h1>WebSearch</h1>
+                        <small>Administration</small>
+                    </div>
+                </div>
+                    <button class="btn btn-primary" style="width:100%" onclick="document.querySelector('[data-page=chat]').click()">
+                    <i data-lucide="message-square" style="width:16px;height:16px"></i>
+                    Ouvrir le Chat
+                </button>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Overview</div>
+                    <div class="nav-item active" data-page="dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Dashboard</span>
+                    </div>
+                    <div class="nav-item" data-page="logs">
+                        <i data-lucide="terminal"></i>
+                        <span>Logs</span>
+                        <span class="badge badge-neutral nav-badge" id="log-count">0</span>
+                    </div>
+                    <div class="nav-item" data-page="threads">
+                        <i data-lucide="message-circle"></i>
+                        <span>Activité</span>
+                        <span class="badge badge-neutral nav-badge" id="thread-count">0</span>
+                        <span class="badge badge-danger nav-badge" id="act-err-badge" hidden title="Erreurs serveur récentes" style="margin-left:4px">0</span>
+                    </div>
+                    <div class="nav-item" data-page="deepsearch">
+                        <i data-lucide="telescope"></i>
+                        <span>Deepsearch</span>
+                    </div>
+                    <div class="nav-item" data-page="corpus">
+                        <i data-lucide="library"></i>
+                        <span>Corpus</span>
+                        <span class="badge badge-neutral nav-badge" id="corpus-count">0</span>
+                    </div>
+                    <a class="nav-item" data-page="chat">
+                        <i data-lucide="message-square"></i>
+                        <span>Chat</span>
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Configuration</div>
+                    <div class="nav-item" data-page="apikeys">
+                        <i data-lucide="key-round"></i>
+                        <span>Cles API</span>
+                    </div>
+                    <div class="nav-item" data-page="sources">
+                        <i data-lucide="globe"></i>
+                        <span>Sources</span>
+                    </div>
+                    <div class="nav-item" data-page="models">
+                        <i data-lucide="brain"></i>
+                        <span>Modeles</span>
+                    </div>
+
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Securite</div>
+                    <div class="nav-item" data-page="clients">
+                        <i data-lucide="key"></i>
+                        <span>Apps</span>
+                        <span class="badge badge-neutral nav-badge" id="clients-count">0</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">System</div>
+                    <div class="nav-item" data-page="metrics">
+                        <i data-lucide="bar-chart-3"></i>
+                        <span>Metriques</span>
+                    </div>
+                    <div class="nav-item" data-page="service">
+                        <i data-lucide="server"></i>
+                        <span>Service</span>
+                    </div>
+                    <div class="nav-item" data-page="settings">
+                        <i data-lucide="settings"></i>
+                        <span>Parametres</span>
+                    </div>
+                    <a class="nav-item" href="/admin/docs" target="_blank">
+                        <i data-lucide="book-open"></i>
+                        <span>Documentation</span>
+                        <i data-lucide="external-link" style="width:12px;height:12px;margin-left:auto;opacity:0.5"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-server-status">
+                    <div class="sidebar-server-dot" id="server-dot"></div>
+                    <span id="server-status-text">Detecte...</span>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="logout()" style="margin-top:var(--sp-2);width:100%">
+                    <i data-lucide="log-out" style="width:14px;height:14px"></i> Deconnexion
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main -->
+        <main class="main">
+            <!-- ═══ Dashboard ═══ -->
+            <div class="page active" id="page-dashboard">
+                <div class="dashboard-header">
+                    <h2 class="dashboard-title">Dashboard</h2>
+                    <p class="dashboard-subtitle">Vue d'ensemble de votre infrastructure AI</p>
+                </div>
+
+                <div id="dash-root"><div class="act-empty">Chargement…</div></div>
+            </div>
+
+            <!-- ═══ API Keys ═══ -->
+            <div class="page" id="page-apikeys">
+                <div class="apikeys-header">
+                    <div class="apikeys-header-left">
+                        <h2 class="dashboard-title">Cles API</h2>
+                        <p class="dashboard-subtitle">Configuration des fournisseurs IA et services externes</p>
+                    </div>
+                    <div class="apikeys-header-right">
+                        <div class="apikeys-meta-item">
+                            <span class="apikeys-meta-value" id="apikeys-configured">0 / 0</span>
+                            <span class="apikeys-meta-label">configures</span>
+                        </div>
+                        <div class="apikeys-status-badge" id="apikeys-status-badge">
+                            <span class="apikeys-status-dot"></span>
+                            <span>Configuration</span>
+                        </div>
+                        <div class="apikeys-meta-item">
+                            <span class="apikeys-meta-label">Derniere modif</span>
+                            <span class="apikeys-meta-value" id="apikeys-last-save">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-4 mb-6" id="apikeys-stats">
+                    <div class="apikeys-stat-card">
+                        <div class="apikeys-stat-icon success"><i data-lucide="check-circle-2"></i></div>
+                        <div class="apikeys-stat-info">
+                            <div class="apikeys-stat-value" id="apikeys-stat-connected">0</div>
+                            <div class="apikeys-stat-label">Services connectes</div>
+                        </div>
+                    </div>
+                    <div class="apikeys-stat-card">
+                        <div class="apikeys-stat-icon primary"><i data-lucide="brain"></i></div>
+                        <div class="apikeys-stat-info">
+                            <div class="apikeys-stat-value" id="apikeys-stat-llm">0</div>
+                            <div class="apikeys-stat-label">LLM configures</div>
+                        </div>
+                    </div>
+                    <div class="apikeys-stat-card">
+                        <div class="apikeys-stat-icon secondary"><i data-lucide="globe"></i></div>
+                        <div class="apikeys-stat-info">
+                            <div class="apikeys-stat-value" id="apikeys-stat-web">0</div>
+                            <div class="apikeys-stat-label">Connecteurs web</div>
+                        </div>
+                    </div>
+                    <div class="apikeys-stat-card">
+                        <div class="apikeys-stat-icon warning"><i data-lucide="shield"></i></div>
+                        <div class="apikeys-stat-info">
+                            <div class="apikeys-stat-value" id="apikeys-stat-status">—</div>
+                            <div class="apikeys-stat-label">Statut global</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="apikeys-form">
+                    <!-- Generated dynamically by renderAPIKeysForm() in apikeys.js -->
+                </form>
+            </div>
+
+            <!-- ═══ Sources ═══ -->
+            <div class="page" id="page-sources">
+                <div class="page-header">
+                    <h2 class="page-title">Sources de recherche</h2>
+                    <p class="page-subtitle">Activer ou desactiver les outils de recherche</p>
+                </div>
+
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="globe"></i> <span id="sources-count">Sources disponibles</span></div>
+                        <button class="btn btn-ghost btn-sm" onclick="loadSources()">
+                            <i data-lucide="refresh-cw"></i> Rafraichir
+                        </button>
+                    </div>
+                    <div id="sources-banner"></div>
+                    <div id="sources-list">
+                        <div class="skeleton skeleton-text wide"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text short"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Deepsearch ═══ -->
+            <div class="page" id="page-deepsearch">
+                <div class="page-header">
+                    <h2 class="page-title">Deepsearch</h2>
+                    <p class="page-subtitle">Corpus + web + synthese citee, avec le modele de votre choix</p>
+                </div>
+
+                <div class="ds-tabs">
+                    <button class="ds-tab active" data-ds-tab="ask" onclick="dsSwitchTab('ask')"><i data-lucide="search"></i> Interroger</button>
+                    <button class="ds-tab" data-ds-tab="history" onclick="dsSwitchTab('history')"><i data-lucide="history"></i> Historique</button>
+                    <button class="ds-tab" data-ds-tab="models" onclick="dsSwitchTab('models')"><i data-lucide="cpu"></i> Modeles</button>
+                    <button class="ds-tab" data-ds-tab="usage" onclick="dsSwitchTab('usage')"><i data-lucide="receipt"></i> Usage</button>
+                    <button class="ds-tab" data-ds-tab="help" onclick="dsSwitchTab('help')"><i data-lucide="book-open"></i> Aide</button>
+                </div>
+
+                <section class="ds-panel active" data-ds-panel="ask">
+                    <div class="card-static">
+                        <div class="ds-field">
+                            <label class="ds-label" for="ds-question">Question</label>
+                            <textarea id="ds-question" class="ds-textarea" maxlength="500" placeholder="Pose ta question… (Ctrl+Entree pour lancer)"></textarea>
+                            <div class="ds-char-count"><span id="ds-char-count">0</span>/500</div>
+                        </div>
+
+                        <div class="ds-controls-grid">
+                            <div class="ds-field">
+                                <label class="ds-label">Mode</label>
+                                <div class="ds-seg" id="ds-mode-seg">
+                                    <button type="button" class="ds-seg-btn active" data-mode="fast" onclick="dsSetMode('fast')"><i data-lucide="zap"></i> Fast</button>
+                                    <button type="button" class="ds-seg-btn" data-mode="deep" onclick="dsSetMode('deep')"><i data-lucide="layers"></i> Deep</button>
+                                </div>
+                                <input type="hidden" id="ds-mode" value="fast">
+                            </div>
+                            <div class="ds-field">
+                                <label class="ds-label">Modele</label>
+                                <select id="ds-model" class="ds-select"></select>
+                            </div>
+                            <div class="ds-field">
+                                <label class="ds-label">Sources max</label>
+                                <input id="ds-max-sources" class="ds-input" type="number" min="3" max="15" value="8">
+                            </div>
+                            <div class="ds-field">
+                                <label class="ds-label">Corpus max</label>
+                                <input id="ds-corpus-limit" class="ds-input" type="number" min="1" max="10" value="6">
+                            </div>
+                            <div class="ds-field">
+                                <label class="ds-label">Periode</label>
+                                <select id="ds-time-range" class="ds-select">
+                                    <option value="">Toutes dates</option>
+                                    <option value="day">24 h</option>
+                                    <option value="week">7 jours</option>
+                                    <option value="month">30 jours</option>
+                                    <option value="year">1 an</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="ds-toggles-row">
+                            <label class="ds-switch">
+                                <input type="checkbox" id="ds-use-corpus" checked>
+                                <span class="ds-switch-track"><span class="ds-switch-thumb"></span></span>
+                                <span class="ds-switch-label"><i data-lucide="database"></i> Corpus</span>
+                            </label>
+                            <label class="ds-switch">
+                                <input type="checkbox" id="ds-use-web" checked>
+                                <span class="ds-switch-track"><span class="ds-switch-thumb"></span></span>
+                                <span class="ds-switch-label"><i data-lucide="globe"></i> Web</span>
+                            </label>
+                            <label class="ds-switch">
+                                <input type="checkbox" id="ds-include-answer" checked>
+                                <span class="ds-switch-track"><span class="ds-switch-thumb"></span></span>
+                                <span class="ds-switch-label"><i data-lucide="file-text"></i> Reponse citee</span>
+                            </label>
+
+                            <div class="ds-actions">
+                                <button id="ds-run" class="btn btn-primary" onclick="dsRun()" title="Lancer (Ctrl+Entree)" aria-label="Lancer la recherche"><i data-lucide="arrow-up"></i></button>
+                                <button id="ds-cancel" class="btn btn-ghost" onclick="dsCancel()" style="display:none">Annuler</button>
+                            </div>
+                        </div>
+                        <div id="ds-error" class="ds-meta" style="color:var(--danger)"></div>
+                    </div>
+
+                    <div class="card-static ds-empty" id="ds-empty">
+                        <div class="ds-empty-icon"><i data-lucide="search-code"></i></div>
+                        <h3>Pose ta premiere question</h3>
+                        <p>Deepsearch combine ton corpus interne et le web pour une reponse citee, avec le modele de ton choix.</p>
+                        <div class="ds-suggestions">
+                            <button class="ds-chip" onclick="dsFillExample(this)">Comment configurer un VLAN sur FortiGate ?</button>
+                            <button class="ds-chip" onclick="dsFillExample(this)">Qui a gagne la coupe du monde 2026 ?</button>
+                            <button class="ds-chip" onclick="dsFillExample(this)">Quelles sont les bonnes pratiques BGP ?</button>
+                        </div>
+                    </div>
+
+                    <div class="card-static ds-loading" id="ds-loading" style="display:none">
+                        <div class="skeleton skeleton-text wide"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text short"></div>
+                        <div class="ds-loading-sources">
+                            <div class="skeleton skeleton-card"></div>
+                            <div class="skeleton skeleton-card"></div>
+                            <div class="skeleton skeleton-card"></div>
+                        </div>
+                    </div>
+
+                    <div class="card-static ds-result" id="ds-result-card" style="display:none">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="file-text"></i> Reponse</div>
+                            <div style="display:flex;gap:var(--sp-2)">
+                                <button class="btn btn-ghost btn-sm" onclick="dsCopyAnswer()"><i data-lucide="copy"></i> Copier</button>
+                                <button class="btn btn-ghost btn-sm" onclick="dsExport('md')">.md</button>
+                                <button class="btn btn-ghost btn-sm" onclick="dsExport('json')">.json</button>
+                            </div>
+                        </div>
+                        <div class="ds-result-top">
+                            <div id="ds-coverage"></div>
+                            <div id="ds-meta" class="ds-meta-chips"></div>
+                        </div>
+                        <div id="ds-answer" class="ds-answer"></div>
+                        <div id="ds-feedback" class="ds-feedback"></div>
+                        <div class="ds-sources-head"><i data-lucide="list"></i> Sources</div>
+                        <div id="ds-sources" class="ds-sources-list"></div>
+                    </div>
+                </section>
+
+                <section class="ds-panel" data-ds-panel="history">
+                    <div class="ds-kpis" id="ds-history-kpis"></div>
+                    <div class="card-static">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="history"></i> Historique local</div>
+                            <button class="btn btn-ghost btn-sm" onclick="dsClearHistory()"><i data-lucide="trash-2"></i> Tout effacer</button>
+                        </div>
+                        <div id="ds-history" class="ds-history-list"></div>
+                    </div>
+                </section>
+
+                <section class="ds-panel" data-ds-panel="models">
+                    <div class="card-static">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="cpu"></i> Catalogue de modeles</div>
+                            <button class="btn btn-ghost btn-sm" onclick="dsLoadModels(true)"><i data-lucide="refresh-cw"></i> Rafraichir</button>
+                        </div>
+                        <div id="ds-models-summary" class="ds-meta"></div>
+                        <div class="ds-table-wrap" id="ds-models-table"></div>
+                    </div>
+                </section>
+
+                <section class="ds-panel" data-ds-panel="usage">
+                    <div class="card-static">
+                        <div class="card-header"><div class="card-title"><i data-lucide="receipt"></i> Usage et couts</div></div>
+                        <div id="ds-usage-budget" class="ds-budget"></div>
+                        <div class="ds-table-wrap" id="ds-usage-table"></div>
+                    </div>
+                </section>
+
+                <section class="ds-panel" data-ds-panel="help">
+                    <div class="card-static">
+                        <div class="card-title" style="margin-bottom:var(--sp-3)">Appeler l'API</div>
+                        <pre id="ds-help-curl" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)"></pre>
+                        <div class="ds-meta">Limites : fast 2 requetes / 15 s · deep 4 / 30 s · 2 sources payantes par requete · cache 5 min.</div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ═══ Corpus ═══ -->
+            <div class="page" id="page-corpus">
+                
+
+                <div class="page-header" style="display:flex;align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
+                    <div style="min-width:0">
+                        <h2 class="page-title">Corpus documentaire</h2>
+                        <p class="page-subtitle">Base locale (lecture seule) + couche de surcharge versionnée — explorer, éditer, vérifier</p>
+                    </div>
+                    <div style="margin-left:auto;display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap">
+                        <label class="corpus-hint" style="display:flex;align-items:center;gap:6px">
+                            <input type="checkbox" id="corpus-force"> force
+                        </label>
+                        <button class="btn btn-secondary btn-sm" id="btn-corpus-verify" onclick="corpusRunVerify()">
+                            <i data-lucide="shield-check"></i> Vérifier
+                        </button>
+                        <button class="btn btn-primary btn-sm" id="btn-corpus-rebuild" onclick="rebuildCorpus()">
+                            <i data-lucide="refresh-cw"></i> Réindexer
+                        </button>
+                    </div>
+                </div>
+                <div id="corpus-rebuild-status" class="corpus-hint" style="margin-bottom:var(--sp-3)"></div>
+
+                <div class="corpus-tabs" role="tablist">
+                    <button class="corpus-tab active" data-corpus-tab="overview" onclick="corpusSwitchTab('overview')"><i data-lucide="layout-dashboard"></i> Vue d'ensemble</button>
+                    <button class="corpus-tab" data-corpus-tab="collections" onclick="corpusSwitchTab('collections')"><i data-lucide="layers"></i> Collections</button>
+                    <button class="corpus-tab" data-corpus-tab="explorer" onclick="corpusSwitchTab('explorer')"><i data-lucide="table-2"></i> Explorateur</button>
+                    <button class="corpus-tab" data-corpus-tab="search" onclick="corpusSwitchTab('search')"><i data-lucide="search"></i> Recherche</button>
+                    <button class="corpus-tab" data-corpus-tab="health" onclick="corpusSwitchTab('health')"><i data-lucide="activity"></i> Santé / Qualité</button>
+                </div>
+
+                <!-- ══ Vue d'ensemble ══ -->
+                <section class="corpus-panel active" id="corpus-panel-overview">
+                    <div class="cv-status" id="cv-status">
+                        <a class="cv-status-item" href="#" onclick="corpusSwitchTab('health');return false">
+                            <span class="cv-status-label">Santé</span>
+                            <span class="cv-status-value" id="cv-health">—</span>
+                        </a>
+                        <a class="cv-status-item" href="#" onclick="corpusSwitchTab('search');return false">
+                            <span class="cv-status-label">Dernière calibration</span>
+                            <span class="cv-status-value" id="cv-calib">—</span>
+                        </a>
+                        <div class="cv-status-item">
+                            <span class="cv-status-label">Dernier build</span>
+                            <span class="cv-status-value" id="cv-lastbuild-banner">—</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-4 mb-6">
+                        <div class="card">
+                            <div class="card-header"><div class="card-icon"><i data-lucide="file-text"></i></div><h3>Chunks actifs</h3></div>
+                            <div class="card-value" id="cv-chunks">0</div>
+                            <div class="card-label"><span id="cv-collections">0</span> collections · <span id="cv-tombstones">0</span> retirés</div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><div class="card-icon"><i data-lucide="tag"></i></div><h3>Version</h3></div>
+                            <div class="card-value" id="cv-version">—</div>
+                            <div class="card-label">schéma <span id="cv-schema">—</span></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><div class="card-icon"><i data-lucide="hard-drive"></i></div><h3>Index</h3></div>
+                            <div class="card-value" id="cv-size">0 Mo</div>
+                            <div class="card-label" id="cv-overlay">overlay —</div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><div class="card-icon"><i data-lucide="clock"></i></div><h3>Dernier build</h3></div>
+                            <div class="card-value" id="cv-lastbuild">—</div>
+                            <div class="card-label"><span id="cv-buildsec">0</span> s</div>
+                        </div>
+                    </div>
+
+                    <div class="card-static mb-6">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="git-branch"></i> Couches</div>
+                            <span class="corpus-hint" style="margin-left:auto">base immuable + surcharge git</span>
+                        </div>
+                        <div class="cv-layers-bar" id="cv-layers-bar">
+                            <i class="cv-seg base" id="cv-seg-base"></i>
+                            <i class="cv-seg add" id="cv-seg-add"></i>
+                            <i class="cv-seg override" id="cv-seg-override"></i>
+                            <i class="cv-seg tomb" id="cv-seg-tomb"></i>
+                        </div>
+                        <div class="grid grid-4">
+                            <div><div class="corpus-label">Base</div><div class="card-value" id="cv-layer-base">0</div></div>
+                            <div><div class="corpus-label">Ajouts</div><div class="card-value" id="cv-layer-add">0</div></div>
+                            <div><div class="corpus-label">Surcharges</div><div class="card-value" id="cv-layer-override">0</div></div>
+                            <div><div class="corpus-label">Tombstones</div><div class="card-value" id="cv-layer-tomb">0</div></div>
+                        </div>
+                    </div>
+
+                    <div class="card-static">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="layers"></i> Collections</div>
+                            <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="corpusSwitchTab('collections')">Tout voir</button>
+                        </div>
+                        <div id="cv-collections-list"><div class="corpus-empty">Chargement…</div></div>
+                    </div>
+                </section>
+
+                <!-- ══ Collections ══ -->
+                <section class="corpus-panel" id="corpus-panel-collections">
+                    <div class="corpus-split">
+                        <div class="corpus-table-wrap">
+                            <table class="corpus-table">
+                                <thead><tr><th>Collection</th><th>Chunks</th><th>Relation</th><th>Couche</th><th>MAJ</th></tr></thead>
+                                <tbody id="corpus-collections-body"><tr><td colspan="5"><div class="corpus-empty">Chargement…</div></td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="corpus-reader" id="corpus-collection-detail">
+                            <div class="corpus-empty">Sélectionnez une collection pour voir son manifeste et sa répartition.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══ Explorateur ══ -->
+                <section class="corpus-panel" id="corpus-panel-explorer">
+                    <div class="corpus-toolbar">
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cx-q">Filtre plein texte</label>
+                            <input class="corpus-input" id="cx-q" placeholder="titre, mot-clé…">
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cx-collection">Collection</label>
+                            <select class="corpus-select" id="cx-collection"><option value="">Toutes</option></select>
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cx-domain">Domaine</label>
+                            <input class="corpus-input" id="cx-domain" placeholder="ex : reseau">
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cx-role">Rôle</label>
+                            <input class="corpus-input" id="cx-role" placeholder="ex : guide">
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cx-layer">Couche</label>
+                            <select class="corpus-select" id="cx-layer">
+                                <option value="">Toutes</option>
+                                <option value="base">base</option>
+                                <option value="override">override</option>
+                                <option value="add">add</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:var(--sp-2)">
+                            <button class="btn btn-secondary btn-sm" onclick="corpusExplorerReset()">Réinitialiser</button>
+                            <button class="btn btn-primary btn-sm" onclick="corpusExplorerLoad(1)">Filtrer</button>
+                        </div>
+                    </div>
+
+                    <div id="cx-empty-filter" class="cx-empty-filter hidden"></div>
+
+                    <div class="corpus-split">
+                        <div>
+                            <div class="corpus-hint" id="cx-count" style="margin-bottom:6px">—</div>
+                            <div class="corpus-table-wrap">
+                                <table class="corpus-table">
+                                    <thead><tr><th>Chunk</th><th>Domaine</th><th>Couche</th><th>Taille</th></tr></thead>
+                                    <tbody id="cx-body"><tr><td colspan="5"><div class="corpus-empty">Chargement…</div></td></tr></tbody>
+                                </table>
+                            </div>
+                            <div class="corpus-pager">
+                                <button class="btn btn-secondary btn-sm" id="cx-prev" onclick="corpusExplorerPage(-1)">Précédent</button>
+                                <span class="corpus-hint" id="cx-page">page 1</span>
+                                <button class="btn btn-secondary btn-sm" id="cx-next" onclick="corpusExplorerPage(1)">Suivant</button>
+                                <button class="btn btn-ghost btn-sm" onclick="corpusNewChunk()"><i data-lucide="plus"></i> Nouveau</button>
+                            </div>
+                        </div>
+                        <div class="corpus-reader" id="cx-reader">
+                            <div class="corpus-empty">Sélectionnez un chunk pour le lire ou l'éditer.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══ Recherche ══ -->
+                <section class="corpus-panel" id="corpus-panel-search">
+                    <div class="corpus-toolbar corpus-toolbar-search">
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cs-q">Requête</label>
+                            <input class="corpus-input" id="cs-q" placeholder="Ex : Qu'est-ce que Kimi K3 ?">
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cs-collection">Collection</label>
+                            <select class="corpus-select" id="cs-collection"><option value="">Toutes</option></select>
+                        </div>
+                        <div class="corpus-field">
+                            <label class="corpus-label" for="cs-limit">Extraits</label>
+                            <select class="corpus-select" id="cs-limit">
+                                <option value="3" selected>3</option><option value="5">5</option>
+                                <option value="8">8</option><option value="10">10</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="btn-corpus-search" onclick="searchCorpus()"><i data-lucide="search"></i> Chercher</button>
+                    </div>
+                    <div class="card-static mb-6" style="margin-top:var(--sp-4)">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="file-text"></i> Résultat</div>
+                            <div id="cs-badges" style="margin-left:auto;display:flex;gap:var(--sp-2);flex-wrap:wrap"></div>
+                        </div>
+                        <div id="cs-results"><div class="corpus-empty">Lance une recherche pour voir les extraits et l'état de couverture.</div></div>
+                    </div>
+                    <div class="card-static">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="flask-conical"></i> Calibration de la porte</div>
+                            <div style="margin-left:auto;display:flex;gap:var(--sp-2);flex-wrap:wrap">
+                                <button class="btn btn-secondary btn-sm" onclick="setCalibFilter('all')">Toutes</button>
+                                <button class="btn btn-secondary btn-sm" onclick="setCalibFilter('real')">Réelles</button>
+                                <button class="btn btn-secondary btn-sm" onclick="setCalibFilter('off')">Hors sujet</button>
+                                <button class="btn btn-ghost btn-sm" id="btn-calib-export" onclick="corpusExportCalibration()"><i data-lucide="download"></i> Exporter</button>
+                                <button class="btn btn-primary btn-sm" id="btn-calib-all" onclick="runCalibration()"><i data-lucide="play"></i> Exécuter</button>
+                            </div>
+                        </div>
+                        <div id="corpus-calib-summary" class="corpus-hint" style="margin-bottom:var(--sp-3)">18 requêtes de référence.</div>
+                        <div id="corpus-calib-list"></div>
+                    </div>
+
+                    <div class="card-static" style="margin-top:var(--sp-4)">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="history"></i> Historique de recherche</div>
+                            <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="corpusClearSearchHistory()">
+                                <i data-lucide="trash-2"></i> Vider
+                            </button>
+                        </div>
+                        <div id="cs-history"><div class="corpus-empty">Aucune recherche pour l'instant.</div></div>
+                    </div>
+                </section>
+
+                <!-- ══ Santé / Qualité ══ -->
+                <section class="corpus-panel" id="corpus-panel-health">
+                    <div class="card-static mb-6">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="shield-check"></i> Rapport de vérification</div>
+                            <div style="margin-left:auto;display:flex;gap:var(--sp-2);flex-wrap:wrap">
+                                <div id="ch-filters" class="ch-filters"></div>
+                                <button class="btn btn-primary btn-sm" id="btn-corpus-fix" onclick="corpusRunFix()"><i data-lucide="wrench"></i> Corriger</button>
+                            </div>
+                        </div>
+                        <div id="ch-badges" style="display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)"></div>
+                        <div id="ch-issues"><div class="corpus-empty"><button class="btn btn-primary btn-sm" onclick="corpusRunVerify()"><i data-lucide="shield-check"></i> Lancer la vérification</button></div></div>
+                    </div>
+
+                    <div class="card-static">
+                        <div class="card-header">
+                            <div class="card-title"><i data-lucide="copy"></i> Doublons</div>
+                            <div style="margin-left:auto">
+                                <button class="btn btn-secondary btn-sm" id="btn-corpus-duplicates" onclick="corpusRunDuplicates()">
+                                    <i data-lucide="search"></i> Analyser
+                                </button>
+                            </div>
+                        </div>
+                        <div id="ch-duplicates"><div class="corpus-empty">Analyse en lecture seule — aucun fichier n'est modifié.</div></div>
+                    </div>
+                </section>
+
+                <!-- Détail corpus en modal natif (mobile) -->
+                <dialog class="corpus-modal" id="corpus-modal" aria-modal="true" aria-labelledby="corpus-modal-title">
+                    <div class="corpus-modal-panel">
+                        <header class="corpus-modal-head">
+                            <span class="corpus-modal-title" id="corpus-modal-title">Détail</span>
+                            <button type="button" class="corpus-modal-x" id="corpus-modal-x" onclick="corpusCloseDetail()" aria-label="Fermer le détail">×</button>
+                        </header>
+                        <div class="corpus-modal-body" id="corpus-modal-body"></div>
+                    </div>
+                </dialog>
+
+            </div>
+
+            <!-- ═══ Models ═══ -->
+            <div class="page" id="page-models">
+                <div class="page-header">
+                    <h2 class="page-title">Modeles LLM</h2>
+                    <p class="page-subtitle">Modele de chat et budgets reellement utilises</p>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="brain"></i> Modele de chat</div>
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Modele servi pour /chat</label>
+                        <select class="input" id="models-current">
+                            <option value="">Chargement…</option>
+                        </select>
+                        <div class="settings-form-hint" id="models-current-hint"></div>
+                        <div class="settings-form-hint" id="models-last-served"></div>
+                    </div>
+                </div>
+
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="settings"></i> Budgets et timeouts</div>
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="input-group">
+                            <label class="input-label">max_tokens outils</label>
+                            <input type="number" class="input" id="set-max-tokens-tool" min="100" max="8000">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">max_tokens synthese</label>
+                            <input type="number" class="input" id="set-max-tokens-synthesis" min="100" max="8000">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Marge raisonnement</label>
+                            <input type="number" class="input" id="set-reasoning-headroom" min="0" max="4000">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Timeout outils (s)</label>
+                            <input type="number" class="input" id="set-tool-timeout" min="1" max="120" step="0.5">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Timeout synthese (s)</label>
+                            <input type="number" class="input" id="set-synthesis-timeout" min="1" max="120" step="0.5">
+                        </div>
+                    </div>
+                    <div class="flex gap-3 mt-4">
+                        <button onclick="saveModelConfig()" class="btn btn-primary">
+                            <i data-lucide="save"></i> Sauvegarder
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Clients (Apps) ═══ -->
+            <div class="page" id="page-clients">
+                <div class="clients-header">
+                    <div class="clients-header-left">
+                        <h2 class="dashboard-title">Apps connectees</h2>
+                        <p class="dashboard-subtitle">Gerer les applications qui utilisent votre API</p>
+                    </div>
+                    <div class="clients-header-right">
+                        <div class="clients-meta-item">
+                            <span class="clients-meta-value" id="clients-stat-total">0</span>
+                            <span class="clients-meta-label">Apps</span>
+                        </div>
+                        <div class="clients-meta-item">
+                            <span class="clients-meta-value" id="clients-stat-requests">0</span>
+                            <span class="clients-meta-label">Requetes</span>
+                        </div>
+                        <button onclick="showCreateClientModal()" class="btn btn-primary btn-sm">
+                            <i data-lucide="plus" style="width:14px;height:14px"></i> Ajouter une app
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-4 mb-6" id="clients-stats-grid">
+                    <div class="clients-stat-card">
+                        <div class="clients-stat-icon success"><i data-lucide="check-circle-2"></i></div>
+                        <div class="clients-stat-info">
+                            <div class="clients-stat-value" id="clients-stat-active">0</div>
+                            <div class="clients-stat-label">Actives</div>
+                        </div>
+                    </div>
+                    <div class="clients-stat-card">
+                        <div class="clients-stat-icon warning"><i data-lucide="pause-circle"></i></div>
+                        <div class="clients-stat-info">
+                            <div class="clients-stat-value" id="clients-stat-inactive">0</div>
+                            <div class="clients-stat-label">Desactivees</div>
+                        </div>
+                    </div>
+                    <div class="clients-stat-card">
+                        <div class="clients-stat-icon primary"><i data-lucide="activity"></i></div>
+                        <div class="clients-stat-info">
+                            <div class="clients-stat-value" id="clients-stat-today">0</div>
+                            <div class="clients-stat-label">Aujourd'hui</div>
+                        </div>
+                    </div>
+                    <div class="clients-stat-card">
+                        <div class="clients-stat-icon secondary"><i data-lucide="trophy"></i></div>
+                        <div class="clients-stat-info">
+                            <div class="clients-stat-value" id="clients-stat-top">—</div>
+                            <div class="clients-stat-label">Plus actif</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clients List -->
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="list"></i> Liste des apps</div>
+                    </div>
+                    <div id="clients-list">
+                        <div class="skeleton skeleton-text wide"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                    </div>
+                </div>
+
+                <!-- API Usage Info -->
+                <div class="card-static mt-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="info"></i> Comment utiliser</div>
+                    </div>
+                    <div class="clients-usage-info">
+                        <div class="clients-usage-step">
+                            <div class="clients-usage-num">1</div>
+                            <div class="clients-usage-text">
+                                <strong>Obtenez votre cle</strong>
+                                <p>Creez une app et copiez la cle API generee</p>
+                            </div>
+                        </div>
+                        <div class="clients-usage-step">
+                            <div class="clients-usage-num">2</div>
+                            <div class="clients-usage-text">
+                                <strong>Ajoutez le header</strong>
+                                <p>Envoyez <code>X-API-Key: ws_votre_cle</code> dans vos requetes</p>
+                            </div>
+                        </div>
+                        <div class="clients-usage-step">
+                            <div class="clients-usage-num">3</div>
+                            <div class="clients-usage-text">
+                                <strong>Suivez l'activite</strong>
+                                <p>Consultez les logs et statistiques ici</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ═══ Chat ═══ -->
+            <div class="page page-chat" id="page-chat">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="chat-messages-inner" id="chat-inner">
+                        <div class="chat-welcome" id="welcome">
+                            <div class="chat-welcome-icon">
+                                <img src="/admin/img/web.svg" alt="Logo" style="width:48px;height:48px;border-radius:12px;object-fit:cover">
+                            </div>
+                            <h1>Comment puis-je vous aider ?</h1>
+                            <p>Posez une question, lancez une recherche ou analysez des informations avec votre agent IA.</p>
+                            <div class="chat-suggestions">
+                                <div class="suggestion-card" onclick="useSuggestion(this)">
+                                    <div class="suggestion-card-icon blue"><i data-lucide="globe"></i></div>
+                                    <div class="suggestion-card-text">
+                                        <h3>Recherche Web</h3>
+                                        <p>Explique le machine learning</p>
+                                    </div>
+                                </div>
+                                <div class="suggestion-card" onclick="useSuggestion(this)">
+                                    <div class="suggestion-card-icon purple"><i data-lucide="file-search"></i></div>
+                                    <div class="suggestion-card-text">
+                                        <h3>Analyse</h3>
+                                        <p>Recherche les dernieres actualites IA</p>
+                                    </div>
+                                </div>
+                                <div class="suggestion-card" onclick="useSuggestion(this)">
+                                    <div class="suggestion-card-icon green"><i data-lucide="git-compare"></i></div>
+                                    <div class="suggestion-card-text">
+                                        <h3>Comparaison</h3>
+                                        <p>Compare Claude et GPT</p>
+                                    </div>
+                                </div>
+                                <div class="suggestion-card" onclick="useSuggestion(this)">
+                                    <div class="suggestion-card-icon yellow"><i data-lucide="file-text"></i></div>
+                                    <div class="suggestion-card-text">
+                                        <h3>Resume</h3>
+                                        <p>Resume cet article pour moi</p>
+                                    </div>
+                                </div>
+                                <div class="suggestion-card" onclick="useSuggestion(this)">
+                                    <div class="suggestion-card-icon red"><i data-lucide="radar"></i></div>
+                                    <div class="suggestion-card-text">
+                                        <h3>Veille</h3>
+                                        <p>Veille technologique IA</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <div class="chat-input-wrap">
+                        <div class="chat-input-box">
+                            <textarea id="chat-input"
+                                placeholder="Posez une question, recherchez une information ou demandez une analyse..."
+                                rows="1"></textarea>
+                            <div class="chat-input-actions">
+                                <button class="chat-input-action" title="Pieces jointes" onclick="toast('Fonctionnalite bientot disponible', 'info')">
+                                    <i data-lucide="paperclip"></i>
+                                </button>
+                                <button class="chat-input-action" title="Recherche web" onclick="toast('Recherche web activee', 'info')">
+                                    <i data-lucide="globe"></i>
+                                </button>
+                                <button class="btn-send" id="btn-send" onclick="sendChat()">
+                                    <i data-lucide="arrow-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chat-input-hint">
+                            Entree pour envoyer &middot; Shift+Entree pour un saut de ligne &middot;
+                            <kbd>&#8984;N</kbd> nouvelle conversation
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Threads ═══ -->
+            <div class="page" id="page-threads">
+                <div class="act-head">
+                    <div>
+                        <h2 class="dashboard-title">Activité API</h2>
+                        <p class="dashboard-subtitle">Appels, applications, modèles, erreurs et coûts</p>
+                    </div>
+                    <div class="act-controls">
+                        <select id="act-range" class="act-select" onchange="actSetRange(this.value)">
+                            <option value="1h">1 heure</option>
+                            <option value="24h" selected>24 heures</option>
+                            <option value="7d">7 jours</option>
+                            <option value="30d">30 jours</option>
+                        </select>
+                        <select id="act-ai" class="act-select" onchange="actSetAi(this.value)"><option value="0">Tous les appels</option><option value="1">Appels IA seulement</option></select>
+                        <button onclick="loadThreads()" class="btn btn-sm btn-secondary"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Actualiser</button>
+                        <button id="act-auto" onclick="actToggleAuto()" class="btn btn-sm btn-secondary" title="Rafraîchir toutes les 10 s">Auto-refresh</button>
+                    </div>
+                </div>
+                <div class="act-tabs" id="act-tabs">
+                    <button class="act-tab active" data-tab="overview" onclick="actTab('overview')">Vue d'ensemble</button>
+                    <button class="act-tab" data-tab="explore" onclick="actTab('explore')">Explorer</button>
+                    <button class="act-tab" data-tab="trends" onclick="actTab('trends')">Tendances</button>
+                    <button class="act-tab" data-tab="slow" onclick="actTab('slow')">Appels lents</button>
+                    <button class="act-tab" data-tab="logs" onclick="actTab('logs')">Journal des appels</button>
+                    <button class="act-tab" data-tab="feedback" onclick="actTab('feedback')">Feedback</button>
+                </div>
+                <div class="act-pane" id="act-pane-overview"><div class="act-empty">Chargement…</div></div>
+                <div class="act-pane" id="act-pane-explore" hidden></div>
+                <div class="act-pane" id="act-pane-trends" hidden></div>
+                <div class="act-pane" id="act-pane-slow" hidden></div>
+                <div class="act-pane" id="act-pane-logs" hidden></div>
+                <div class="act-pane" id="act-pane-feedback" hidden></div>
+                <div class="act-pane" id="act-pane-convs" hidden>
+                    <div hidden>
+                        <span id="threads-stat-total"></span><span id="threads-stat-today"></span><span id="threads-stat-week"></span><span id="threads-stat-recent"></span><span id="threads-total-count"></span>
+                    </div>
+                    <div class="threads-toolbar">
+                        <div class="threads-search-wrap">
+                            <i data-lucide="search" style="width:14px;height:14px"></i>
+                            <input type="text" id="threads-search" class="threads-search-input" placeholder="Rechercher une conversation...">
+                        </div>
+                    </div>
+                    <div id="threads-list"></div>
+                </div>
+            </div>
+
+            
+<!-- ═══ Logs ═══ -->
+            <div class="page" id="page-logs">
+                <div class="logs-header">
+                    <div class="logs-header-left">
+                        <h2 class="dashboard-title">Logs</h2>
+                        <p class="dashboard-subtitle">Journal systeme en temps reel</p>
+                    </div>
+                    <div class="logs-header-right">
+                        <button class="btn btn-ghost btn-sm" onclick="navigate('threads')"><i data-lucide="list"></i> Appels API</button>
+                        <div class="logs-live-indicator" id="logs-live-badge">
+                            <span class="logs-live-dot"></span>
+                            <span class="logs-live-text">Live</span>
+                        </div>
+                        <div class="logs-meta-item">
+                            <span class="logs-meta-label">Derniere maj</span>
+                            <span class="logs-meta-value" id="logs-last-update">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-4 mb-6" id="logs-stats">
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon success"><i data-lucide="activity"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-count-total">0</div>
+                            <div class="logs-stat-label">Total</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon danger"><i data-lucide="x-circle"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-count-error">0</div>
+                            <div class="logs-stat-label">Errors</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon warning"><i data-lucide="alert-triangle"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-count-warn">0</div>
+                            <div class="logs-stat-label">Warnings</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon primary"><i data-lucide="check-circle-2"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-count-info">0</div>
+                            <div class="logs-stat-label">Info</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="logs-toolbar">
+                    <div class="logs-toolbar-left">
+                        <div class="logs-search-wrap">
+                            <i data-lucide="search" style="width:14px;height:14px"></i>
+                            <input type="text" id="logs-search" class="logs-search-input" placeholder="Rechercher..." oninput="filterLogs()">
+                        </div>
+                        <div class="logs-filter-group">
+                            <button class="logs-filter-btn active" data-filter="all" onclick="setLogLevel('all', this)">Tous</button>
+                            <button class="logs-filter-btn" data-filter="error" onclick="setLogLevel('error', this)">
+                                <span class="logs-filter-dot error"></span> Errors
+                            </button>
+                            <button class="logs-filter-btn" data-filter="warning" onclick="setLogLevel('warning', this)">
+                                <span class="logs-filter-dot warning"></span> Warnings
+                            </button>
+                            <button class="logs-filter-btn" data-filter="info" onclick="setLogLevel('info', this)">
+                                <span class="logs-filter-dot info"></span> Info
+                            </button>
+                        </div>
+                        <div class="logs-filter-group">
+                            <button class="logs-filter-btn active" data-filter="all" onclick="setLogCategory('all', this)">Toutes sources</button>
+                            <button class="logs-filter-btn" data-filter="auth" onclick="setLogCategory('auth', this)">Auth</button>
+                            <button class="logs-filter-btn" data-filter="llm" onclick="setLogCategory('llm', this)">LLM</button>
+                            <button class="logs-filter-btn" data-filter="search" onclick="setLogCategory('search', this)">Search</button>
+                            <button class="logs-filter-btn" data-filter="routing" onclick="setLogCategory('routing', this)">Routing</button>
+                            <button class="logs-filter-btn" data-filter="cache" onclick="setLogCategory('cache', this)">Cache</button>
+                            <button class="logs-filter-btn" data-filter="corpus" onclick="setLogCategory('corpus', this)">Corpus</button>
+                            <button class="logs-filter-btn" data-filter="http" onclick="setLogCategory('http', this)">HTTP</button>
+                            <button class="logs-filter-btn" data-filter="system" onclick="setLogCategory('system', this)">Systeme</button>
+                        </div>
+                        <select id="logs-range" class="logs-search-input" style="flex:none;width:96px;padding:6px 10px" onchange="filterLogs()"><option value="0">Tout</option><option value="15">15 min</option><option value="60">1 h</option><option value="1440">24 h</option><option value="10080">7 j</option></select>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#64748b;cursor:pointer;white-space:nowrap"><input type="checkbox" id="logs-noise" onchange="filterLogs()"> Bruit</label>
+                    </div>
+                    <div class="logs-toolbar-right">
+                        <button onclick="startLogs()" class="btn btn-sm btn-primary" id="btn-logs-start" title="Demarrer le stream">
+                            <i data-lucide="play" style="width:12px;height:12px"></i> Stream
+                        </button>
+                        <button onclick="stopLogs()" class="btn btn-sm btn-danger hidden" id="btn-logs-stop" title="Mettre en pause">
+                            <i data-lucide="pause" style="width:12px;height:12px"></i> Pause
+                        </button>
+                        <button onclick="clearLogs()" class="btn btn-sm btn-ghost" title="Effacer les logs">
+                            <i data-lucide="trash-2" style="width:12px;height:12px"></i>
+                        </button>
+                        <button onclick="downloadLogs()" class="btn btn-sm btn-ghost" title="Telecharger">
+                            <i data-lucide="download" style="width:12px;height:12px"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Logs Timeline -->
+                <div class="logs-viewer" id="log-output">
+                    <div class="logs-empty" id="logs-empty-state">
+                        <div class="logs-empty-icon"><i data-lucide="activity" style="width:32px;height:32px"></i></div>
+                        <div class="logs-empty-title">Aucun evenement detecte</div>
+                        <div class="logs-empty-desc">Les journaux systeme apparaitront ici en temps reel.</div>
+                        <button onclick="startLogs()" class="btn btn-sm btn-primary" style="margin-top:var(--sp-4)">
+                            <i data-lucide="play" style="width:12px;height:12px"></i> Actualiser
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Service ═══ -->
+            <div class="page" id="page-service">
+                <div class="page-header">
+                    <h2 class="page-title">Service</h2>
+                    <p class="page-subtitle">Controler le serveur websearch-agent</p>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="server"></i> Contrôle du service</div>
+                        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="navigate('metrics')"><i data-lucide="activity"></i> Santé serveur</button>
+                    </div>
+                    <div class="flex items-center gap-4 mb-4">
+                        <div id="service-status">
+                            <div class="skeleton skeleton-text short"></div>
+                        </div>
+                    </div>
+                    <div class="service-actions">
+                        <button onclick="serviceAction('restart')" class="btn btn-primary">
+                            <i data-lucide="rotate-cw"></i> Redemarrer
+                        </button>
+                        <button onclick="serviceAction('stop')" class="btn btn-danger">
+                            <i data-lucide="power"></i> Arreter
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="zap"></i> Actions rapides</div>
+                    </div>
+                    <div class="service-actions">
+                        <button onclick="clearCache()" class="btn btn-secondary">
+                            <i data-lucide="eraser"></i> Vider le cache
+                        </button>
+                        <button onclick="location.reload()" class="btn btn-ghost">
+                            <i data-lucide="refresh-cw"></i> Recharger la page
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Metriques ═══ -->
+            <div class="page" id="page-metrics">
+                <div class="dashboard-header">
+                    <div>
+                        <h2 class="dashboard-title">Metriques</h2>
+                        <p class="dashboard-subtitle">CPU, mémoire, disque, température, dépendances et saturation</p>
+                    </div>
+                    <div class="metrics-live-wrap">
+                        <span class="live-dot" id="metrics-live-badge"></span>
+                        <span class="live-text" id="metrics-live-text">En attente</span>
+                    </div>
+                </div>
+
+                <div class="act-tabs" id="metrics-tabs">
+                    <button class="act-tab active" data-mt="server" onclick="mtTab('server')">Serveur</button>
+                    <button class="act-tab" data-mt="sources" onclick="mtTab('sources')">Sources</button>
+                    <button class="act-tab" data-mt="budget" onclick="mtTab('budget')">Budget</button>
+                    <button class="act-tab" data-mt="alerts" onclick="mtTab('alerts')">Alertes</button>
+                </div>
+
+                <div class="ob-pane" id="mt-pane-server">
+
+                <div class="metrics-notice" id="metrics-notice" hidden>
+                    <div class="metrics-notice-icon"><i data-lucide="alert-triangle"></i></div>
+                    <div class="metrics-notice-body">
+                        <div class="metrics-notice-title">Santé serveur indisponible</div>
+                        <div class="metrics-notice-desc" id="metrics-notice-desc"></div>
+                    </div>
+                </div>
+
+                <div class="act-kpis" id="system-kpis"></div>
+
+                <div class="act-grid2">
+                    <div class="act-card">
+                        <div class="act-card-h">Dépendances</div>
+                        <div id="system-deps"></div>
+                    </div>
+                    <div class="act-card">
+                        <div class="act-card-h">Saturation & processus</div>
+                        <div id="system-saturation"></div>
+                    </div>
+                </div>
+
+                <div class="act-grid2">
+                    <div class="act-card">
+                        <div class="act-card-h">Cache</div>
+                        <div id="system-cache"></div>
+                    </div>
+                    <div class="act-card">
+                        <div class="act-card-h">Rate-limit & port</div>
+                        <div id="system-rate"></div>
+                    </div>
+                </div>
+
+                </div><!-- /mt-pane-server -->
+
+                <div class="ob-pane" id="mt-pane-sources" hidden></div>
+                <div class="ob-pane" id="mt-pane-budget" hidden></div>
+                
+                <div class="ob-pane" id="mt-pane-alerts" hidden></div>
+            </div>
+
+            <!-- ═══ Settings ═══ -->
+
+        </main>
+    </div>
+
+    <dialog class="settings-modal" id="settings-modal" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="settings-modal-head">
+            <button type="button" class="settings-modal-back" id="settings-back" onclick="settingsBackToMenu()" aria-label="Retour" hidden><i data-lucide="arrow-left"></i></button>
+            <div class="settings-modal-head-text">
+                <h2 class="settings-modal-title" id="settings-modal-title">Paramètres</h2>
+                <p class="settings-modal-desc" id="settings-modal-desc">Préférences et configuration de votre compte</p>
+            </div>
+            <button type="button" class="settings-modal-x" id="settings-modal-x" onclick="closeSettingsModal()" aria-label="Fermer les parametres" autofocus>×</button>
+        </div>
+        <div class="settings-modal-body">
+            <div id="settings-mobile-menu" class="settings-mobile-menu"></div>
+                
+
+                <div class="settings-layout">
+                    <!-- Sidebar -->
+                    <nav class="settings-sidebar">
+                        <div class="settings-sidebar-nav">
+                            <button class="settings-sidebar-item active" data-settings="general" data-group="Compte">
+                                <i data-lucide="user"></i> General
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="appearance" data-group="Application">
+                                <i data-lucide="palette"></i> Apparence
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="ai" data-group="Application">
+                                <i data-lucide="sparkles"></i> IA
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="account" data-group="Compte">
+                                <i data-lucide="circle-user"></i> Compte
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="security" data-group="Compte">
+                                <i data-lucide="shield"></i> Securite
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="integrations" data-group="Application">
+                                <i data-lucide="plug"></i> Applications
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="plugins" data-group="Application">
+                                <i data-lucide="blocks"></i> Plugins
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="developer" data-group="Application">
+                                <i data-lucide="code"></i> Developpeur
+                            </button>
+                            <button class="settings-sidebar-item" data-settings="data" data-group="Compte">
+                                <i data-lucide="database"></i> Donnees
+                            </button>
+                            <div class="settings-sidebar-divider"></div>
+                            <button class="settings-sidebar-item settings-sidebar-danger" data-settings="danger" data-group="Danger">
+                                <i data-lucide="trash-2"></i> Zone danger
+                            </button>
+                        </div>
+                    </nav>
+
+                    <!-- Content -->
+                    <div class="settings-content">
+
+                        <!-- ═══ General ═══ -->
+                        <div class="settings-section active" id="settings-general">
+                            <div class="profile-card">
+                                <div class="profile-avatar"><i data-lucide="user"></i></div>
+                                <div class="profile-info">
+                                    <div class="profile-name" id="display-name">Utilisateur</div>
+                                    <div class="profile-email" id="display-email">admin@websearch.local</div>
+                                    <div class="profile-meta">
+                                        <span class="profile-meta-item"><i data-lucide="calendar"></i> Membre depuis Jan 2026</span>
+                                        <span class="profile-meta-item"><i data-lucide="shield-check"></i> Admin</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Informations personnelles</div>
+                                        <div class="settings-card-desc">Gerez vos informations de profil</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nom complet</label>
+                                    <input id="set-fullname" type="text" class="settings-form-input" placeholder="Votre nom">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nom d'affichage</label>
+                                    <input id="set-displayname" type="text" class="settings-form-input" placeholder="Comment vous apparaître">
+                                    <div class="settings-form-hint">C'est le nom que l'IA utilisera pour vous addresser</div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Langue</label>
+                                    <select id="set-language" class="settings-form-select">
+                                        <option value="fr">Français</option>
+                                        <option value="en">English</option>
+                                        <option value="es">Español</option>
+                                        <option value="de">Deutsch</option>
+                                    </select>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Fuseau horaire</label>
+                                    <select id="set-timezone" class="settings-form-select">
+                                        <option value="Europe/Paris">Europe/Paris (UTC+1)</option>
+                                        <option value="Europe/London">Europe/London (UTC+0)</option>
+                                        <option value="America/New_York">America/New_York (UTC-5)</option>
+                                        <option value="America/Los_Angeles">America/Los_Angeles (UTC-8)</option>
+                                        <option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Appearance ═══ -->
+                        <div class="settings-section" id="settings-appearance">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Theme</div>
+                                        <div class="settings-card-desc">Choisissez l'apparence de l'interface</div>
+                                    </div>
+                                </div>
+                                <div class="radio-cards" id="theme-selector">
+                                    <label class="radio-card selected" data-theme="dark">
+                                        <input type="radio" name="theme" value="dark" checked>
+                                        <div class="radio-card-icon"><i data-lucide="moon"></i></div>
+                                        <div class="radio-card-title">Sombre</div>
+                                        <div class="radio-card-desc">Mode nuit</div>
+                                    </label>
+                                    <label class="radio-card" data-theme="light">
+                                        <input type="radio" name="theme" value="light">
+                                        <div class="radio-card-icon"><i data-lucide="sun"></i></div>
+                                        <div class="radio-card-title">Clair</div>
+                                        <div class="radio-card-desc">Mode jour</div>
+                                    </label>
+                                    <label class="radio-card" data-theme="system">
+                                        <input type="radio" name="theme" value="system">
+                                        <div class="radio-card-icon"><i data-lucide="monitor"></i></div>
+                                        <div class="radio-card-title">Systeme</div>
+                                        <div class="radio-card-desc">Selon l'appareil</div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Interface</div>
+                                        <div class="settings-card-desc">Personnalisez l'affichage</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Taille de police</label>
+                                    <select id="set-font-size" class="settings-form-select">
+                                        <option value="small">Petite</option>
+                                        <option value="medium" selected>Moyenne</option>
+                                        <option value="large">Grande</option>
+                                    </select>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Animations</div>
+                                        <div class="toggle-row-desc">Activez les transitions et animations fluides</div>
+                                    </div>
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-animations" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Messages en une colonne</div>
+                                        <div class="toggle-row-desc">Afficher les messages sur toute la largeur</div>
+                                    </div>
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-wide-messages">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ AI ═══ -->
+                        <div class="settings-section" id="settings-ai">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Assistant IA</div>
+                                        <div class="settings-card-desc">Configurez le comportement de l'agent</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nom de l'assistant</label>
+                                    <input id="set-ai-name" type="text" class="settings-form-input" placeholder="WebSearch Agent">
+                                    <div class="settings-form-hint">Comment l'assistant s'auto-identifie</div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">System Prompt</label>
+                                    <textarea id="set-system-prompt" class="settings-form-textarea" rows="6"
+                                        placeholder="Instructions pour l'agent IA..."></textarea>
+                                    <div class="settings-form-hint">Laissez vide pour le prompt par defaut</div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Style de reponse</div>
+                                        <div class="settings-card-desc">Comment l'IA doit repondre</div>
+                                    </div>
+                                </div>
+                                <div class="radio-cards" id="response-style-selector">
+                                    <label class="radio-card selected" data-style="balanced">
+                                        <input type="radio" name="response-style" value="balanced" checked>
+                                        <div class="radio-card-icon"><i data-lucide="scale"></i></div>
+                                        <div class="radio-card-title">Equilibre</div>
+                                        <div class="radio-card-desc">Clair et complet</div>
+                                    </label>
+                                    <label class="radio-card" data-style="concise">
+                                        <input type="radio" name="response-style" value="concise">
+                                        <div class="radio-card-icon"><i data-lucide="minus"></i></div>
+                                        <div class="radio-card-title">Concise</div>
+                                        <div class="radio-card-desc">Droit au but</div>
+                                    </label>
+                                    <label class="radio-card" data-style="detailed">
+                                        <input type="radio" name="response-style" value="detailed">
+                                        <div class="radio-card-icon"><i data-lucide="align-left"></i></div>
+                                        <div class="radio-card-title">Detaillee</div>
+                                        <div class="radio-card-desc">Explications completes</div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Vitesse de recherche</div>
+                                        <div class="settings-card-desc">Compromis entre rapidite et qualite</div>
+                                    </div>
+                                </div>
+                                <div class="radio-cards" id="search-speed-selector">
+                                    <label class="radio-card" data-speed="fast">
+                                        <input type="radio" name="search-speed" value="fast">
+                                        <div class="radio-card-icon"><i data-lucide="zap"></i></div>
+                                        <div class="radio-card-title">Rapide</div>
+                                        <div class="radio-card-desc">1 modele, timeouts courts</div>
+                                    </label>
+                                    <label class="radio-card selected" data-speed="normal">
+                                        <input type="radio" name="search-speed" value="normal" checked>
+                                        <div class="radio-card-icon"><i data-lucide="clock"></i></div>
+                                        <div class="radio-card-title">Normale</div>
+                                        <div class="radio-card-desc">2 modeles, equilibre</div>
+                                    </label>
+                                    <label class="radio-card" data-speed="deep">
+                                        <input type="radio" name="search-speed" value="deep">
+                                        <div class="radio-card-icon"><i data-lucide="search"></i></div>
+                                        <div class="radio-card-title">Approfondie</div>
+                                        <div class="radio-card-desc">3 modeles, plus lent</div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Marqueurs de refus</div>
+                                        <div class="settings-card-desc">Expressions declenchant un refus</div>
+                                    </div>
+                                </div>
+                                <div class="tags-container" id="tags-refusal">
+                                    <input type="text" class="tags-input" id="tag-input-refusal" placeholder="Ajouter un marqueur...">
+                                </div>
+                                <div class="settings-form-hint" style="margin-top:var(--sp-2)"><strong>Entree</strong> pour ajouter</div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Account ═══ -->
+                        <div class="settings-section" id="settings-account">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Mot de passe</div>
+                                        <div class="settings-card-desc">Modifier le mot de passe admin (conserve au redemarrage)</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Mot de passe actuel</label>
+                                    <input id="pw-current" type="password" class="settings-form-input" placeholder="••••••••">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nouveau mot de passe</label>
+                                    <input id="pw-new" type="password" class="settings-form-input" placeholder="••••••••">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Confirmer</label>
+                                    <input id="pw-confirm" type="password" class="settings-form-input" placeholder="••••••••">
+                                </div>
+                                <button class="btn-save-settings" style="margin-top:var(--sp-3)" onclick="changePassword()">
+                                    <i data-lucide="key"></i> Mettre a jour le mot de passe
+                                </button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Sessions actives</div>
+                                        <div class="settings-card-desc">Appareils connectes a votre compte</div>
+                                    </div>
+                                </div>
+                                <div id="sessions-list">
+                                    <div class="session-item">
+                                        <div class="session-icon"><i data-lucide="loader"></i></div>
+                                        <div class="session-info">
+                                            <div class="session-device">Chargement...</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Security ═══ -->
+                        <div class="settings-section" id="settings-security">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Authentification a deux facteurs</div>
+                                        <div class="settings-card-desc">Securisez votre compte avec 2FA</div>
+                                    </div>
+                                    <span class="status-badge warning" id="badge-2fa">Non activee</span>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Activer la 2FA</div>
+                                        <div class="toggle-row-desc">Utilisez une application d'authentification</div>
+                                    </div>
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-2fa" onchange="toggle2FA(this.checked)">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Niveau de securite</div>
+                                        <div class="settings-card-desc">Evaluation de la protection de votre compte</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap" id="security-badges">
+                                    <span class="status-badge success">Mot de passe fort</span>
+                                    <span class="status-badge warning">2FA desactivee</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Applications ═══ -->
+                        <div class="settings-section" id="settings-integrations">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Ajouter une application</div>
+                                        <div class="settings-card-desc">Creez une cle API pour une app externe</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nom de l'application</label>
+                                    <input id="new-app-name" type="text" class="settings-form-input" placeholder="Mon application">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Description</label>
+                                    <input id="new-app-desc" type="text" class="settings-form-input" placeholder="Optionnel">
+                                </div>
+                                <button class="btn-save-settings" style="margin-top:var(--sp-3)" onclick="createApp()">
+                                    <i data-lucide="plus"></i> Creer et obtenir la cle API
+                                </button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Clients API</div>
+                                        <div class="settings-card-desc">Applications externees connectees a votre agent</div>
+                                    </div>
+                                </div>
+                                <div id="api-clients-list">
+                                    <div class="plugin-card">
+                                        <div class="plugin-icon"><i data-lucide="loader"></i></div>
+                                        <div class="plugin-info"><div class="plugin-name">Chargement...</div></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Webhooks</div>
+                                        <div class="settings-card-desc">Notifications automatiques vers vos services</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">URL du webhook</label>
+                                    <input id="set-webhook-url" type="url" class="settings-form-input" placeholder="https://votre-service.com/webhook">
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Activer les webhooks</div>
+                                        <div class="toggle-row-desc">Envoyer les evenements a l'URL configuree</div>
+                                    </div>
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-webhooks" onchange="saveDeveloper()">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Plugins ═══ -->
+                        <div class="settings-section" id="settings-plugins">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Sources de recherche</div>
+                                        <div class="settings-card-desc">Activez ou desactivez les sources</div>
+                                    </div>
+                                </div>
+                                <div class="plugins-list" id="plugins-list">
+                                    <div class="plugin-card">
+                                        <div class="plugin-icon"><i data-lucide="loader"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Chargement...</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Modules metier</div>
+                                        <div class="settings-card-desc">Connectez votre agent a vos workflows</div>
+                                    </div>
+                                </div>
+                                <div class="plugins-list">
+                                    <div class="plugin-card" data-module="productivity">
+                                        <div class="plugin-icon" style="background:var(--primary-dim);color:var(--primary)"><i data-lucide="check-square"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Productivity</div>
+                                            <div class="plugin-desc">Gestion des taches, planification, memorisation du contexte. Synchronisation calendrier, e-mails et chats.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="design">
+                                        <div class="plugin-icon" style="background:var(--secondary-dim);color:var(--secondary)"><i data-lucide="palette"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Design</div>
+                                            <div class="plugin-desc">Workflows de conception, critiques, gestion de systemes de design, redaction UX, audits d'accessibilite.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="marketing">
+                                        <div class="plugin-icon" style="background:var(--success-dim);color:var(--success)"><i data-lucide="megaphone"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Marketing</div>
+                                            <div class="plugin-desc">Creation de contenu, planification de campagnes, analyse de performance, coherence de marque, suivi concurrentiel.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="engineering">
+                                        <div class="plugin-icon" style="background:var(--warning-dim);color:var(--warning)"><i data-lucide="code"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Engineering</div>
+                                            <div class="plugin-desc">Standups, revue de code, decisions d'architecture, reponse aux incidents, documentation technique.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="data">
+                                        <div class="plugin-icon" style="background:rgba(236,72,153,0.12);color:#ec4899"><i data-lucide="bar-chart-3"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Data</div>
+                                            <div class="plugin-desc">Redaction de SQL, exploration de donnees, generation d'insights, visualisations et dashboards.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="finance">
+                                        <div class="plugin-icon" style="background:rgba(34,197,94,0.12);color:#22c55e"><i data-lucide="banknote"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Finance</div>
+                                            <div class="plugin-desc">Workflows financiers et comptables, ecritures de journal, rapprochements, etats financiers, analyses d'ecarts.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="product_management">
+                                        <div class="plugin-icon" style="background:rgba(99,102,241,0.12);color:#6366f1"><i data-lucide="rocket"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Product Management</div>
+                                            <div class="plugin-desc">Specifications fonctionnelles, planification de feuilles de route, synthese de retours utilisateurs.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="pdf_viewer">
+                                        <div class="plugin-icon" style="background:rgba(168,85,247,0.12);color:#a855f7"><i data-lucide="file-text"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">PDF Viewer</div>
+                                            <div class="plugin-desc">Visualisation, annotation et signature de PDF. Marquage de contrats, remplissage de formulaires, tampons d'approbation.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="sales">
+                                        <div class="plugin-icon" style="background:rgba(239,68,68,0.12);color:#ef4444"><i data-lucide="trending-up"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Sales</div>
+                                            <div class="plugin-desc">Prospection, redaction d'offres, strategies commerciales, preparation aux appels, gestion du pipeline.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="operations">
+                                        <div class="plugin-icon" style="background:rgba(20,184,166,0.12);color:#14b8a6"><i data-lucide="settings"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Operations</div>
+                                            <div class="plugin-desc">Gestion des fournisseurs, documentation des processus, gestion du changement, planification des capacites.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="legal">
+                                        <div class="plugin-icon" style="background:rgba(234,179,8,0.12);color:#eab308"><i data-lucide="scale"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Legal</div>
+                                            <div class="plugin-desc">Revision de contrats, tri de NDAs, workflows de conformite, memoires juridiques, recherches de precedents.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="enterprise_search">
+                                        <div class="plugin-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6"><i data-lucide="search"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Enterprise Search</div>
+                                            <div class="plugin-desc">Recherche dans tous les outils de l'entreprise — e-mails, chats, documents et wikis.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="small_business">
+                                        <div class="plugin-icon" style="background:rgba(34,197,94,0.12);color:#22c55e"><i data-lucide="store"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Small Business</div>
+                                            <div class="plugin-desc">Workflows pre-construits — planification paie, cloture mensuelle, briefs hebdo, campagnes de croissance.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="human_resources">
+                                        <div class="plugin-icon" style="background:rgba(168,85,247,0.12);color:#a855f7"><i data-lucide="users"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Human Resources</div>
+                                            <div class="plugin-desc">Recrutement, integration, evaluations de performance, analyse des remunerations, politiques RH.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="customer_support">
+                                        <div class="plugin-icon" style="background:rgba(249,115,22,0.12);color:#f97316"><i data-lucide="headphones"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Customer Support</div>
+                                            <div class="plugin-desc">Tri de tickets, redaction de reponses, escalade, base de connaissances, contexte client.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                    <div class="plugin-card" data-module="bio_research">
+                                        <div class="plugin-icon" style="background:rgba(236,72,153,0.12);color:#ec4899"><i data-lucide="dna"></i></div>
+                                        <div class="plugin-info">
+                                            <div class="plugin-name">Bio Research</div>
+                                            <div class="plugin-desc">Recherche documentaire, analyse genomique, priorisation des cibles — R&D sciences de la vie pre-coce.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Developer ═══ -->
+                        <div class="settings-section" id="settings-developer">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Mode developpeur</div>
+                                        <div class="settings-card-desc">Options avancees pour le debogage</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Niveau de log</label>
+                                    <select id="set-log-level" class="settings-form-select" onchange="saveDeveloper()">
+                                        <option value="DEBUG">Debug</option>
+                                        <option value="INFO" selected>Info</option>
+                                        <option value="WARNING">Warning</option>
+                                        <option value="ERROR">Error</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Data ═══ -->
+                        <div class="settings-section" id="settings-data">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Confidentialite et retention</div>
+                                        <div class="settings-card-desc">Journal d'appels : metadonnees uniquement, aucun prompt ni reponse</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Anonymiser les IP</div>
+                                        <div class="toggle-row-desc">IPv4 : dernier octet a 0 — IPv6 : prefixe /48 (les alertes IP deviennent par /24)</div>
+                                    </div>
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-anonymize-ip" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Retention du journal</div>
+                                        <div class="toggle-row-desc">Appels et traces plus anciens supprimes automatiquement</div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:8px">
+                                        <input class="settings-form-input" id="set-retention-days" type="number" min="1" max="365" step="1" value="30" style="width:90px">
+                                        <span class="text-sm text-muted">jours</span>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)">
+                                    <button class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="anonymizeExistingIps(this)">
+                                        <i data-lucide="shield"></i> Anonymiser les IP existantes
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Exportation</div>
+                                        <div class="settings-card-desc">Telechargez vos donnees</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
+                                    <button class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="exportData()">
+                                        <i data-lucide="download"></i> Exporter les conversations (JSON)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card" style="border-color:rgba(239,68,68,0.2)">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title" style="color:var(--danger)">Donnees sensibles</div>
+                                        <div class="settings-card-desc">Actions irreversibles sur vos donnees</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Supprimer l'historique</div>
+                                        <div class="toggle-row-desc">Supprimer toutes les conversations sauvegardees</div>
+                                    </div>
+                                    <button class="btn-danger" onclick="deleteHistory()">
+                                        Supprimer
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Danger Zone ═══ -->
+                        <div class="settings-section" id="settings-danger">
+                            <div class="danger-zone">
+                                <div class="danger-zone-title">
+                                    <i data-lucide="alert-triangle"></i> Zone danger
+                                </div>
+                                <div class="danger-zone-desc">Ces actions sont irreversibles. Procédez avec précaution.</div>
+
+                                <div class="danger-item">
+                                    <div class="danger-item-info">
+                                        <div class="danger-item-title">Deconnecter tous les appareils</div>
+                                        <div class="danger-item-desc">Deconnecte toutes les sessions sauf celle-ci</div>
+                                    </div>
+                                    <button class="btn-danger" onclick="disconnectAll()">
+                                        Deconnecter tout
+                                    </button>
+                                </div>
+
+                                <div class="danger-item">
+                                    <div class="danger-item-info">
+                                        <div class="danger-item-title">Reinitialiser les preferences</div>
+                                        <div class="danger-item-desc">Remet tous les parametres a leur valeur par defaut</div>
+                                    </div>
+                                    <button class="btn-danger" onclick="resetSettings()">
+                                        Reinitialiser
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Save Bar -->
+                        <div class="settings-save-bar">
+                            <button class="btn-save-settings" id="btn-save-settings" onclick="saveSettings()">
+                                <i data-lucide="save"></i>
+                                <span id="btn-save-text">Sauvegarder</span>
+                            </button>
+                            <button class="btn-cancel-settings" onclick="loadSettings()">Annuler</button>
+                        </div>
+                    </div>
+                </div>
+        </div>
+    </dialog>
+
+    <script src="/admin/utils.js?v=2"></script>
+    <script src="/admin/js/dashboard.js?v=20261209d"></script>
+    <script src="/admin/js/apikeys.js?v=20261210a"></script>
+    <script src="/admin/js/sources.js?v=20261122a"></script>
+    <script src="/admin/js/threads.js"></script>
+    <script src="/admin/js/activity.js?v=20261210b"></script>
+    <script src="/admin/js/logs.js?v=dark1"></script>
+    <script src="/admin/js/service.js"></script>
+    <script src="/admin/js/feedback.js?v=20261210a"></script>
+    <script src="/admin/js/chat.js?v=20261210a"></script>
+    <script src="/admin/js/appearance.js"></script>
+    <script src="/admin/js/settings.js?v=20261209a"></script>
+    <script src="/admin/js/clients.js"></script>
+    <script src="/admin/js/metrics.js?v=6"></script>
+    <script src="/admin/js/observability.js?v=4"></script>
+    <script src="/admin/js/corpus/state.js?v=5"></script>
+    <script src="/admin/js/corpus/overview.js?v=20261210a"></script>
+    <script src="/admin/js/corpus/collections.js?v=5"></script>
+    <script src="/admin/js/corpus/explorer.js?v=6"></script>
+    <script src="/admin/js/corpus/search.js?v=20261210a"></script>
+    <script src="/admin/js/corpus/health.js?v=20261210a"></script>
+    <script src="/admin/js/corpus.js?v=2"></script>
+    <script src="/admin/js/deepsearch.js?v=20261210b"></script>
+    <script src="/admin/js/init.js?v=20261209c"></script>
+
+    <script>
+      // Coquille PWA / TWA : le dashboard est le point d'entree installable.
+      // Le service worker (scope /admin/) sert aussi de cache statique hors-ligne.
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/admin/service-worker.js').catch(() => {});
+        });
+      }
+    </script>
+
+</body>
+</html>

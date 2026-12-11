@@ -1,0 +1,23 @@
+"""Garde-fous de couverture documentaire (scripts et fichiers légaux)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_every_script_is_listed_in_scripts_doc():
+    doc = (ROOT / "docs-users" / "SCRIPTS.md").read_text(encoding="utf-8")
+    missing = sorted(
+        path.name
+        for path in (ROOT / "scripts").iterdir()
+        if path.is_file() and path.suffix in (".py", ".sh") and path.name not in doc
+    )
+    assert not missing, f"Scripts absents de SCRIPTS.md: {missing}"
+
+
+def test_legal_and_release_files_are_linked_from_readme():
+    readme = (ROOT / "docs-users" / "README.md").read_text(encoding="utf-8")
+    for name in ("LICENSE", "EULA.md", "THIRD_PARTY.md", "CHANGELOG.md"):
+        assert name in readme, f"{name} n'est pas cité dans docs-users/README.md"

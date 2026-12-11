@@ -1,0 +1,192 @@
+# WebSearch Agent
+
+Agent IA de recherche web multi-sources avec interface d'administration. Il reçoit une question en langage naturel, sélectionne des sources, exécute des recherches, puis produit une réponse synthétique citée.
+
+---
+
+## Fonctionnalités
+
+- **14 sources de recherche** : SearXNG, Tavily, Brave, Exa, You.com, Querit, LangSearch, Parallel, Oxylabs, Wikipédia FR/EN, actualités RSS, Research, datasets.
+- **Routage par intention** : 13 intentions, score de complexité, sélection équitable pondérée.
+- **Agent conversationnel** : appels d'outils, synthèse citée, follow-up, streaming SSE.
+- **Corpus RAG** : base lecture seule + overlay mutable, index SQLite FTS5, recherche cross-lingue optionnelle.
+- **Deepsearch** : recherche approfondie multi-sources avec budget et citations.
+- **API multi-tenant** : clés API, OAuth2 JWT, scopes, plans, concurrence, rate limiting.
+- **Administration** : dashboard, sources, clients, corpus, deepsearch, logs, métriques, alertes, paramètres.
+- **Observabilité** : journal d'appels, spans, logs JSONL rédigés, snapshots, alertes.
+- **Sécurité** : Argon2id, 2FA TOTP, CSRF, SSRF, anonymisation IP, rétention.
+
+---
+
+## Démarrage rapide
+
+### Docker
+
+```bash
+git clone https://github.com/<votre-org>/NWS.git
+cd websearch_agent
+./install.sh
+curl http://127.0.0.1:4500/health
+```
+
+Le script génère `.env`, un mot de passe admin et le secret SearXNG, puis démarre
+`websearch-agent` et `searxng`. Documentation client : `http://IP:4500/guides`.
+
+### Manuel
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.lock.txt
+cp .env.example .env
+# Éditer .env
+uvicorn server:app --host 127.0.0.1 --port 4500
+```
+
+Guide complet : [INSTALL](./INSTALL.md).
+
+---
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [README](./README.md) | Présentation et index |
+| [QUICKSTART](./QUICKSTART.md) | Premiers pas en 10 minutes |
+| [INSTALL](./INSTALL.md) | Installation manuelle, Docker, systemd |
+| [DEPLOYMENT](./DEPLOYMENT.md) | Déploiement, mise à jour, sauvegarde |
+| [CONFIGURATION](./CONFIGURATION.md) | Sources de configuration et précédence |
+| [SECURITY](./SECURITY.md) | Modèle de menaces et durcissement |
+| [ARCHITECTURE](./ARCHITECTURE.md) | Architecture, flux, modules |
+| [AGENT](./AGENT.md) | Boucle agent, outils, streaming |
+| [MODELS](./MODELS.md) | Fournisseurs, catalogue, budgets |
+| [API](./API.md) | Guide d'intégration et exemples |
+| [OAUTH](./OAUTH.md) | Authentification OAuth2, scopes, jetons |
+| [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
+| [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
+| [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |
+| [SOURCE_HEALTH](./SOURCE_HEALTH.md) | Santé, circuit, télémétrie |
+| [DATASETS](./DATASETS.md) | Datasets et flux RSS |
+| [CORPUS](./CORPUS.md) | Base documentaire et index FTS5 |
+| [RAG_API](./RAG_API.md) | API RAG et liens de chunk |
+| [CORPUS_ADMIN](./CORPUS_ADMIN.md) | Administration, vérification, export |
+| [DEEPSEARCH](./DEEPSEARCH.md) | Recherche approfondie |
+| [ADMIN_UI](./ADMIN_UI.md) | Interface d'administration |
+| [OBSERVABILITY](./OBSERVABILITY.md) | Logs, métriques, alertes |
+| [PRIVACY](./PRIVACY.md) | Données, anonymisation, rétention |
+| [CACHING](./CACHING.md) | Caches et invalidation |
+| [DATA_MODEL](./DATA_MODEL.md) | Schémas SQLite et fichiers |
+| [MIGRATIONS](./MIGRATIONS.md) | Migrations et sauvegarde |
+| [WEBHOOKS](./WEBHOOKS.md) | Événements sortants |
+| [SCRIPTS](./SCRIPTS.md) | Scripts d'exploitation |
+| [TESTING](./TESTING.md) | Suite de tests et garanties |
+| [CONTRIBUTING](./CONTRIBUTING.md) | Conventions de contribution |
+| [TROUBLESHOOT](./TROUBLESHOOT.md) | Guide de dépannage |
+| [FAQ](./FAQ.md) | Questions fréquentes |
+| [GLOSSAIRE](./GLOSSARY.md) | Termes du projet |
+| [LICENCE](./LICENCE.md) | Licence, EULA et composants tiers |
+
+---
+
+## Sources de recherche
+
+| Source | Type | Clé | Groupe |
+|---|---|---|---|
+| SearXNG | Web | non | gratuit |
+| Tavily | Web | oui | payant |
+| Brave | Web | oui | payant |
+| Exa | Web | oui | payant |
+| You.com | Web | oui | payant |
+| Querit | Web | oui | payant |
+| LangSearch | Web | oui | payant |
+| Parallel | Web | oui | payant |
+| Oxylabs | Web | oui | payant |
+| Wikipédia FR | Encyclopédie | non | autre |
+| Wikipédia EN | Encyclopédie | non | autre |
+| News RSS | Actualités | non | autre |
+| Research | Recherche | non | autre |
+| Datasets | Données | non | data |
+
+Les modules GitHub et YouTube existent encore mais ne sont plus routés.
+
+---
+
+## Authentification
+
+| Mode | Usage |
+|---|---|
+| Clé API `ws_...` | Intégration serveur simple |
+| OAuth2 JWT | Intégration avec rotation et scopes |
+| Session admin | Interface `/admin` |
+| Anonyme | Compatibilité, limité par IP |
+
+Détails : [OAUTH](./OAUTH.md).
+
+---
+
+## Endpoints publics
+
+| Méthode | Chemin | Auth |
+|---|---|---|
+| `POST` | `/chat` | `write` ou anonyme |
+| `GET` | `/search` | `read` ou anonyme |
+| `POST` | `/rag/search` | `read` |
+| `GET` | `/rag/status` | `read` |
+| `GET` | `/rag/corpora` | `read` |
+| `POST` | `/deepsearch` | `read` + plan |
+| `GET` | `/datasets` | `read` en production |
+| `GET` | `/threads` | `read` en production |
+| `GET` | `/threads/{id}` | `read` en production |
+| `DELETE` | `/threads/{id}` | `write` en production |
+| `GET` | `/threads/{id}/context` | `read` en production |
+| `GET` | `/health` | public |
+| `GET` | `/metrics` | admin ou `read` en production |
+| `POST` | `/oauth/token` | public |
+| `POST` | `/oauth/token/refresh` | public |
+| `GET` | `/api` | public |
+| `GET` | `/c/{token}` | jeton signé |
+
+Détails : [API](./API.md).
+
+---
+
+## Composants
+
+```text
+server.py            Bootstrap FastAPI, middlewares, montage
+agent.py             Boucle agent, outils, synthèse
+clients.py           Clients API, clés, plans
+threads.py           Conversations SQLite
+core/                Settings, secrets, logs, LLM, observabilité
+routes/              API publique et admin
+sources/             Sources de recherche, routage, corpus
+admin/               Interface statique
+migrations/          Migrations SQLite
+scripts/             Outils d'exploitation
+tests/               Suite pytest
+data/                Données runtime (non versionnées)
+```
+
+---
+
+## Tests
+
+```bash
+./venv/bin/python -m pytest -q -p no:cacheprovider
+```
+
+Voir [TESTING](./TESTING.md).
+
+---
+
+## Licence et contribution
+
+Voir [CONTRIBUTING](./CONTRIBUTING.md). La documentation de ce dossier est publique : ne jamais y inclure de secret, de jeton, de mot de passe, d'URL interne ou de donnée personnelle.
+
+---
+
+## Licence
+
+Logiciel propriétaire — voir [LICENCE](./LICENCE.md). Le texte de licence
+(`LICENSE`), le contrat (`EULA.md`), les composants tiers (`THIRD_PARTY.md`) et
+les évolutions (`CHANGELOG.md`) sont à la racine du dépôt.

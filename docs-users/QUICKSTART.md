@@ -1,0 +1,107 @@
+# QUICKSTART — Premiers pas en 10 minutes
+
+> Voir aussi : [INSTALL](./INSTALL.md), [API](./API.md), [ADMIN_UI](./ADMIN_UI.md)
+
+---
+
+## 1. Démarrer
+
+```bash
+cp .env.example .env
+# Renseigner au minimum la clé du modèle et le mot de passe admin
+docker compose up -d
+curl http://127.0.0.1:4500/health
+```
+
+---
+
+## 2. Se connecter à l'admin
+
+1. Ouvrir `http://127.0.0.1:4500/admin`.
+2. Se connecter avec `ADMIN_USER` et le mot de passe configuré.
+3. Si la 2FA est activée, saisir le code TOTP.
+
+---
+
+## 3. Créer une application
+
+1. Aller dans **Apps**.
+2. Cliquer sur **Créer un client**.
+3. Choisir un plan (`basic`, `standard`, `unlimited`).
+4. Copier la clé `ws_...` et le secret `cs_...` : ils ne seront plus affichés.
+
+---
+
+## 4. Premier appel
+
+### Chat
+
+```bash
+curl -s -X POST http://127.0.0.1:4500/chat \
+  -H "X-API-Key: ws_votre_cle" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Bonjour"}'
+```
+
+### Recherche
+
+```bash
+curl -s "http://127.0.0.1:4500/search?q=python&max_results=5" \
+  -H "X-API-Key: ws_votre_cle"
+```
+
+### RAG
+
+```bash
+curl -s -X POST http://127.0.0.1:4500/rag/search \
+  -H "X-API-Key: ws_votre_cle" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"installation","limit":3}'
+```
+
+---
+
+## 5. Vérifier les sources
+
+1. Aller dans **Sources**.
+2. Vérifier le groupe actif et le plafond payant.
+3. Tester une source avec **Tester** (appel réel).
+4. Désactiver une source si nécessaire.
+
+---
+
+## 6. Fournir et vérifier le corpus
+
+Le corpus **n'est pas inclus** par défaut. Deux options :
+
+- **votre corpus** : copier/monter vos fichiers dans `CORPUS_DIR` ;
+- **corpus fourni** (add-on payant) : récupérer l'artefact privé, puis
+  `python scripts/corpus_sync.py --repo <depot> --corpus <base> --apply`.
+
+L'index se construit au premier accès (`ensure_index`). Vérifier :
+
+1. Aller dans **Corpus**.
+2. Consulter **Vue d'ensemble**.
+3. Vérifier le nombre de chunks et la version.
+4. Lancer une recherche.
+5. Reconstruire l'index si nécessaire.
+
+---
+
+## 7. Observer
+
+- **Dashboard** : activité et KPI.
+- **Activité** : journal des appels.
+- **Métriques** : live, sources, budget, alertes.
+- **Logs** : journaux applicatifs.
+
+---
+
+## 8. Étapes suivantes
+
+- Lire [ARCHITECTURE](./ARCHITECTURE.md).
+- Configurer les webhooks si nécessaire.
+- Mettre en place les sauvegardes.
+- Restreindre les origines CORS.
+- Activer la 2FA.
+- Lire [SECURITY](./SECURITY.md) avant une exposition publique.

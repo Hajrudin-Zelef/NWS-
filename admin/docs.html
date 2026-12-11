@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation — WebSearch Agent</title>
+    <script src="/admin/vendor/lucide.js"></script>
+    <script src="/admin/vendor/marked.min.js"></script>
+    <style>
+        :root {
+            --doc-bg: #0f1117;
+            --doc-sidebar: #161822;
+            --doc-border: #1e2030;
+            --doc-text: #e4e4e7;
+            --doc-muted: #8b8b96;
+            --doc-primary: #3b82f6;
+            --doc-code-bg: #1a1d2e;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--doc-bg);
+            color: var(--doc-text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100%;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        a { color: var(--doc-primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .doc-sidebar {
+            width: 290px;
+            flex: 0 0 290px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            background: var(--doc-sidebar);
+            border-right: 1px solid var(--doc-border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .doc-sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--doc-border);
+        }
+
+        .doc-sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--doc-text);
+        }
+
+        .doc-sidebar-brand img { width: 34px; height: 34px; }
+        .doc-sidebar-brand h1 { margin: 0; font-size: 16px; }
+        .doc-sidebar-brand small { color: var(--doc-muted); font-size: 11px; }
+
+        .doc-search { padding: 14px 16px; border-bottom: 1px solid var(--doc-border); }
+
+        .doc-search-wrap { position: relative; }
+        .doc-search-wrap i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            width: 15px;
+            height: 15px;
+            transform: translateY(-50%);
+            color: var(--doc-muted);
+        }
+
+        .doc-search input {
+            width: 100%;
+            padding: 9px 10px 9px 32px;
+            background: var(--doc-bg);
+            border: 1px solid var(--doc-border);
+            border-radius: 8px;
+            color: var(--doc-text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .doc-search input:focus { border-color: var(--doc-primary); }
+
+        .doc-nav {
+            padding: 10px 10px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .doc-nav-section {
+            padding: 16px 10px 7px;
+            color: var(--doc-muted);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+        }
+
+        .doc-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            margin: 2px 0;
+            border-radius: 7px;
+            color: var(--doc-muted);
+            font-size: 13px;
+            cursor: pointer;
+            border-left: 2px solid transparent;
+        }
+
+        .doc-nav-item:hover { background: rgba(255,255,255,0.035); color: var(--doc-text); }
+        .doc-nav-item.active {
+            color: var(--doc-primary);
+            background: rgba(59,130,246,0.08);
+            border-left-color: var(--doc-primary);
+        }
+
+        .doc-nav-item i { width: 15px; height: 15px; flex: 0 0 15px; }
+
+        .doc-nav-item .badge {
+            margin-left: auto;
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.14);
+            color: var(--doc-primary);
+        }
+
+        .doc-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .doc-header {
+            height: 62px;
+            flex: 0 0 62px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            border-bottom: 1px solid var(--doc-border);
+        }
+
+        .doc-breadcrumb { color: var(--doc-muted); font-size: 13px; }
+        .doc-breadcrumb span { color: var(--doc-text); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--doc-border);
+            background: transparent;
+            color: var(--doc-muted);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn:hover { color: var(--doc-text); border-color: var(--doc-muted); text-decoration: none; }
+        .btn i { width: 14px; height: 14px; }
+
+        .doc-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 34px 44px 80px;
+        }
+
+        .doc-content-inner { max-width: 880px; margin: 0 auto; }
+
+        .doc-content h1 {
+            font-size: 32px;
+            line-height: 1.2;
+            margin: 0 0 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--doc-border);
+        }
+
+        .doc-content h2 {
+            font-size: 22px;
+            margin: 34px 0 12px;
+            padding-top: 18px;
+            border-top: 1px solid var(--doc-border);
+        }
+
+        .doc-content h3 { font-size: 17px; margin: 24px 0 10px; }
+        .doc-content p, .doc-content li { color: var(--doc-muted); line-height: 1.65; font-size: 14px; }
+        .doc-content ul, .doc-content ol { padding-left: 22px; }
+        .doc-content strong { color: var(--doc-text); }
+
+        .doc-content code {
+            background: var(--doc-code-bg);
+            border: 1px solid var(--doc-border);
+            border-radius: 5px;
+            padding: 2px 5px;
+            font-size: 12.5px;
+            color: #c4b5fd;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .doc-content pre {
+            background: var(--doc-code-bg);
+            border: 1px solid var(--doc-border);
+            border-radius: 10px;
+            padding: 16px 18px;
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        .doc-content pre code {
+            background: transparent;
+            border: 0;
+            padding: 0;
+            color: var(--doc-text);
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+
+        .doc-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0;
+            font-size: 13px;
+        }
+
+        .doc-content th, .doc-content td {
+            padding: 9px 11px;
+            border-bottom: 1px solid var(--doc-border);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .doc-content th { color: var(--doc-text); font-weight: 600; }
+        .doc-content td { color: var(--doc-muted); }
+
+        .doc-content blockquote {
+            margin: 18px 0;
+            padding: 12px 16px;
+            border-left: 3px solid var(--doc-primary);
+            background: rgba(59,130,246,0.06);
+            border-radius: 0 8px 8px 0;
+        }
+
+        .doc-content blockquote p { margin: 0; }
+
+        .doc-content hr {
+            border: 0;
+            border-top: 1px solid var(--doc-border);
+            margin: 28px 0;
+        }
+
+        .doc-loading, .doc-error {
+            padding: 40px 0;
+            color: var(--doc-muted);
+            font-size: 14px;
+        }
+
+        .doc-error { color: #f87171; }
+
+        .doc-mobile-header { display: none; }
+
+        @media (max-width: 900px) {
+            body { display: block; }
+            .doc-mobile-header {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                height: 54px;
+                padding: 0 16px;
+                border-bottom: 1px solid var(--doc-border);
+                background: var(--doc-sidebar);
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                font-weight: 600;
+            }
+            .doc-mobile-header button {
+                background: transparent;
+                border: 0;
+                color: var(--doc-text);
+                cursor: pointer;
+                padding: 4px;
+            }
+            .doc-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                z-index: 30;
+                transform: translateX(-100%);
+                transition: transform 0.2s ease;
+                width: 290px;
+            }
+            .doc-sidebar.open { transform: translateX(0); }
+            .doc-main { height: auto; min-height: calc(100vh - 54px); }
+            .doc-header { display: none; }
+            .doc-content { padding: 24px 20px 60px; overflow: visible; }
+        }
+    </style>
+</head>
+<body>
+    <div class="doc-mobile-header">
+        <button onclick="toggleDocSidebar()" aria-label="Ouvrir la navigation">
+            <i data-lucide="menu"></i>
+        </button>
+        <span>Documentation</span>
+    </div>
+
+    <nav class="doc-sidebar" id="doc-sidebar" aria-label="Navigation documentation">
+        <div class="doc-sidebar-header">
+            <a href="/admin" class="doc-sidebar-brand">
+                <img src="/admin/img/web.svg" alt="Logo WebSearch">
+                <div>
+                    <h1>WebSearch</h1>
+                    <small>Documentation publique</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="doc-search">
+            <div class="doc-search-wrap">
+                <i data-lucide="search"></i>
+                <input type="text" id="doc-search" placeholder="Rechercher un document..." oninput="filterDocs(this.value)" aria-label="Rechercher un document">
+            </div>
+        </div>
+
+        <div class="doc-nav" id="doc-nav"></div>
+    </nav>
+
+    <div class="doc-main">
+        <div class="doc-header">
+            <span class="doc-breadcrumb" id="doc-breadcrumb">Documentation / <span>Chargement</span></span>
+            <div>
+                <a href="/admin" class="btn">
+                    <i data-lucide="external-link"></i> Admin
+                </a>
+            </div>
+        </div>
+
+        <div class="doc-content" id="doc-scroll">
+            <div class="doc-content-inner" id="doc-content">
+                <div class="doc-loading">Chargement du document...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DOC_MANIFEST = [
+            { section: "Démarrage", id: "readme", title: "Présentation", file: "README.md", icon: "book-open" },
+            { section: "Démarrage", id: "quickstart", title: "Quick Start", file: "QUICKSTART.md", icon: "zap" },
+            { section: "Démarrage", id: "install", title: "Installation", file: "INSTALL.md", icon: "download" },
+            { section: "Démarrage", id: "deployment", title: "Déploiement", file: "DEPLOYMENT.md", icon: "server", badge: "Ops" },
+            { section: "Démarrage", id: "configuration", title: "Configuration", file: "CONFIGURATION.md", icon: "sliders" },
+            { section: "Démarrage", id: "contributing", title: "Contribuer", file: "CONTRIBUTING.md", icon: "git-pull-request" },
+            { section: "Démarrage", id: "glossary", title: "Glossaire", file: "GLOSSARY.md", icon: "book" },
+            { section: "Démarrage", id: "licence", title: "Licence", file: "LICENCE.md", icon: "scale" },
+
+            { section: "Architecture", id: "architecture", title: "Vue d'ensemble", file: "ARCHITECTURE.md", icon: "layers" },
+            { section: "Architecture", id: "agent", title: "Agent conversationnel", file: "AGENT.md", icon: "bot" },
+            { section: "Architecture", id: "models", title: "Modèles LLM", file: "MODELS.md", icon: "cpu" },
+            { section: "Architecture", id: "data-model", title: "Modèle de données", file: "DATA_MODEL.md", icon: "database" },
+            { section: "Architecture", id: "migrations", title: "Migrations", file: "MIGRATIONS.md", icon: "git-commit" },
+            { section: "Architecture", id: "caching", title: "Caches", file: "CACHING.md", icon: "archive" },
+            { section: "Architecture", id: "limits", title: "Limites", file: "LIMITS.md", icon: "gauge" },
+
+            { section: "API & sécurité", id: "api", title: "Guide API", file: "API.md", icon: "code", badge: "API" },
+            { section: "API & sécurité", id: "oauth", title: "OAuth2", file: "OAUTH.md", icon: "shield" },
+            { section: "API & sécurité", id: "clients", title: "Clients et plans", file: "CLIENTS_PLANS.md", icon: "users" },
+            { section: "API & sécurité", id: "security", title: "Sécurité", file: "SECURITY.md", icon: "shield-check" },
+            { section: "API & sécurité", id: "webhooks", title: "Webhooks", file: "WEBHOOKS.md", icon: "webhook" },
+
+            { section: "Recherche", id: "sources", title: "Sources et routage", file: "SEARCH_SOURCES.md", icon: "globe" },
+            { section: "Recherche", id: "source-health", title: "Santé des sources", file: "SOURCE_HEALTH.md", icon: "activity" },
+            { section: "Recherche", id: "datasets", title: "Datasets et RSS", file: "DATASETS.md", icon: "table" },
+
+            { section: "Corpus & RAG", id: "corpus", title: "Corpus", file: "CORPUS.md", icon: "folder-tree" },
+            { section: "Corpus & RAG", id: "rag", title: "API RAG", file: "RAG_API.md", icon: "search" },
+            { section: "Corpus & RAG", id: "corpus-admin", title: "Administration corpus", file: "CORPUS_ADMIN.md", icon: "folder-cog" },
+            { section: "Corpus & RAG", id: "deepsearch", title: "Deepsearch", file: "DEEPSEARCH.md", icon: "telescope" },
+            { section: "Corpus & RAG", id: "privacy", title: "Confidentialité", file: "PRIVACY.md", icon: "lock" },
+
+            { section: "Admin & opérations", id: "admin-ui", title: "Interface admin", file: "ADMIN_UI.md", icon: "layout-dashboard" },
+            { section: "Admin & opérations", id: "observability", title: "Observabilité", file: "OBSERVABILITY.md", icon: "chart-line" },
+            { section: "Admin & opérations", id: "scripts", title: "Scripts", file: "SCRIPTS.md", icon: "terminal" },
+            { section: "Admin & opérations", id: "testing", title: "Tests", file: "TESTING.md", icon: "flask-conical" },
+            { section: "Admin & opérations", id: "faq", title: "FAQ", file: "FAQ.md", icon: "help-circle" },
+            { section: "Admin & opérations", id: "troubleshoot", title: "Dépannage", file: "TROUBLESHOOT.md", icon: "wrench" }
+        ];
+
+        let currentDoc = null;
+
+        function groupBySection() {
+            const groups = [];
+            for (const doc of DOC_MANIFEST) {
+                let group = groups.find((g) => g.name === doc.section);
+                if (!group) {
+                    group = { name: doc.section, docs: [] };
+                    groups.push(group);
+                }
+                group.docs.push(doc);
+            }
+            return groups;
+        }
+
+        function renderNav() {
+            const nav = document.getElementById("doc-nav");
+            nav.innerHTML = "";
+            for (const group of groupBySection()) {
+                const section = document.createElement("div");
+                section.className = "doc-nav-section";
+                section.textContent = group.name;
+                nav.appendChild(section);
+
+                for (const doc of group.docs) {
+                    const item = document.createElement("a");
+                    item.className = "doc-nav-item";
+                    item.href = "#doc=" + encodeURIComponent(doc.id);
+                    item.dataset.page = doc.id;
+                    item.innerHTML = `<i data-lucide="${doc.icon}"></i><span>${doc.title}</span>` +
+                        (doc.badge ? `<span class="badge">${doc.badge}</span>` : "");
+                    item.addEventListener("click", (event) => {
+                        event.preventDefault();
+                        loadDoc(doc.id);
+                    });
+                    nav.appendChild(item);
+                }
+            }
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        }
+
+        function setActive(id) {
+            document.querySelectorAll(".doc-nav-item").forEach((item) => {
+                item.classList.toggle("active", item.dataset.page === id);
+            });
+        }
+
+        function setBreadcrumb(doc) {
+            const el = document.getElementById("doc-breadcrumb");
+            if (el) {
+                el.innerHTML = `${doc.section} / <span>${doc.title}</span>`;
+            }
+        }
+
+        function scrollTop() {
+            const scroller = document.getElementById("doc-scroll");
+            if (scroller) scroller.scrollTop = 0;
+            window.scrollTo(0, 0);
+        }
+
+        async function loadDoc(id, updateHash = true) {
+            const doc = DOC_MANIFEST.find((item) => item.id === id) || DOC_MANIFEST[0];
+            currentDoc = doc;
+            setActive(doc.id);
+            setBreadcrumb(doc);
+            if (updateHash) {
+                history.replaceState(null, "", "#doc=" + encodeURIComponent(doc.id));
+            }
+
+            const content = document.getElementById("doc-content");
+            content.innerHTML = '<div class="doc-loading">Chargement du document...</div>';
+
+            try {
+                const DOC_BASE = window.location.pathname.startsWith("/guides")
+                    ? "/guides/file/"
+                    : "/admin/docs/file/";
+                const response = await fetch(`${DOC_BASE}${encodeURIComponent(doc.file)}`, {
+                    credentials: "include",
+                    headers: { "Accept": "text/markdown" }
+                });
+
+                if (response.status === 401 && DOC_BASE === "/admin/docs/file/") {
+                    window.location.href = "/admin/login.html";
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const markdown = await response.text();
+                if (window.marked) {
+                    window.marked.setOptions({ gfm: true, breaks: false });
+                    content.innerHTML = window.marked.parse(markdown);
+                } else {
+                    content.innerHTML = `<pre>${escapeHtml(markdown)}</pre>`;
+                }
+
+                content.querySelectorAll("a[href]").forEach((link) => {
+                    const href = link.getAttribute("href");
+                    if (href && /^https?:\/\//i.test(href)) {
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                    }
+                });
+
+                scrollTop();
+                closeSidebar();
+            } catch (error) {
+                content.innerHTML = `<div class="doc-error">Impossible de charger <strong>${escapeHtml(doc.file)}</strong> (${escapeHtml(error.message)}).</div>`;
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function filterDocs(query) {
+            const q = query.toLowerCase().trim();
+            document.querySelectorAll(".doc-nav-item").forEach((item) => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = !q || text.includes(q) ? "" : "none";
+            });
+            document.querySelectorAll(".doc-nav-section").forEach((section) => {
+                let sibling = section.nextElementSibling;
+                let visible = false;
+                while (sibling && !sibling.classList.contains("doc-nav-section")) {
+                    if (sibling.style.display !== "none") visible = true;
+                    sibling = sibling.nextElementSibling;
+                }
+                section.style.display = visible ? "" : "none";
+            });
+        }
+
+        function toggleDocSidebar() {
+            document.getElementById("doc-sidebar").classList.toggle("open");
+        }
+
+        function closeSidebar() {
+            document.getElementById("doc-sidebar").classList.remove("open");
+        }
+
+        function docFromHash() {
+            const hash = window.location.hash || "";
+            const match = hash.match(/(?:^#|&)doc=([^&]+)/);
+            if (!match) return DOC_MANIFEST[0].id;
+            const id = decodeURIComponent(match[1]);
+            return DOC_MANIFEST.some((doc) => doc.id === id) ? id : DOC_MANIFEST[0].id;
+        }
+
+        window.addEventListener("hashchange", () => loadDoc(docFromHash(), false));
+
+        renderNav();
+        loadDoc(docFromHash(), false);
+    </script>
+</body>
+</html>

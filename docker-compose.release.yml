@@ -1,0 +1,5 @@
+# Override de release : utilise une image étiquetée au lieu de builder.
+# Usage : VERSION=1.0.0 docker compose -f docker-compose.yml -f docker-compose.release.yml up -d
+services:
+  websearch-agent:
+    image: websearch-agent:${VERSION:?definir VERSION}

@@ -1,0 +1,178 @@
+# ADMIN_UI — Interface d'administration
+
+> Voir aussi : [OBSERVABILITY](./OBSERVABILITY.md), [CORPUS_ADMIN](./CORPUS_ADMIN.md), [DEEPSEARCH](./DEEPSEARCH.md)
+
+---
+
+## 1. Technologie
+
+L'interface est une **SPA statique** en HTML, CSS et JavaScript, sans étape de build.
+
+- `admin/index.html` : application principale.
+- `admin/js/*.js` : un module par page.
+- `admin/js/corpus/*.js` : sous-modules du corpus.
+- `admin/utils.js` : appels API, CSRF, toasts, Markdown, icônes.
+- `admin/styles.css`, `premium.css`, `corpus.css` : styles.
+- `admin/vendor/` : `marked` et `lucide` en local.
+
+Le routeur admin sert ces fichiers et termine par un catch-all statique.
+
+---
+
+## 2. Pages
+
+| Page | Module | Rôle |
+|---|---|---|
+| Dashboard | `dashboard.js` | KPI, classements, système, journal |
+| Clés API | `apikeys.js` | Coffre de clés, pools, révélation |
+| Sources | `sources.js` | Groupes, test réel, activation, plafond |
+| Deepsearch | `deepsearch.js` | Interroger, historique, modèles, usage, aide |
+| Corpus | `corpus.js` + `corpus/*` | Vue d'ensemble, collections, explorateur, recherche, santé |
+| Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
+| Apps | `clients.js` | Clients, plans, enrichissement, logs |
+| Chat | `chat.js` | Chat intégré, threads, SSE |
+| Activité | `activity.js` | Journal API, exploration, tendances, conversations |
+| Logs | `logs.js` | Journaux structurés, filtres, graphique |
+| Service | `service.js` | Statut, redémarrage, arrêt, cache |
+| Métriques | `metrics.js` + `observability.js` | Live, sources, budget, lenteurs, alertes |
+| Paramètres | `settings.js` | Général, apparence, IA, compte, sécurité, plugins, développeur, données, danger |
+| Documentation | `docs.html` | Documentation publique intégrée |
+
+La navigation est gérée par `admin/js/init.js`. Le chargement des modules est différé par page.
+
+---
+
+## 3. Authentification et CSRF
+
+- Toutes les pages admin exigent une session valide.
+- `admin/login.html` gère mot de passe et 2FA.
+- `admin/utils.js` ajoute automatiquement :
+  - `credentials: include` ;
+  - `X-CSRF-Token` sur les méthodes mutantes ;
+  - redirection vers le login sur `401` ;
+  - renouvellement du token CSRF depuis l'en-tête de réponse.
+- Les actions destructrices demandent une confirmation.
+
+---
+
+## 4. Comportements notables
+
+### Dashboard
+
+- Auto-refresh toutes les 30 s.
+- Quatre onglets et un drawer de détail par KPI.
+- Journal filtrable par facettes.
+
+### Activité
+
+- Cinq onglets.
+- Auto-refresh optionnel toutes les 10 s.
+- Chronologie par appel.
+- Export CSV ou JSON.
+- Badge des erreurs récentes.
+
+### Logs
+
+- Rafraîchissement toutes les 3 s.
+- Pause/reprise.
+- Filtres niveau, catégorie, texte, plage temporelle, bruit.
+- Graphique cliquable.
+- Mode Système ou Inférence.
+
+### Métriques
+
+- Live toutes les 5 s.
+- Historique d'une heure.
+- Graphiques SVG.
+- Cache et circuit breaker.
+- Seuils d'alerte modifiables.
+
+### Sources
+
+- Bannière de routage et plafond.
+- Test réel d'une source (un appel, potentiellement facturé).
+- Changement de groupe.
+- Activation immédiate.
+
+### Clients
+
+- Cartes par client.
+- Plan et enrichissement.
+- Credentials affichés une seule fois.
+- Régénération et suppression.
+- Logs et statistiques.
+
+### Corpus
+
+- Édition, surcharge, suppression, restauration.
+- Historique.
+- Vérification et correction.
+- Doublons et déduplication.
+- Réindexation avec chronomètre.
+
+### Paramètres
+
+- Sections sans rechargement.
+- 2FA avec secret TOTP affiché à l'activation.
+- Sessions actives.
+- Export des conversations.
+- Anonymisation des IP.
+- Zone danger.
+
+---
+
+## 5. Documentation intégrée
+
+La page `/admin/docs` sert `admin/docs.html`. Elle présente :
+
+- une navigation par sections ;
+- un rendu Markdown des documents de `docs-users/` ;
+- une recherche sur les titres ;
+- des liens profonds par hash (`#doc=...`).
+
+Les documents sont chargés depuis `/admin/docs/file/<nom>.md` et rendus par `marked`.
+
+La même documentation est publique sur `/guides` (et `/guides/file/<nom>.md`),
+sans session admin : c'est le point d'entrée d'un client qui découvre le produit.
+`GET /admin/api/diagnostic` (session admin) renvoie version, commit, schéma,
+disque et dernière sauvegarde.
+
+---
+
+## 6. PWA
+
+- Manifest : `admin/manifest.json`.
+- Service worker : `admin/service-worker.js`.
+- Stratégies : stale-while-revalidate pour les assets, network-first pour le HTML, fallback offline vers `/admin/index.html`.
+- Enregistrement uniquement en HTTPS.
+- La version du cache doit être incrémentée après un changement d'asset.
+
+> `admin/pwa.js`, `admin/js/pwa.js` et `admin/pwa.css` sont d'anciens artefacts non référencés par l'application actuelle.
+
+---
+
+## 7. Accessibilité
+
+Points déjà présents :
+
+- `alt` sur les logos ;
+- `aria-label` sur certains boutons ;
+- `prefers-reduced-motion` ;
+- responsive et safe-area.
+
+Améliorations recommandées :
+
+- remplacer les `div` cliquables par des liens/boutons focusables ;
+- ajouter `aria-live` aux toasts ;
+- ajouter un lien d'évitement vers le contenu ;
+- ne pas bloquer le zoom (`user-scalable=no`) ;
+- ajouter `focus-visible` sur les éléments interactifs.
+
+---
+
+## 8. Sécurité de l'interface
+
+- Aucun secret réel ne doit être codé dans le HTML ou le JS.
+- Les assets admin sont servis sans session, mais ne contiennent pas de données sensibles.
+- Les valeurs révélées par `/admin/env/{key}/reveal` transitent uniquement après authentification.
+- Une CSP stricte est appliquée en production ; adapter les sources si des assets externes sont ajoutés.

@@ -1,0 +1,41 @@
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+.env
+.venv/
+venv/
+*.md
+!requirements.txt
+.dockerignore
+Dockerfile
+docker-compose.yml
+.docker/
+.vscode/
+.idea/
+tests/
+docs/
+.agents/
+.github/
+Rapport dev/
+Rapport dev.md
+Bug hunt.md
+Plan Jetables.md
+SECURITY_FIX_INSTRUCTIONS.md
+nohup.out
+uvicorn.log
+.pytest_cache/
+.firecrawl/
+dsh-web-search-local/
+AGENTS.md
+install.sh
+backup.sh
+MIGRATION.md
+AGENTS.md
+
+# Sauvegardes locales (ne jamais embarquer dans l'image)
+*.bak
+*.bak-*
+**/*.bak
+**/*.bak-*

@@ -1,0 +1,7 @@
+# Exclus de l'archive source distribuée par scripts/release.sh
+"Plan Offline/**" export-ignore
+".operator/**" export-ignore
+".github/**" export-ignore
+"backup-20261118/**" export-ignore
+docker-compose.override.yml export-ignore
+nginx.conf export-ignore

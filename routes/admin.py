@@ -1,0 +1,1783 @@
+"""
+Routes admin — panneau d'administration.
+Extrait de server.py lors du refactoring.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import re
+import secrets
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse
+
+import routes.auth as auth_mod
+from core.models import MODEL_POOL
+from clients import (
+    activate_client,
+    create_client,
+    deactivate_client,
+    delete_client,
+    get_client,
+    list_clients,
+    regenerate_api_key,
+)
+from clients import (
+    get_client_logs as _get_client_logs,
+)
+from clients import (
+    get_client_stats as get_global_client_stats,
+)
+from core.logging_setup import log_event
+from core.settings import _load_settings, _save_settings
+from sources import SOURCES
+from sources.router import (
+    _SOURCE_API_KEYS,
+    _disabled_source_names,
+)
+
+_SOURCE_KEY_OF_TOOL: dict[str, str] = {
+    tool: var for tool, var in _SOURCE_API_KEYS.items() if var
+}
+
+from routes.rate_limit import get_client_ip
+logger = logging.getLogger("websearch-agent")
+_audit_logger = logging.getLogger("websearch-agent.audit")
+router = APIRouter(tags=["Admin"])
+
+# --- Paths ---
+BASE_DIR = Path(__file__).parent.parent
+ADMIN_DIR = BASE_DIR / "admin"
+DOCS_USERS_DIR = BASE_DIR / "docs-users"
+ENV_FILE = BASE_DIR / "data" / ".env"
+
+
+
+
+def _read_env() -> dict[str, str]:
+    """Lit le fichier .env et retourne un dict."""
+    if not ENV_FILE.exists():
+        return {}
+    env = {}
+    for line in ENV_FILE.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" in line:
+            key, _, value = line.partition("=")
+            env[key.strip()] = value.strip()
+    return env
+
+
+def _write_env(data: dict[str, str]):
+    """Ecrit les cles dans le fichier .env runtime (data/.env) de maniere atomique.
+
+    Le .env de deploiement est souvent monte en lecture seule (image read_only) :
+    le secret 2FA et les valeurs modifiees depuis l'UI vivent donc dans data/,
+    qui est persistent et accessible en ecriture.
+    """
+    import tempfile
+    existing = _read_env()
+    existing.update(data)
+    lines = []
+    for key, value in existing.items():
+        lines.append(f"{key}={value}")
+    content = "\n".join(lines) + "\n"
+    # Atomic write: temp file + os.replace
+    try:
+        ENV_FILE.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(dir=ENV_FILE.parent, suffix=".tmp")
+        os.chmod(tmp_path, 0o600)
+        with os.fdopen(fd, "w") as tmp:
+            tmp.write(content)
+            tmp.flush()
+            os.fsync(fd)
+        os.replace(tmp_path, ENV_FILE)
+        os.chmod(ENV_FILE, 0o600)
+        # Applique a chaud : sans ca, un reglage ecrit dans data/.env n'a d'effet
+        # qu'apres un redemarrage (sources, mot de passe, 2FA).
+        os.environ.update({k: str(v) for k, v in data.items()})
+    except Exception as e:
+        logger.error("Failed to write .env: %s", type(e).__name__)
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+
+
+# ============================================================================
+# AUTH ENDPOINTS
+# ============================================================================
+
+@router.get("/admin/api/login-info", summary="Infos de connexion", description="Indique si la 2FA est exigee par le serveur.")
+async def login_info():
+    return {"totp_required": bool(auth_mod.ADMIN_TOTP_SECRET)}
+
+
+def _cookie_secure() -> bool:
+    """Cookie admin Secure : production par defaut, surchargeable (HTTP direct)."""
+    override = os.getenv("ADMIN_COOKIE_SECURE")
+    if override is not None:
+        return override.strip().lower() in ("1", "true", "yes", "on")
+    return os.getenv("ENVIRONMENT", "development") == "production"
+
+
+@router.post("/admin/api/login", summary="Connexion admin", description="Authentifie l'admin avec username/password et 2FA, cree une session.")
+async def login(req: auth_mod.LoginRequest, request: Request):
+    client_ip = get_client_ip(request)
+
+    if not auth_mod._check_login_rate(client_ip):
+        log_event(logger, "auth.ratelimit", level=logging.WARNING, msg="trop de tentatives", ip=client_ip)
+        raise HTTPException(status_code=429, detail="Trop de tentatives. Reessayez dans 5 minutes.")
+
+    # Constant-time comparison pour username
+    username_ok = secrets.compare_digest(req.username, auth_mod.ADMIN_USER)
+
+    # Vérification du mot de passe: hash prioritaire, fallback legacy
+    password_ok = False
+    if auth_mod.ADMIN_PASSWORD_HASH:
+        from core.password import verify_password
+        password_ok = verify_password(req.password, auth_mod.ADMIN_PASSWORD_HASH)
+    elif auth_mod.ADMIN_PASSWORD:
+        password_ok = secrets.compare_digest(req.password, auth_mod.ADMIN_PASSWORD)
+
+    if not username_ok or not password_ok:
+        log_event(
+            logger, "auth.login.failure", level=logging.WARNING, msg="identifiants invalides",
+            ip=client_ip, user=req.username, reason="credentials",
+        )
+        raise HTTPException(status_code=401, detail="Identifiants incorrects")
+
+    if auth_mod.ADMIN_TOTP_SECRET:
+        if not req.totp_code:
+            log_event(logger, "auth.login.failure", level=logging.WARNING, msg="code 2FA absent", ip=client_ip, reason="totp_missing")
+            raise HTTPException(status_code=401, detail="Code 2FA requis")
+        import pyotp
+        totp = pyotp.TOTP(auth_mod.ADMIN_TOTP_SECRET)
+        if not totp.verify(req.totp_code, valid_window=1):
+            log_event(logger, "auth.login.failure", level=logging.WARNING, msg="code 2FA invalide", ip=client_ip, reason="totp_invalid")
+            raise HTTPException(status_code=401, detail="Code 2FA invalide")
+
+    token = auth_mod._create_session()
+    csrf_token = auth_mod.generate_csrf_token(token)
+    response = JSONResponse({"status": "authenticated", "token": token, "csrf_token": csrf_token})
+    response.set_cookie(
+        "admin_session",
+        token,
+        httponly=True,
+        secure=_cookie_secure(),
+        samesite="strict",
+        max_age=86400,
+    )
+    log_event(logger, "auth.login.success", msg="admin connecte", ip=client_ip)
+    return response
+
+
+@router.post("/admin/api/logout", summary="Deconnexion admin", description="Detruit la session et deconnecte l'admin.")
+async def logout(request: Request):
+    token = request.cookies.get("admin_session")
+    if token and auth_mod._delete_session(token):
+        log_event(logger, "auth.logout", msg="admin deconnecte")
+    response = JSONResponse({"status": "disconnected"})
+    response.delete_cookie("admin_session")
+    return response
+
+
+@router.get("/admin/api/auth/check", summary="Verifier authentification", description="Retourne si l'admin est authentifie ou non.")
+async def check_auth(request: Request):
+    """Verifie si l'admin est authentifie."""
+    token = request.cookies.get("admin_session")
+    if auth_mod._validate_session(token):
+        return {"authenticated": True}
+    return {"authenticated": False}
+
+
+@router.get("/admin/api/2fa/setup")
+async def setup_2fa(request: Request):
+    """Retourne les informations de setup 2FA (pas de secret exposed)."""
+    token = auth_mod.require_admin_session(request)
+    if not token:
+        raise HTTPException(status_code=401, detail="Non authentifie")
+    if not auth_mod.ADMIN_TOTP_SECRET:
+        return {"enabled": False, "message": "2FA non configure"}
+    import pyotp
+    totp = pyotp.TOTP(auth_mod.ADMIN_TOTP_SECRET)
+    provisioning_uri = totp.provisioning_uri(
+        name=auth_mod.ADMIN_USER,
+        issuer_name="WebSearch Agent"
+    )
+    return {
+        "enabled": True,
+        "qr_url": provisioning_uri,
+    }
+
+
+# ============================================================================
+# ADMIN UI + CONFIG ENDPOINTS
+# ============================================================================
+
+@router.get("/admin")
+async def admin_ui():
+    """Sert le panneau d'administration."""
+    index = ADMIN_DIR / "index.html"
+    if not index.exists():
+        raise HTTPException(status_code=404, detail="Admin UI not found")
+    return FileResponse(index, media_type="text/html")
+
+
+@router.get("/admin/env/{key}/reveal")
+async def reveal_env_key(key: str, request: Request):
+    """Revele la vraie valeur d'une variable d'env (admin auth uniquement)."""
+    token = auth_mod.require_admin_session(request)
+    if not token:
+        raise HTTPException(status_code=401, detail="Non authentifie")
+    # Validate key format
+    if not re.match(r'^[A-Z][A-Z0-9_]{0,80}$', key):
+        raise HTTPException(status_code=400, detail="Nom de cle invalide")
+    # Blacklist: ces secrets ne doivent jamais etre revels
+    _NEVER_REVEAL = {"ADMIN_PASSWORD_HASH", "ADMIN_PASSWORD", "ADMIN_TOTP_SECRET", "JWT_SECRET"}
+    if key in _NEVER_REVEAL:
+        raise HTTPException(status_code=403, detail="Cle protegee — revelation interdite")
+    from core.secrets import KNOWN_KEYS, get_secret
+
+    if key in KNOWN_KEYS:
+        return {"key": key, "value": get_secret(key)}
+
+    # Pattern blacklist: toute autre cle contenant un mot sensible
+    if any(kw in key for kw in ("KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL")):
+        raise HTTPException(status_code=403, detail="Cle protegee — revelation interdite")
+    env = _read_env()
+    return {"key": key, "value": env.get(key, "")}
+
+
+@router.get("/admin/env", summary="Variables d'environnement", description="Liste les variables d'environnement (valeurs masquees).")
+async def get_env():
+    from core.secrets import KNOWN_KEYS, mask
+
+    env = _read_env()
+    for key in KNOWN_KEYS:
+        value = mask(key)
+        if value:
+            env[key] = value
+    masked = {}
+    for key, value in env.items():
+        if key in KNOWN_KEYS:
+            masked[key] = value
+        elif key.endswith("_ENABLED"):
+            masked[key] = value
+        elif "KEY" in key or "TOKEN" in key or "SECRET" in key:
+            if value and len(value) > 8:
+                masked[key] = value[:4] + "..." + value[-4:]
+            else:
+                masked[key] = "***" if value else ""
+        else:
+            masked[key] = value
+    return masked
+
+
+@router.post("/admin/env", summary="Mettre a jour l'environnement", description="Ecrit les variables d'environnement dans le fichier .env.")
+async def set_env(request: Request):
+    data = await request.json()
+    clean = {}
+    for key, value in data.items():
+        # Validate key format
+        if not re.match(r'^[A-Z][A-Z0-9_]{0,80}$', key):
+            logger.warning("Invalid env key rejected: %s", key)
+            continue
+        # Reject masked values
+        if value in ("***", "...") or (isinstance(value, str) and "..." in value):
+            continue
+        # Reject values with dangerous characters
+        if isinstance(value, str) and ("\n" in value or "\r" in value or "\x00" in value):
+            logger.warning("Env value with dangerous chars rejected for key: %s", key)
+            continue
+        if value:
+            clean[key] = value
+    from core.secrets import KNOWN_KEYS, set_secret
+
+    import re as _re
+
+    family = _re.compile(r"^(TAVILY|YOUCOM)_API_KEY(_[2-9])?$").match
+    accepted = [k for k in clean if k in KNOWN_KEYS or family(k)]
+    for key in accepted:
+        set_secret(key, clean.pop(key))
+    # Suppression explicite : valeur vide sur une cle connue = delete
+    for key, value in data.items():
+        if value == "" and (key in KNOWN_KEYS or family(key)):
+            set_secret(key, "")
+            clean[key] = ""
+            accepted.append(key)
+    if clean:
+        _write_env(clean)
+    saved = [k for k in data if k in KNOWN_KEYS or family(k) or k in clean]
+    return {"status": "ok", "saved": saved}
+
+
+@router.get("/admin/sources")
+async def get_sources():
+    from sources import budget
+    from sources.groups import group_of, peek
+    from sources.registry import REGISTRY
+    from core.source_health import health
+
+    snap = health.snapshot()
+    disabled = _disabled_source_names()
+    rows = []
+    for name, meta in SOURCES.items():
+        tool = name if name.endswith("_search") else f"{name}_search"
+        st = snap.get(tool, {})
+        var = _SOURCE_KEY_OF_TOOL.get(tool)
+        pool = None
+        if var:
+            from core.secrets import get_secret_pool
+
+            pool = get_secret_pool(var)
+        rows.append(
+            {
+                "name": name,
+                "description": meta["description"],
+                "requires_key": meta["requires_key"],
+                "enabled": name not in disabled,
+                "group": group_of(tool),
+                "state": st.get("state", "unknown"),
+                "last_latency_ms": st.get("last_duration_ms"),
+                "last_error": st.get("last_error"),
+                "quota": budget.QUOTAS.get(tool),
+                "remaining": budget.remaining(tool),
+                "pool_size": len(pool) if pool is not None else None,
+                "next": peek(group_of(tool)) == tool,
+            }
+        )
+    return rows
+
+
+_POOL_BASES = ("TAVILY_API_KEY", "YOUCOM_API_KEY", "PARALLEL_API_KEY", "OXYLABS_API_KEY")
+_TEST_LAST: dict[str, float] = {}
+
+
+def _provider_of(base: str) -> str:
+    return base.lower().replace("_api_key", "")
+
+
+@router.get("/admin/sources/pools", summary="Pools de cles par provider")
+async def get_pools():
+    import time as _time
+
+    from core.secrets import get_secret, mask
+    from sources import _keys
+
+    out = {}
+    for base in _POOL_BASES:
+        keys = []
+        for suffix in [""] + [f"_{i}" for i in range(2, 10)]:
+            slot = f"{base}{suffix}"
+            if not get_secret(slot):
+                continue
+            provider = _provider_of(base)
+            state = _keys.state_of(provider, get_secret(slot))
+            until = _keys.cooldown_until(provider, get_secret(slot))
+            keys.append(
+                {
+                    "slot": slot,
+                    "masked": mask(slot),
+                    "state": state,
+                    "until": until,
+                    "now": _time.time(),
+                }
+            )
+        alive = sum(1 for k in keys if k["state"] == "alive")
+        out[base] = {"total": len(keys), "alive": alive, "keys": keys}
+    return out
+
+
+@router.post("/admin/sources/{tool}/test", summary="Tester une source (1 appel reel)")
+async def test_source(tool: str, request: Request):
+    import time as _time
+
+    from sources import get_source
+    from sources.groups import group_of
+    from sources.registry import REGISTRY
+
+    if tool not in REGISTRY:
+        raise HTTPException(status_code=404, detail=f"Source '{tool}' inconnue")
+    now = _time.time()
+    if now - _TEST_LAST.get(tool, 0) < 10:
+        raise HTTPException(status_code=429, detail="1 test / 10 s par source")
+    _TEST_LAST[tool] = now
+    body = {}
+    try:
+        body = await request.json()
+    except Exception as exc:
+        logger.debug("test source: corps illisible, defaut (%s)", exc)
+        body = {}
+    query = str(body.get("q", "test connectivite") or "test connectivite")[:200]
+    start = now
+    billed = group_of(tool) == "payant"
+    try:
+        func = get_source(tool[:-7] if tool.endswith("_search") else tool)
+        rows = await run_in_threadpool(lambda: func(query=query, max_results=2))
+        rows = rows or []
+        first = rows[0] if rows else {}
+        return {
+            "ok": True,
+            "latency_ms": round((_time.time() - start) * 1000.0, 1),
+            "count": len(rows),
+            "first_title": first.get("title", ""),
+            "first_url": first.get("url", ""),
+            "billed": billed,
+        }
+    except Exception as exc:
+        logger.warning("test source %s: %s", tool, exc)
+        return {
+            "ok": False,
+            "latency_ms": round((_time.time() - start) * 1000.0, 1),
+            "count": 0,
+            "first_title": "",
+            "first_url": "",
+            "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+            "billed": billed,
+        }
+
+
+@router.post("/admin/sources/{name}")
+async def toggle_source(name: str, request: Request):
+    if name not in SOURCES:
+        raise HTTPException(status_code=404, detail=f"Source '{name}' inconnue")
+    data = await request.json()
+    enabled = data.get("enabled", True)
+    current = _disabled_source_names()
+    if enabled:
+        current.discard(name)
+    else:
+        current.add(name)
+    ordered = sorted(current)
+    # Une seule source de verite, synchronisee : env runtime (effet immediat +
+    # survie au redemarrage) et settings (visible par l'API).
+    _write_env({"DISABLED_SOURCES": ",".join(ordered)})
+    settings = _load_settings()
+    settings.setdefault("plugins", {})["disabled_sources"] = ordered
+    _save_settings(settings)
+    return {"name": name, "enabled": enabled, "disabled_sources": ordered}
+
+
+def _last_served_model() -> dict | None:
+    """Dernier modele reellement appele, lu dans le journal applicatif.
+
+    Le journal JSONL survit aux redemarrages : c'est plus fiable qu'un etat en
+    memoire pour repondre a « quel modele a servi le dernier tour ? ».
+    """
+    path = BASE_DIR / "data" / "logs" / "app.jsonl"
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            window = min(size, 200_000)
+            handle.seek(size - window)
+            lines = handle.read().decode("utf-8", "ignore").splitlines()
+    except OSError as exc:
+        logger.debug("journal applicatif indisponible: %s", exc)
+        return None
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError as exc:
+            logger.debug("ligne de journal invalide ignoree: %s", exc)
+            continue
+        if entry.get("event") == "llm.call.end" and entry.get("model"):
+            return {
+                "model": entry["model"],
+                "kind": entry.get("kind"),
+                "ts": entry.get("ts"),
+            }
+    return None
+
+
+@router.get("/admin/models")
+async def get_models():
+    """Modele de chat courant, budgets reels et catalogue disponible."""
+    from core import model_catalog
+    from core.models import (
+        _get_max_tokens_synthesis,
+        _get_max_tokens_tool,
+        _get_reasoning_headroom,
+        _get_synthesis_timeout,
+        _get_tool_timeout,
+    )
+
+    settings = _load_settings()
+    chat_model = settings.get("chat", {}).get("model") or model_catalog.DEFAULT_MODEL
+    try:
+        catalog = [
+            {
+                "id": m["id"],
+                "name": m.get("name") or m["id"],
+                "provider": m.get("provider"),
+                "tier": m.get("tier"),
+                "input_price": m.get("input_price"),
+                "output_price": m.get("output_price"),
+                "reasoning": bool(m.get("reasoning")),
+                "tools": bool(m.get("tools")),
+            }
+            for m in model_catalog.models(ensure_fresh=False)
+            if m.get("available", True) and m.get("tools")
+        ]
+    except Exception as exc:  # catalogue indisponible : on garde le reste
+        logger.warning("catalogue modeles indisponible: %s", exc)
+        catalog = []
+    return {
+        "current": chat_model,
+        "default": model_catalog.DEFAULT_MODEL,
+        "last_served": _last_served_model(),
+        "catalog": sorted(catalog, key=lambda m: (m["tier"] or "", m["id"])),
+        "settings": {
+            "max_tokens_tool_selection": _get_max_tokens_tool(),
+            "max_tokens_synthesis": _get_max_tokens_synthesis(),
+            "reasoning_headroom": _get_reasoning_headroom(),
+            "tool_timeout": _get_tool_timeout(),
+            "synthesis_timeout": _get_synthesis_timeout(),
+        },
+    }
+
+
+@router.post("/admin/models")
+async def update_models(request: Request):
+    """Enregistre le modele de chat et les budgets (valides et bornes)."""
+    from core import model_catalog
+
+    data = await request.json()
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="Payload invalide")
+
+    settings = _load_settings()
+
+    model = data.get("model")
+    if model:
+        if not isinstance(model, str):
+            raise HTTPException(status_code=400, detail="Modele invalide")
+        try:
+            found = model_catalog.find(model)
+        except Exception as exc:
+            logger.debug("catalogue modeles indisponible: %s", exc)
+            found = None
+        if not found or not found.get("available", True) or not found.get("tools"):
+            raise HTTPException(
+                status_code=400,
+                detail="Modele inconnu, indisponible ou sans support des outils",
+            )
+        settings.setdefault("chat", {})["model"] = model
+
+    models_section = data.get("settings") or {}
+    clean = _clean_section("models", models_section) if isinstance(models_section, dict) else {}
+    if clean:
+        settings["models"] = {**settings.get("models", {}), **clean}
+
+    _save_settings(settings)
+    return {"status": "ok", "model": settings.get("chat", {}).get("model")}
+
+
+@router.get("/admin/router")
+async def get_router():
+    from sources.groups import GROUPS, active_group, group_of, last_used, members
+    from sources.registry import REGISTRY
+
+    from sources import budget
+
+    return {
+        "active_group": active_group(),
+        "paid_used": budget.paid_used(),
+        "paid_cap": budget.paid_cap(),
+        "groups": {
+            group: {
+                "members": members(group),
+                "tools": sorted(t for t in REGISTRY if group_of(t) == group),
+                "last_used": last_used(group),
+            }
+            for group in GROUPS
+        },
+    }
+
+
+import hashlib as _lg_hl, json as _lg_json, os as _lg_os
+from datetime import datetime as _lg_dt, timedelta as _lg_td, timezone as _lg_tz
+from pathlib import Path as _LgPath
+
+_LG_STREAMS = ("app", "access", "corpus", "audit")
+_LG_KEYWORDS = (
+    ("llm", ("modèle", "modele", "essai", "tool calls", "synthese", "http request")),
+    ("routing", ("route_query", "score=", "niveau=")),
+    ("cache", ("cache",)),
+    ("auth", ("auth", "admin", "rate limit", "api key")),
+    ("search", ("search", "outil", "source", "circuit breaker")),
+)
+
+
+def _lg_category(stream: str, event: str, msg: str) -> str:
+    e = event or ""
+    if e.startswith("auth.") or stream == "audit":
+        return "auth"
+    if e.startswith("llm."):
+        return "llm"
+    if e.startswith("cache."):
+        return "cache"
+    if e.startswith(("tool.", "source.", "search.", "sources.", "circuit.", "deepsearch.")):
+        return "search"
+    if e.startswith("corpus.") or stream == "corpus":
+        return "corpus"
+    if e.startswith("http.") or stream == "access":
+        return "http"
+    if e in ("", "-"):
+        low = (msg or "").lower()
+        for cat, kws in _LG_KEYWORDS:
+            if any(k in low for k in kws):
+                return cat
+    return "system"
+
+
+def _lg_tail(path, max_bytes: int = 3 * 1024 * 1024):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - max_bytes))
+            data = f.read().decode("utf-8", errors="replace")
+    except OSError:  # silent-ok: journal absent
+        return []
+    lines = data.split("\n")
+    if size > max_bytes:
+        lines = lines[1:]
+    return lines
+
+
+@router.get("/admin/logs/v2", summary="Logs structures", description="Journaux JSONL fusionnes (app, access, corpus, audit) avec filtres et statistiques.")
+def get_logs_v2(
+    limit: int = Query(300, ge=1, le=1000),
+    level: str = Query(""),
+    category: str = Query(""),
+    q: str = Query(""),
+    minutes: int = Query(0, ge=0, le=43200),
+    noise: bool = Query(False),
+    event_prefix: str = Query(""),
+    ts_from: str = Query(""),
+    ts_to: str = Query(""),
+):
+    log_dir = _LgPath(_lg_os.getenv("LOG_DIR", str(BASE_DIR / "data" / "logs")))
+    cutoff = ""
+    if minutes:
+        cutoff = (_lg_dt.now(_lg_tz.utc) - _lg_td(minutes=minutes)).isoformat(timespec="milliseconds")
+    ql = q.strip().lower()
+    level = level.strip().lower()
+    category = category.strip().lower()
+
+    stats = {"total": 0, "error": 0, "warning": 0, "info": 0, "debug": 0}
+    out = []
+    pts = []
+    for stream in _LG_STREAMS:
+        for line in _lg_tail(log_dir / f"{stream}.jsonl"):
+            if not line.strip():
+                continue
+            if ql and ql not in line.lower():
+                continue
+            try:
+                d = _lg_json.loads(line)
+            except ValueError:  # silent-ok: ligne JSONL invalide
+                continue
+            if not isinstance(d, dict):
+                continue
+            ts = d.get("ts") or ""
+            if cutoff and ts < cutoff:
+                continue
+            route = d.get("route") or d.get("path") or ""
+            if not noise and stream == "access" and d.get("method") == "GET" and (d.get("status") or 200) < 400 and (route.startswith("/admin") or route in ("/threads", "/health")):
+                continue
+            lvl = str(d.get("level", "INFO")).lower()
+            if lvl == "critical":
+                lvl = "error"
+            event = d.get("event") or "-"
+            if event == "llm.call.end" and d.get("cost_usd") is None:
+                from core import model_catalog as _mc
+                _c = _mc.estimate_cost(d.get("model"), d.get("prompt_tokens"), d.get("completion_tokens"))
+                if _c:
+                    d["cost_usd"] = _c
+            if event_prefix and not event.startswith(event_prefix):
+                continue
+            msg = d.get("msg") or ""
+            cat = _lg_category(stream, event, msg)
+            if category and cat != category:
+                continue
+            pts.append((ts, lvl))
+            if ts_from and ts < ts_from:
+                continue
+            if ts_to and ts >= ts_to:
+                continue
+            stats["total"] += 1
+            if lvl in stats:
+                stats[lvl] += 1
+            if level and lvl != level:
+                continue
+            dur = d.get("duration_ms")
+            if dur is None and d.get("seconds") is not None:
+                try:
+                    dur = round(float(d["seconds"]) * 1000, 1)
+                except (TypeError, ValueError):  # silent-ok: duree illisible
+                    dur = None
+            out.append({
+                "id": _lg_hl.sha1(line.encode("utf-8", "replace")).hexdigest()[:12],
+                "ts": ts,
+                "level": lvl,
+                "stream": stream,
+                "category": cat,
+                "event": event,
+                "msg": msg,
+                "request_id": d.get("request_id"),
+                "duration_ms": dur,
+                "status": d.get("status"),
+                "method": d.get("method"),
+                "route": route or None,
+                "client": d.get("client") or d.get("ip"),
+                "model": d.get("model"),
+                "data": d,
+            })
+    out.sort(key=lambda x: x["ts"], reverse=True)
+    buckets, bsec = [], 0
+    try:
+        ep = [(_lg_dt.fromisoformat(t).timestamp(), l) for t, l in pts if t]
+    except ValueError:  # silent-ok: horodatage non ISO ignore pour le graphe
+        ep = []
+    if ep:
+        lo = min(e for e, _ in ep)
+        hi = max(e for e, _ in ep)
+        bsec = max(1, int(-(-max(hi - lo, 60) // 48)))
+        arr = [[0, 0, 0] for _ in range(int((hi - lo) // bsec) + 1)]
+        for e, l in ep:
+            arr[int((e - lo) // bsec)][0 if l == "error" else 1 if l == "warning" else 2] += 1
+        buckets = [
+            {"t": _lg_dt.fromtimestamp(lo + k * bsec, _lg_tz.utc).isoformat(timespec="milliseconds"),
+             "e": a[0], "w": a[1], "i": a[2]}
+            for k, a in enumerate(arr)
+        ]
+    return {"logs": out[:limit], "stats": stats, "matched": len(out), "buckets": buckets, "bucket_s": bsec}
+
+
+@router.get("/admin/logs", summary="Logs du serveur", description="Retourne les dernieres lignes de log avec statistiques (error, warning, info).")
+async def get_logs(lines: int = Query(200, ge=1, le=1000)):
+    log_file = BASE_DIR / "data" / "websearch-agent.log"
+    if not log_file.exists():
+        return {"logs": [], "stats": {"total": 0, "error": 0, "warning": 0, "info": 0}}
+
+    try:
+        raw_lines = []
+        try:
+            with open(log_file, 'rb') as f:
+                f.seek(0, 2)
+                file_size = f.tell()
+                block_size = min(file_size, lines * 200)
+                f.seek(max(0, file_size - block_size))
+                tail = f.read().decode('utf-8', errors='replace')
+                raw_lines = tail.split('\n')[-lines:]
+        except Exception:
+            logger.warning("exception non bloquante ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "routes/admin.py:340"}})
+            content = log_file.read_text()
+            raw_lines = content.strip().split('\n')[-lines:]
+
+        parsed_logs = []
+        stats = {"total": 0, "error": 0, "warning": 0, "info": 0}
+
+        log_pattern = re.compile(r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?)\s+\[(\w+)\]\s+(.*)')
+
+        category_keywords = {
+            "routing": ["Route", "route_query", "score=", "niveau="],
+            "search": ["Search", "search", "Outil", "source", "circuit breaker"],
+            "llm": ["Modèle", "modele", "Essai", "Tool calls", "Synthese", "HTTP Request"],
+            "cache": ["cache", "Cache"],
+            "auth": ["auth", "Admin", "Rate limit", "API key"],
+            "thread": ["Thread", "thread"],
+            "system": ["startup", "shutdown", "Uvicorn", "Started", "Finished"],
+        }
+
+        def _categorize(msg: str) -> str:
+            for cat, keywords in category_keywords.items():
+                if any(kw.lower() in msg.lower() for kw in keywords):
+                    return cat
+            return "system"
+
+        def _extract_details(msg: str) -> dict:
+            details = {}
+            # Extract request ID [xxxxxxxx]
+            rid = re.search(r'\[([0-9a-f]{8})\]', msg)
+            if rid:
+                details["req_id"] = rid.group(1)
+            # Extract tool name
+            tool = re.search(r'Outil (\w+)', msg)
+            if tool:
+                details["tool"] = tool.group(1)
+            # Extract model name
+            model = re.search(r'(?:Modèle|Modele|Essai\S*):\s*(\S+)', msg)
+            if model:
+                details["model"] = model.group(1)
+            # Extract duration
+            dur = re.search(r'(\d+\.?\d*)s', msg)
+            if dur:
+                details["duration"] = f"{dur.group(1)}s"
+            # Extract score
+            score = re.search(r'score=(\d+)', msg)
+            if score:
+                details["score"] = score.group(1)
+            return details
+
+        for line in raw_lines:
+            if not line.strip():
+                continue
+            match = log_pattern.match(line)
+            if match:
+                timestamp_str, level, message = match.groups()
+                level = level.lower()
+                stats["total"] += 1
+                if level in stats:
+                    stats[level] += 1
+                parsed_logs.append({
+                    "timestamp": timestamp_str,
+                    "level": level,
+                    "message": message,
+                    "category": _categorize(message),
+                    "details": _extract_details(message),
+                })
+
+        return {"logs": parsed_logs[-lines:], "stats": stats}
+    except Exception as e:
+        logger.warning("exception non bloquante ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "routes/admin.py:408"}})
+        return {"logs": [], "stats": {"total": 0, "error": 0, "warning": 0, "info": 0}, "error": str(e)}
+
+
+# ============================================================================
+# CLIENTS CRUD
+# ============================================================================
+
+@router.get("/admin/clients", summary="Lister les clients API", description="Retourne la liste des clients API avec statistiques.")
+async def get_clients():
+    from core import search_enrich
+
+    clients, stats = await run_in_threadpool(lambda: (list_clients(), get_global_client_stats()))
+    for client in clients:
+        client["search_enrich"] = search_enrich.mode_for(client)
+    return {"clients": clients, "stats": stats}
+
+
+@router.post(
+    "/admin/clients/{client_id}/enrich",
+    summary="Regler l'enrichissement corpus du /search d'un client",
+    description="off (defaut) | corpus (2-3 fiches quand la couverture est bonne) | "
+    "deep (consolidation corpus+web sur les requetes complexes).",
+)
+async def set_client_enrich(client_id: str, request: Request):
+    from core import search_enrich
+
+    data = await request.json()
+    mode = str(data.get("mode", "")).strip().lower()
+    client = await run_in_threadpool(get_client, client_id)
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable.")
+    try:
+        applied = search_enrich.set_mode(client_id, mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"client_id": client_id, "client": client.get("name", ""), "mode": applied}
+
+
+@router.post("/admin/clients", summary="Creer un client API", description="Cree un nouveau client API avec une cle generee automatiquement.")
+async def create_new_client(request: Request):
+    data = await request.json()
+    name = data.get("name", "Unnamed")
+    plan = data.get("plan", "basic")
+    client = await run_in_threadpool(lambda: create_client(name, plan=plan))
+    return client
+
+
+@router.get("/admin/clients/{client_id}")
+async def get_client_detail(client_id: str):
+    client = await run_in_threadpool(get_client, client_id)
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return client
+
+
+@router.post("/admin/clients/{client_id}/plan")
+async def set_client_plan(client_id: str, request: Request):
+    from clients import update_client_plan
+
+    data = await request.json()
+    plan = str(data.get("plan", "")).strip().lower()
+    client = await run_in_threadpool(update_client_plan, client_id, plan)
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return client
+
+
+@router.post("/admin/clients/{client_id}/deactivate")
+async def deactivate(client_id: str):
+    await run_in_threadpool(deactivate_client, client_id)
+    return {"status": "deactivated"}
+
+
+@router.post("/admin/clients/{client_id}/activate")
+async def activate(client_id: str):
+    await run_in_threadpool(activate_client, client_id)
+    return {"status": "activated"}
+
+
+@router.delete("/admin/clients/{client_id}")
+async def remove_client(client_id: str):
+    await run_in_threadpool(delete_client, client_id)
+    return {"status": "deleted"}
+
+
+@router.post("/admin/clients/{client_id}/regenerate")
+async def regenerate(client_id: str):
+    from clients import get_client
+    result = await run_in_threadpool(regenerate_api_key, client_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    client = await run_in_threadpool(get_client, client_id)
+    return {
+        "api_key": result["api_key"],
+        "client_secret": result["client_secret"],
+        "name": result["name"],
+        "scopes": client["scopes"] if client else [],
+    }
+
+
+@router.get("/admin/clients/{client_id}/logs")
+async def get_client_logs(client_id: str, limit: int = Query(100, ge=1, le=1000)):
+    return await run_in_threadpool(_get_client_logs, client_id, limit=limit)
+
+
+@router.get("/admin/metrics/history", summary="Historique des metriques", description="Retourne les snapshots de metriques persistes (retention 7 jours).")
+async def get_metrics_history(since_seconds: int = Query(3600, ge=60, le=604800)):
+    from core.monitoring import get_history
+    history = await run_in_threadpool(get_history, since_seconds)
+    return {"history": history}
+
+
+@router.get("/admin/clients/{client_id}/stats")
+async def get_single_client_stats(client_id: str):
+    from clients import get_client_stats as _get_stats
+    return await run_in_threadpool(_get_stats, client_id)
+
+
+@router.put("/admin/clients/{client_id}/scopes")
+async def update_scopes(client_id: str, request: Request):
+    """Met à jour les scopes d'un client."""
+    from clients import AVAILABLE_SCOPES, update_client_scopes
+    body = await request.json()
+    scopes = body.get("scopes", [])
+    # Validate
+    invalid = set(scopes) - set(AVAILABLE_SCOPES.keys())
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Scopes invalides: {', '.join(invalid)}")
+    try:
+        client = update_client_scopes(client_id, scopes)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return {"scopes": client["scopes"]}
+
+
+@router.get("/admin/scopes")
+async def list_scopes():
+    """Retourne la liste des scopes disponibles."""
+    from clients import AVAILABLE_SCOPES
+    return {"scopes": AVAILABLE_SCOPES}
+
+
+@router.put("/admin/clients/{client_id}/rate-limit")
+async def update_rate_limit(client_id: str, request: Request):
+    """Met à jour le rate limit d'un client (requests par minute)."""
+    from clients import update_client_rate_limit
+    body = await request.json()
+    rate_limit = body.get("rate_limit")
+    if not isinstance(rate_limit, int) or rate_limit < 1:
+        raise HTTPException(status_code=400, detail="rate_limit doit etre un entier positif.")
+    try:
+        client = update_client_rate_limit(client_id, rate_limit)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return {"rate_limit": client["rate_limit"]}
+
+
+# ============================================================================
+# SERVICE CONTROL
+# ============================================================================
+
+# Rate limit pour les commandes systemctl dangereuses
+SERVICE_RATE_MAX = 3  # max 3 appels
+SERVICE_RATE_WINDOW = 300  # par fenêtre de 5 minutes
+_service_rate_timestamps: list[float] = []
+
+
+def _check_service_rate() -> bool:
+    """Vérifie le rate limit pour les commandes systemctl."""
+    now = time.time()
+    # Nettoyer les timestamps expirés
+    while _service_rate_timestamps and _service_rate_timestamps[0] < now - SERVICE_RATE_WINDOW:
+        _service_rate_timestamps.pop(0)
+    if len(_service_rate_timestamps) >= SERVICE_RATE_MAX:
+        return False
+    _service_rate_timestamps.append(now)
+    return True
+
+
+def _log_service_audit(action: str, request: Request):
+    """Écrit un log d'audit pour les commandes systemctl (fichier séparé)."""
+    token = request.cookies.get("admin_session", "")
+    token_prefix = token[:8] if token else "unknown"
+    client_ip = get_client_ip(request)
+    _audit_logger.warning(
+        "AUDIT: service %s — session=%s ip=%s timestamp=%.0f",
+        action, token_prefix, client_ip, time.time(),
+        extra={
+            "event": "admin.action",
+            "fields": {"action": action, "target": "service", "session": token_prefix, "ip": client_ip},
+        },
+    )
+
+
+@router.get("/admin/service/status")
+async def service_status():
+    """Etat du service systemd."""
+    import shutil
+    if not shutil.which("systemctl"):
+        # Conteneur sans systemd : si on repond, le service tourne.
+        return {"running": True}
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "systemctl", "is-active", "websearch-agent",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=5)
+        running = stdout.decode().strip() == "active"
+    except Exception:
+        logger.warning("exception non bloquante ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "routes/admin.py:576"}})
+        running = False
+    return {"running": running}
+
+
+@router.post("/admin/service/restart")
+async def service_restart(request: Request):
+    """Redemarre le service via systemctl (en background)."""
+    if not _check_service_rate():
+        raise HTTPException(status_code=429, detail="Trop de redémarrages. Réessayez dans 5 minutes.")
+    _log_service_audit("restart", request)
+    async def _restart():
+        proc = await asyncio.create_subprocess_exec(
+            "sudo", "systemctl", "restart", "websearch-agent",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await asyncio.wait_for(proc.communicate(), timeout=15)
+    asyncio.create_task(_restart())
+    return {"status": "restarting"}
+
+
+@router.post("/admin/service/stop")
+async def service_stop(request: Request):
+    """Arrete le service via systemctl (en background)."""
+    if not _check_service_rate():
+        raise HTTPException(status_code=429, detail="Trop d'arrêts. Réessayez dans 5 minutes.")
+    _log_service_audit("stop", request)
+    async def _stop():
+        proc = await asyncio.create_subprocess_exec(
+            "sudo", "systemctl", "stop", "websearch-agent",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await asyncio.wait_for(proc.communicate(), timeout=15)
+    asyncio.create_task(_stop())
+    return {"status": "stopped"}
+
+
+@router.post("/admin/cache/clear")
+async def clear_cache():
+    """Vide le cache LRU."""
+    from core.cache import _cache, _cache_lock
+    with _cache_lock:
+        _cache.clear()
+    return {"status": "cleared"}
+
+
+# ============================================================================
+# SETTINGS
+# ============================================================================
+
+# Seules ces cles sont modifiables par l'API : le reste (api_keys, secrets) ne
+# transite jamais par /admin/settings.
+_SETTINGS_SCHEMA: dict[str, dict[str, type]] = {
+    "general": {
+        "fullname": str,
+        "displayname": str,
+        "language": str,
+        "timezone": str,
+    },
+    "appearance": {
+        "theme": str,
+        "font_size": object,
+        "animations": bool,
+        "wide_messages": bool,
+    },
+    "ai": {"name": str, "response_style": str, "search_speed": str},
+    "agent": {"system_prompt": str, "refusal_markers": str},
+    "security": {"two_factor_enabled": bool},
+    "plugins": {"disabled_sources": list, "enabled_modules": list},
+    "developer": {
+        "webhooks_enabled": bool,
+        "webhook_url": str,
+        "log_level": str,
+    },
+    "models": {
+        "max_tokens_tool_selection": int,
+        "max_tokens_synthesis": int,
+        "reasoning_headroom": int,
+        "tool_timeout": float,
+        "synthesis_timeout": float,
+    },
+    "chat": {"model": str},
+    "sources": {
+        "paid_daily_cap": int,
+    },
+    "privacy": {
+        "anonymize_ip": bool,
+        "retention_days": int,
+    },
+    "alerts": {
+        "error_rate_pct": float,
+        "p95_s": float,
+        "window_min": int,
+        "min_requests": int,
+        "budget_pct": float,
+        "ip_max_5min": int,
+        "cooldown_min": int,
+        "interval_s": int,
+    },
+}
+_SETTINGS_SCHEMA["source_groups"] = {}   # section dynamique, validee a part
+_SENSITIVE_SECTIONS = {"api_keys"}
+_LANGUAGES = {"fr", "en", "es"}
+_THEMES = {"dark", "light"}
+_FONT_SIZES = {"small", "medium", "large", 14, 16, 18, "14px", "16px", "18px"}
+_STYLES = {"balanced", "concise", "detailed"}
+_SPEEDS = {"fast", "normal", "deep"}
+_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR"}
+_BOUNDS = {
+    ("models", "max_tokens_tool_selection"): (100, 8000),
+    ("models", "max_tokens_synthesis"): (100, 8000),
+    ("models", "reasoning_headroom"): (0, 4000),
+    ("models", "tool_timeout"): (1.0, 120.0),
+    ("models", "synthesis_timeout"): (1.0, 120.0),
+    ("alerts", "error_rate_pct"): (1.0, 100.0),
+    ("alerts", "p95_s"): (1.0, 300.0),
+    ("alerts", "window_min"): (1, 1440),
+    ("alerts", "min_requests"): (1, 100000),
+    ("alerts", "budget_pct"): (10.0, 100.0),
+    ("alerts", "ip_max_5min"): (10, 100000),
+    ("alerts", "cooldown_min"): (1, 1440),
+    ("alerts", "interval_s"): (15, 3600),
+    ("privacy", "retention_days"): (1, 365),
+    ("sources", "paid_daily_cap"): (0, 100000),
+}
+_MAX_STRING = {"system_prompt": 8000, "refusal_markers": 2000, "webhook_url": 500}
+
+
+def _valid_type(value, expected: type) -> bool:
+    if expected is bool:
+        return isinstance(value, bool)
+    if expected is int:
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected is float:
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if expected is object:  # champ libre (font_size accepte str ou int)
+        return isinstance(value, (str, int)) and not isinstance(value, bool)
+    return isinstance(value, expected)
+
+
+def _clean_section(section: str, payload: dict) -> dict | None:
+    """Valide et borne une section. Retourne None si la section est inconnue."""
+    if section == "source_groups":
+        from sources.groups import GROUPS
+        from sources.registry import REGISTRY
+
+        clean = {}
+        for tool, group in payload.items():
+            if tool in REGISTRY and group in GROUPS:
+                clean[tool] = group
+        return clean
+    allowed = _SETTINGS_SCHEMA.get(section)
+    if allowed is None:
+        return None
+    clean: dict = {}
+    for key, value in payload.items():
+        expected = allowed.get(key)
+        if expected is None:
+            continue
+        if not _valid_type(value, expected):
+            raise HTTPException(
+                status_code=400, detail=f"Type invalide pour {section}.{key}"
+            )
+        if isinstance(value, str):
+            value = value.strip()
+            limit = _MAX_STRING.get(key)
+            if limit and len(value) > limit:
+                raise HTTPException(
+                    status_code=400, detail=f"{section}.{key} trop long (max {limit})"
+                )
+        if (section, key) in _BOUNDS:
+            low, high = _BOUNDS[(section, key)]
+            value = max(low, min(high, value))
+        if section == "general" and key == "language" and value not in _LANGUAGES:
+            raise HTTPException(status_code=400, detail="Langue non supportee")
+        if section == "appearance" and key == "theme" and value not in _THEMES:
+            raise HTTPException(status_code=400, detail="Theme non supporte")
+        if (
+            section == "appearance"
+            and key == "font_size"
+            and value not in _FONT_SIZES
+        ):
+            raise HTTPException(status_code=400, detail="Taille de police invalide")
+        if section == "ai" and key == "response_style" and value not in _STYLES:
+            raise HTTPException(status_code=400, detail="Style de reponse invalide")
+        if section == "ai" and key == "search_speed" and value not in _SPEEDS:
+            raise HTTPException(status_code=400, detail="Vitesse invalide")
+        if (
+            section == "developer"
+            and key == "log_level"
+            and str(value).upper() not in _LOG_LEVELS
+        ):
+            raise HTTPException(status_code=400, detail="Niveau de log invalide")
+        clean[key] = value
+    return clean
+
+
+@router.get(
+    "/admin/settings",
+    summary="Lire les settings",
+    description="Retourne les settings du panel admin, sans les secrets.",
+)
+async def get_settings():
+    settings = _load_settings()
+    return {k: v for k, v in settings.items() if k not in _SENSITIVE_SECTIONS}
+
+
+@router.post(
+    "/admin/settings",
+    summary="Mettre a jour les settings",
+    description="Fusionne section par section les settings autorisees dans data/settings.json.",
+)
+async def update_settings(request: Request):
+    data = await request.json()
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="Payload invalide")
+    existing = _load_settings()
+    updated = {k: dict(v) if isinstance(v, dict) else v for k, v in existing.items()}
+    changed: list[str] = []
+    for section, payload in data.items():
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail=f"Section {section} invalide")
+        clean = _clean_section(section, payload)
+        if clean is None:
+            continue
+        merged = {**updated.get(section, {}), **clean}
+        if merged != updated.get(section):
+            updated[section] = merged
+            changed.append(section)
+    if "source_groups" in changed:
+        from sources import groups
+
+        groups.reset()
+    # SSRF : une URL de webhook est verifiee avant toute ecriture.
+    webhook = updated.get("developer", {}).get("webhook_url") or ""
+    if "developer" in changed and webhook:
+        from core.ssrf import validate_url_for_fetch
+
+        validation = validate_url_for_fetch(webhook)
+        if not validation["safe"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"URL webhook non autorisee: {validation.get('reason', 'URL non sure')}",
+            )
+    _save_settings(updated)
+    if "developer" in changed and "log_level" in data.get("developer", {}):
+        level = getattr(logging, str(data["developer"]["log_level"]).upper(), logging.INFO)
+        logging.getLogger().setLevel(level)
+    return {"status": "ok", "sections": changed}
+
+
+# ============================================================================
+# ACCOUNT
+# ============================================================================
+
+@router.get("/admin/account")
+async def get_account():
+    settings = _load_settings()
+    account = settings.get("account", {})
+    return {
+        "email": account.get("email", "admin@websearch.local"),
+    }
+
+
+@router.post("/admin/account/email")
+async def update_account_email(request: Request):
+    data = await request.json()
+    email = data.get("email", "")
+    settings = _load_settings()
+    settings.setdefault("account", {})["email"] = email
+    _save_settings(settings)
+    return {"status": "ok"}
+
+
+@router.post("/admin/account/password")
+async def update_account_password(request: Request):
+    data = await request.json()
+    current = data.get("current", "")
+    new_password = data.get("new", "")
+    if not current or not new_password:
+        raise HTTPException(status_code=400, detail="Champs manquants")
+
+    # Vérification du mot de passe actuel: hash prioritaire, fallback legacy
+    current_ok = False
+    if auth_mod.ADMIN_PASSWORD_HASH:
+        from core.password import verify_password
+        current_ok = verify_password(current, auth_mod.ADMIN_PASSWORD_HASH)
+    elif auth_mod.ADMIN_PASSWORD:
+        current_ok = secrets.compare_digest(current, auth_mod.ADMIN_PASSWORD)
+
+    if not current_ok:
+        raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect")
+    if len(new_password) < 6:
+        raise HTTPException(status_code=400, detail="Le mot de passe doit faire au moins 6 caractères")
+    # Update .env file — hasher le nouveau mot de passe
+    from core.password import hash_password
+    new_hash = hash_password(new_password)
+    # Écriture atomique via _write_env (temp file + os.replace + chmod 600)
+    _write_env({"ADMIN_PASSWORD_HASH": new_hash})
+    # Update in-memory value
+    auth_mod.ADMIN_PASSWORD_HASH = new_hash
+    auth_mod.ADMIN_PASSWORD = None  # Plus de password en clair
+    # Invalidate all other sessions
+    current_token = request.cookies.get("admin_session")
+    invalidated = auth_mod._invalidate_all_sessions(keep_token=current_token)
+    logger.info("Admin password changed, %d sessions invalidated", invalidated)
+    return {"status": "ok", "message": "Mot de passe mis à jour. Sessions invalidées: %d" % invalidated}
+
+
+@router.get("/admin/account/sessions")
+async def get_sessions(request: Request):
+    current_token = request.cookies.get("admin_session", "")
+    sessions = []
+    now = time.time()
+    for token, expiry in auth_mod._session_items():
+        remaining = expiry - now
+        if remaining <= 0:
+            continue
+        sessions.append({
+            "token_prefix": token[:8],
+            "is_current": token == current_token,
+            "expires_in_hours": round(remaining / 3600, 1),
+        })
+    return {"sessions": sessions, "current": current_token[:8]}
+
+
+@router.delete("/admin/account/sessions/{token_prefix}")
+async def disconnect_session(token_prefix: str):
+    # Require minimum 8 chars prefix for safety
+    if len(token_prefix) < 8:
+        raise HTTPException(status_code=400, detail="Token prefix trop court (min 8 caractères)")
+    to_remove = [t for t, _ in auth_mod._session_items() if t.startswith(token_prefix)]
+    for t in to_remove:
+        auth_mod._delete_session(t)
+    return {"status": "ok"}
+
+
+# ============================================================================
+# SECURITY
+# ============================================================================
+
+@router.get("/admin/security")
+async def get_security():
+    # Source de verite : le secret TOTP effectivement charge par le serveur.
+    # `settings.security.two_factor_enabled` n'est qu'un miroir et peut diverger
+    # (reset, edition manuelle de l'env).
+    return {
+        "two_factor_enabled": bool(auth_mod.ADMIN_TOTP_SECRET),
+        "active_sessions": auth_mod._session_count(),
+    }
+
+
+@router.post("/admin/security/2fa")
+async def toggle_2fa(request: Request):
+    data = await request.json()
+    enabled = data.get("enabled", False)
+    settings = _load_settings()
+    settings.setdefault("security", {})["two_factor_enabled"] = enabled
+    _save_settings(settings)
+    if enabled:
+        import pyotp
+
+        # Ne pas regenerer un secret deja actif : cela invaliderait l'application
+        # d'authentification de l'utilisateur a chaque clic.
+        secret = auth_mod.ADMIN_TOTP_SECRET
+        if not secret:
+            secret = pyotp.random_base32()
+            # Persister AVANT de muter l'etat memoire : si l'ecriture echoue, le
+            # serveur ne doit pas afficher un secret qui disparaitra au redemarrage.
+            _write_env({"ADMIN_TOTP_SECRET": secret})
+            auth_mod.ADMIN_TOTP_SECRET = secret
+        totp = pyotp.TOTP(secret)
+        return {
+            "status": "ok",
+            "secret": secret,
+            "otpauth": totp.provisioning_uri(
+                name=auth_mod.ADMIN_USER, issuer_name="WebSearch Agent"
+            ),
+        }
+    else:
+        _write_env({"ADMIN_TOTP_SECRET": ""})
+        auth_mod.ADMIN_TOTP_SECRET = ""
+        return {"status": "ok"}
+
+
+# ============================================================================
+# PLUGINS (Search Sources)
+# ============================================================================
+
+@router.get("/admin/plugins", summary="Lister les plugins", description="Retourne la liste des sources de recherche et modules métier avec etat.")
+async def get_plugins():
+    from sources import SOURCES
+    settings = _load_settings()
+    disabled = _disabled_source_names()
+    enabled_modules = settings.get("plugins", {}).get("enabled_modules", [])
+    plugins = []
+    for name, info in SOURCES.items():
+        plugins.append({
+            "name": name,
+            "description": info.get("description", ""),
+            "enabled": name not in disabled,
+        })
+    MODULE_NAMES = [
+        "productivity", "design", "marketing", "engineering", "data",
+        "finance", "product_management", "pdf_viewer", "sales", "operations",
+        "legal", "enterprise_search", "small_business", "human_resources",
+        "customer_support", "bio_research",
+    ]
+    modules = [{"name": m, "enabled": m in enabled_modules} for m in MODULE_NAMES]
+    return {"plugins": plugins, "modules": modules}
+
+
+@router.post("/admin/plugins/{name}/toggle", summary="Activer/Desactiver un plugin", description="Bascule l'etat enabled/disabled d'une source ou d'un module metier.")
+async def toggle_plugin(name: str, request: Request):
+    from sources import SOURCES
+    data = await request.json()
+    enabled = data.get("enabled", True)
+    settings = _load_settings()
+    plugins = settings.setdefault("plugins", {})
+
+    # Handle source toggles (existing)
+    if name in SOURCES:
+        current = _disabled_source_names()
+        if enabled:
+            current.discard(name)
+        else:
+            current.add(name)
+        ordered = sorted(current)
+        # Sync env runtime (effet immediat + survie au redemarrage) et settings.
+        _write_env({"DISABLED_SOURCES": ",".join(ordered)})
+        plugins["disabled_sources"] = ordered
+        _save_settings(settings)
+        return {"status": "ok", "enabled": enabled}
+
+    # Handle module toggles
+    MODULE_NAMES = [
+        "productivity", "design", "marketing", "engineering", "data",
+        "finance", "product_management", "pdf_viewer", "sales", "operations",
+        "legal", "enterprise_search", "small_business", "human_resources",
+        "customer_support", "bio_research",
+    ]
+    if name in MODULE_NAMES:
+        enabled_modules = plugins.setdefault("enabled_modules", [])
+        if enabled and name not in enabled_modules:
+            enabled_modules.append(name)
+        elif not enabled and name in enabled_modules:
+            enabled_modules.remove(name)
+        _save_settings(settings)
+        return {"status": "ok", "enabled": enabled}
+
+    raise HTTPException(status_code=404, detail=f"'{name}' inconnu")
+
+
+# ============================================================================
+# DEVELOPER
+# ============================================================================
+
+@router.get("/admin/developer", summary="Settings developpeur", description="Retourne les settings developpeur (webhooks, log level, streaming, RAG).")
+async def get_developer():
+    settings = _load_settings()
+    dev = settings.get("developer", {})
+    from core.secrets import KNOWN_KEYS, get_secret
+
+    return {
+        "log_level": dev.get("log_level", "INFO"),
+        "webhook_url": dev.get("webhook_url", ""),
+        "webhooks_enabled": dev.get("webhooks_enabled", False),
+        "api_keys": {
+            key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)
+        },
+    }
+
+
+@router.post("/admin/developer", summary="Mettre a jour les settings developpeur", description="Ecrit les settings developpeur (webhooks, log level, streaming, RAG).")
+async def update_developer(request: Request):
+    data = await request.json()
+    settings = _load_settings()
+    dev = settings.setdefault("developer", {})
+    # SSRF guard: valider l'URL webhook avant sauvegarde
+    if data.get("webhook_url"):
+        from core.ssrf import validate_url_for_fetch
+        validation = validate_url_for_fetch(data["webhook_url"])
+        if not validation["safe"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"URL webhook non autorisee: {validation.get('reason', 'URL non sure')}"
+            )
+    for key in ["log_level", "webhook_url", "webhooks_enabled"]:
+        if key in data:
+            dev[key] = data[key]
+    # Apply log level change
+    if "log_level" in data:
+        import logging
+        level = getattr(logging, data["log_level"].upper(), logging.INFO)
+        logging.getLogger().setLevel(level)
+    _save_settings(settings)
+    return {"status": "ok"}
+
+
+@router.post("/admin/api-keys")
+async def update_api_keys(request: Request):
+    from core.secrets import KNOWN_KEYS, set_secret
+
+    data = await request.json()
+    saved = []
+    for key, value in data.items():
+        if key in KNOWN_KEYS:
+            set_secret(key, value if isinstance(value, str) else "")
+            saved.append(key)
+    return {"status": "ok", "saved": saved}
+
+
+# ============================================================================
+# DATA
+# ============================================================================
+
+@router.get("/admin/data/export", summary="Exporter les conversations", description="Exporte les conversations en JSON ou CSV.")
+async def export_data(format: str = Query("json", pattern="^(json|csv)$")):
+    import csv
+    import io
+    import json
+
+    from fastapi.responses import StreamingResponse
+
+    from infra.repositories.threads import export_threads
+
+    threads = export_threads()
+
+    if format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["thread_id", "thread_title", "created_at", "updated_at", "role", "content", "metadata"])
+        for thread in threads:
+            for message in thread["messages"]:
+                writer.writerow([
+                    thread["id"],
+                    thread["title"],
+                    thread["created_at"],
+                    thread["updated_at"],
+                    message["role"],
+                    message["content"],
+                    json.dumps(message.get("metadata", {})),
+                ])
+        output.seek(0)
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=conversations.csv"},
+        )
+
+    return {"threads": threads, "count": len(threads)}
+
+
+@router.delete("/admin/data/history")
+async def delete_history():
+    from infra.repositories.threads import delete_all
+    delete_all()
+    return {"status": "ok", "message": "Historique supprimé"}
+
+
+# ============================================================================
+# DANGER ZONE
+# ============================================================================
+
+@router.post("/admin/danger/disconnect-all")
+async def disconnect_all(request: Request):
+    current_token = request.cookies.get("admin_session", "")
+    removed = auth_mod._invalidate_all_sessions(keep_token=current_token)
+    return {"status": "ok", "disconnected": removed}
+
+
+@router.post("/admin/danger/reset")
+async def reset_settings():
+    """Remet les preferences a zero sans detruire les secrets du compte.
+
+    `api_keys` et `security` sont conserves : les effacer coupait l'acces aux
+    modeles (OPENCODE_API_KEY) et pouvait laisser la 2FA dans un etat incoherent.
+    """
+    settings_file = BASE_DIR / "data" / "settings.json"
+    preserved: dict = {}
+    if settings_file.exists():
+        try:
+            current = _load_settings()
+            preserved = {
+                key: current[key]
+                for key in ("api_keys", "security")
+                if key in current
+            }
+        except Exception as exc:
+            logger.warning("reset: settings illisibles, secrets non conserves: %s", exc)
+            preserved = {}
+    _save_settings(preserved)
+    return {"status": "ok", "message": "Paramètres réinitialisés"}
+
+
+@router.get("/admin/docs", summary="Documentation interactive")
+async def docs_ui():
+    """Sert la documentation interactive."""
+    docs = ADMIN_DIR / "docs.html"
+    if not docs.exists():
+        raise HTTPException(status_code=404, detail="Docs not found")
+    return FileResponse(docs, media_type="text/html")
+
+
+@router.get("/admin/docs/file/{filename:path}", summary="Document public de documentation")
+async def docs_file(filename: str):
+    """Sert un document Markdown de docs-users/ pour la page Documentation."""
+    if not filename or not filename.endswith(".md"):
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    if ".." in Path(filename).parts or Path(filename).is_absolute():
+        raise HTTPException(status_code=400, detail="Chemin invalide")
+
+    root = DOCS_USERS_DIR.resolve()
+    target = (root / filename).resolve()
+    if root not in target.parents and target != root:
+        raise HTTPException(status_code=400, detail="Chemin invalide")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Document introuvable")
+
+    return FileResponse(target, media_type="text/markdown; charset=utf-8")
+
+
+# ============================================================================
+# STATIC FILES — doit etre EN DERNIER pour ne pas intercepter les routes API
+# ============================================================================
+
+@router.get("/admin/api/diagnostic", summary="Diagnostic de l'installation")
+async def diagnostic(request: Request):
+    """Version, schéma, espace disque et dernière sauvegarde (session admin)."""
+    from routes.guards import is_admin_request
+
+    if not is_admin_request(request):
+        raise HTTPException(401, "Session admin requise.")
+    import shutil
+
+    from core.version import commit as build_commit, version as app_version
+    from migrations import registry
+
+    data_dir = BASE_DIR / "data"
+    usage = shutil.disk_usage(data_dir if data_dir.is_dir() else BASE_DIR)
+    backups = []
+    backup_dir = BASE_DIR / "backups"
+    if backup_dir.is_dir():
+        backups = sorted(backup_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True)
+    last = None
+    if backups:
+        newest = backups[0]
+        stat = newest.stat()
+        last = {"name": newest.name, "ts": int(stat.st_mtime),
+                "size_mb": round(stat.st_size / (1024 * 1024), 1)}
+    return {
+        "version": app_version(),
+        "commit": build_commit(),
+        "schema": {
+            "applied": sorted(registry.applied()),
+            "pending": [item["version"] for item in registry.pending()],
+        },
+        "disk": {
+            "total_mb": usage.total // (1024 * 1024),
+            "free_mb": usage.free // (1024 * 1024),
+        },
+        "last_backup": last,
+        "docs": "/guides",
+    }
+
+
+@router.get("/admin/api/system/health", summary="Santé système du conteneur")
+async def system_health(request: Request):
+    """CPU/RAM/disque/température, dépendances et saturation (session admin)."""
+    from routes.guards import is_admin_request
+
+    if not is_admin_request(request):
+        raise HTTPException(401, "Session admin requise.")
+    from core.system_health import get_health
+
+    return get_health()
+
+
+@router.get("/admin/{filename:path}")
+async def serve_admin_static(filename: str):
+    """Sert les fichiers statiques du dossier admin (CSS, JS, images, etc.)."""
+    # Racine /admin → redirect vers login
+    if not filename or filename == "/":
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url="/admin/login.html", status_code=302)
+
+    # Securite : empecher les traversées de répertoire
+    if ".." in filename or filename.startswith("/"):
+        raise HTTPException(status_code=400, detail="Invalid path")
+
+    # Try exact path first, then with .html extension
+    file_path = ADMIN_DIR / filename
+    if not file_path.exists() or not file_path.is_file():
+        file_path = ADMIN_DIR / (filename + ".html")
+        if not file_path.exists() or not file_path.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+
+    # Determiner le type MIME
+    _MIME_TYPES = {
+        ".css": "text/css",
+        ".js": "application/javascript",
+        ".json": "application/json",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".gif": "image/gif",
+        ".svg": "image/svg+xml",
+        ".ico": "image/x-icon",
+        ".html": "text/html",
+    }
+    suffix = file_path.suffix.lower()
+    media_type = _MIME_TYPES.get(suffix, "application/octet-stream")
+
+    return FileResponse(file_path, media_type=media_type)
