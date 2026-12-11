@@ -13,6 +13,7 @@ import datetime as _dt
 import hashlib
 import hmac
 import json
+import platform
 from typing import Any
 
 from cryptography.hazmat.primitives import serialization
@@ -151,3 +152,14 @@ def fingerprint_matches(payload: dict[str, Any], fp: str | None) -> bool:
 def hash_key(key: str) -> str:
     """SHA-256 hex de la clé (seule forme destinée à être persistée)."""
     return hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+
+
+def instance_fingerprint(salt: str = "nws") -> str:
+    """Empreinte stable de l'instance (machine-id, sinon nom d'hôte)."""
+    raw = ""
+    try:
+        with open("/etc/machine-id", encoding="utf-8") as handle:
+            raw = handle.read().strip()
+    except OSError:  # silent-ok: machine-id absent => repli nom d'hôte
+        raw = platform.node()
+    return hashlib.sha256(f"{salt}:{raw}".encode("utf-8")).hexdigest()

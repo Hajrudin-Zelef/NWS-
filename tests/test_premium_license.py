@@ -115,3 +115,11 @@ def test_hash_key_is_sha256_hex():
     h = lic.hash_key("nws-prem-abc.def")
     assert len(h) == 64 and all(c in "0123456789abcdef" for c in h)
     assert lic.hash_key("nws-prem-abc.def") == h
+
+
+def test_instance_fingerprint_is_stable():
+    first = lic.instance_fingerprint()
+    second = lic.instance_fingerprint()
+    assert len(first) == 64
+    assert all(c in "0123456789abcdef" for c in first)
+    assert first == second

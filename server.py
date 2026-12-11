@@ -69,6 +69,7 @@ from routes.chunk import router as chunk_router
 from routes.corpus_admin import router as corpus_admin_router
 from routes.deepsearch import router as deepsearch_router
 from routes.oauth import router as oauth_router
+from routes.premium_license import router as premium_license_router
 from routes.rag import router as rag_router
 from routes.sources_admin import router as sources_admin_router
 from routes.rate_limit import _cleanup_rate_history
@@ -325,6 +326,7 @@ from routes.feedback import router as feedback_router
 app.include_router(feedback_router)
 app.include_router(admin_router)
 app.include_router(oauth_router)
+app.include_router(premium_license_router)
 app.include_router(rag_router)
 app.include_router(chunk_router)
 
