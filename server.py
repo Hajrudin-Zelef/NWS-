@@ -70,6 +70,7 @@ from routes.corpus_admin import router as corpus_admin_router
 from routes.deepsearch import router as deepsearch_router
 from routes.oauth import router as oauth_router
 from routes.premium_license import router as premium_license_router
+from routes.premium_proxy import router as premium_proxy_router
 from routes.rag import router as rag_router
 from routes.sources_admin import router as sources_admin_router
 from routes.rate_limit import _cleanup_rate_history
@@ -319,6 +320,9 @@ app.include_router(docs_public_router)
 # /admin/{filename:path} qui intercepterait /admin/api/corpus/*.
 app.include_router(corpus_admin_router)
 app.include_router(sources_admin_router)
+# Proxy premium AVANT les routes locales : si NWS_PREMIUM_URL est défini, il
+# prend le pas sur /rag et /deepsearch ; sinon le routeur est vide.
+app.include_router(premium_proxy_router)
 app.include_router(deepsearch_router)
 from routes.activity import router as activity_router
 app.include_router(activity_router)

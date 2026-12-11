@@ -1,0 +1,41 @@
+# ============================================================================
+# Overlay Premium — service nws-premium séparé (image privée, hors dépôt)
+#
+# Usage :
+#   docker compose -f docker-compose.yml -f docker-compose.premium.yml up -d
+#
+# Prérequis dans .env :
+#   NWS_PREMIUM_PUBLIC_KEY=<clé publique Ed25519 DER/SPKI base64>
+#   NWS_PREMIUM_JWT_SECRET=<secret aléatoire partagé>
+# ============================================================================
+
+services:
+  nws-premium:
+    image: nws-premium:latest
+    container_name: nws-premium
+    restart: unless-stopped
+    environment:
+      NWS_PREMIUM_PUBLIC_KEY: ${NWS_PREMIUM_PUBLIC_KEY:?cle publique premium requise}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      REDIS_URL: ${REDIS_URL:-}
+      NWS_MODE: ${NWS_MODE:-simple}
+    volumes:
+      - ${DATA_HOST_DIR:-./data}:/app/data
+      - ${CORPUS_HOST_DIR:-./corpus}:/corpus:ro
+    ports:
+      - "4600:4600"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://127.0.0.1:4600/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+
+  websearch-agent:
+    environment:
+      NWS_PREMIUM_URL: http://nws-premium:4600
+      NWS_PREMIUM_JWT_SECRET: ${NWS_PREMIUM_JWT_SECRET:?secret JWT premium requis}
+    depends_on:
+      nws-premium:
+        condition: service_healthy
