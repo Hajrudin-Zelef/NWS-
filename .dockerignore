@@ -35,7 +35,24 @@ AGENTS.md
 install.sh
 backup.sh
 MIGRATION.md
-AGENTS.md
+
+# Corpus add-on (monté au runtime, jamais dans l'image)
+/corpus/
+*.sqlite3
+*.db-wal
+*.db-shm
+*.parquet
+*.faiss
+*.npy
+*.npz
+*.vec
+*.emb
+*.gguf
+*.safetensors
+*.onnx
+*.pem
+*.key
+*.crt
 
 # Sauvegardes locales (ne jamais embarquer dans l'image)
 *.bak

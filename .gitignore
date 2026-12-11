@@ -50,7 +50,6 @@ opencode.json
 skills-lock.json
 
 # === Local lourd / outils (non versionne) ===
-.opencode/
 .superpowers/
 .pytest_cache/
 Plan Offline/*.tar.gz
@@ -70,3 +69,73 @@ memoire.md
 backups/
 nginx.conf
 Plan Offline/
+
+# === Corpus / données (add-on payant, jamais commité) ===
+# CORPUS_DIR par défaut = <repo>/corpus : artefact privé sous licence.
+# Ancrer à la racine : ne pas masquer admin/js/corpus/ (UI).
+/corpus/
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.parquet
+*.faiss
+*.npy
+*.npz
+*.vec
+*.emb
+*.gguf
+*.safetensors
+*.onnx
+*.bin
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# === Python / typage / tests (compléments) ===
+.venv/
+env/
+ENV/
+*.py[cod]
+.eggs/
+build/
+*.whl
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.benchmarks/
+
+# === Éditeurs / OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.history/
+*.orig
+*.rej
+
+# === Env / runtime ===
+.env.local
+.env.*.local
+.envrc
+.direnv/
+*.pid
+*.sock
+*.tmp
+tmp/
+logs/
+*.log.*
+
+# === Notebooks ===
+.ipynb_checkpoints/
