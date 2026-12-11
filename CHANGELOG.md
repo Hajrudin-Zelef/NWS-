@@ -4,6 +4,23 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage
 [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Build & distribution
+
+- Docker : `PIP_INDEX_URL` en `--build-arg` (défaut PyPI, miroir possible).
+- Docker : `HEALTHCHECK` en `GET` sur `127.0.0.1:4500/health` (le `HEAD` renvoie
+  `405`, et `localhost` peut partir en IPv6).
+- `.dockerignore` : exclusion de `**/__pycache__/` (plus de bytecode hôte).
+- `.gitignore`/`.dockerignore` : `/corpus/` (add-on payant) jamais commité ni
+  embarqué ; ajout des artefacts de données (`.sqlite3`, WAL/SHM, index/vecteurs,
+  modèles, certificats) et des caches Python.
+
+### Documentation
+
+- `DEPLOYMENT` : commande de build et build-arg `PIP_INDEX_URL`.
+- `CORPUS` : rappel que `/corpus/` est ignoré par git et Docker.
+
 ## [1.0.0] - 2026-12-10
 
 Première version distribuable.

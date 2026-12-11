@@ -260,6 +260,11 @@ livré par un **canal privé** (artefact signé ou dépôt privé) et **n'est ja
 inclus** dans le dépôt public ni dans l'image Docker. Les mises à jour sont des
 versions datées, resynchronisées pendant la durée de l'abonnement.
 
+Le dossier `corpus/` (`CORPUS_DIR` par défaut) est **ignoré par git et par
+Docker** (`/corpus/` dans `.gitignore` et `.dockerignore`) : ne le commitez
+jamais et ne le copiez pas dans l'image. L'index et l'overlay
+(`data/corpus.sqlite`, `data/corpus-overlay/`) sont aussi exclus via `data/`.
+
 ### Mode Échelle
 
 - Le corpus de base + l'index sont un **artefact read-only partagé** par toutes

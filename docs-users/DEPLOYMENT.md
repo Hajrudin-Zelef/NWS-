@@ -56,6 +56,26 @@ docker compose -f docker-compose.yml up -d --build websearch-agent searxng
 python3 scripts/doctor.py
 ```
 
+### Construire l'image
+
+```bash
+docker build -t websearch-agent:latest .
+```
+
+L'index PyPI par défaut est `https://pypi.org/simple`. Derrière un miroir
+(réseau restreint), surchargez-le **sans modifier le Dockerfile** :
+
+```bash
+docker build \
+  --build-arg PIP_INDEX_URL=https://<votre-miroir>/simple/ \
+  -t websearch-agent:latest .
+```
+
+L'image embarque `infra/` et `alembic/` (migrations appliquées au démarrage).
+Le `HEALTHCHECK` interroge `GET http://127.0.0.1:4500/health` (IPv4 : `/health`
+répond `405` en `HEAD`, et `localhost` peut résoudre en IPv6). `.dockerignore`
+exclut `**/__pycache__/`, `/corpus/` et les artefacts de données.
+
 ### Mettre à jour
 
 ```bash
