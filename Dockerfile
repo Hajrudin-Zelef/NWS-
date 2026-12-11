@@ -6,11 +6,14 @@ FROM python:3.13-slim AS builder
 WORKDIR /build
 
 COPY requirements.txt requirements.lock.txt .
+# Index PyPI configurable : le defaut reste pypi.org (clients). Utile pour
+# builder derriere un miroir, ex. --build-arg PIP_INDEX_URL=https://mirror/simple/
+ARG PIP_INDEX_URL=https://pypi.org/simple
 # lxml : roue binaire imposee. Le stage builder n'a pas libxml2-dev ; si pip
 # resout une version sans roue cp313, la compilation source echoue
 # (constate le 29/11 : « Please make sure the libxml2 and libxslt ... »).
-RUN pip install --no-cache-dir --prefix=/install --only-binary=lxml "lxml>=6.1,<7"
-RUN pip install --no-cache-dir --prefix=/install -r requirements.lock.txt
+RUN pip install --no-cache-dir --prefix=/install --index-url "$PIP_INDEX_URL" --only-binary=lxml "lxml>=6.1,<7"
+RUN pip install --no-cache-dir --prefix=/install --index-url "$PIP_INDEX_URL" -r requirements.lock.txt
 
 # ============================================================================
 # Stage 2: Lean runtime
@@ -64,8 +67,10 @@ USER 1000
 
 EXPOSE 4500
 
+# GET (et non --spider/HEAD, que /health refuse en 405) et IPv4 explicite
+# (uvicorn ecoute en 0.0.0.0 ; « localhost » peut resoudre en ::1).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
-    CMD ["wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4500/health"]
+    CMD ["wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://127.0.0.1:4500/health"]
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
 

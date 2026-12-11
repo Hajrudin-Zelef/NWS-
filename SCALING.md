@@ -487,7 +487,16 @@ Basculer en **Échelle** si l'un de ces seuils est atteint :
   - **Multi-worker (2 workers) validé** : 40 requêtes `/datasets` → **30×200 + 10×429**
     (quota 30/60s **partagé** via Redis) ; 3 locks `alerts/cleanup/rollup` (une
     instance chacun). Étape 6 **close**.
-- [ ] **7 — Tests de charge** (§12.4 + §17).
+- [x] **7 — Image Docker validée** (2026-12-11) :
+  - `docker build` OK (image `websearch-agent:latest`, **1,06 Go**) ; `PIP_INDEX_URL`
+    en build-arg (défaut PyPI pour les clients, miroir possible pour builder).
+  - `infra/` + `alembic/` présents dans l'image ; SQLAlchemy/psycopg/redis/alembic
+    importables ; `.dockerignore` corrigé (`**/__pycache__/`) → pas de bytecode hôte.
+  - Smoke test mode Simple : conteneur `healthy`, `/health` →
+    `{"status":"ok","db":"ok","version":"1.0.0"}` ; Alembic stampé `78f61809d690`.
+  - Correctif HEALTHCHECK : `wget --spider` (HEAD) renvoyait **405** et `localhost`
+    partait en IPv6 → remplacé par un GET IPv4 (`127.0.0.1`). Conteneur de test supprimé.
+- [ ] **8 — Tests de charge** (§12.4 + §17).
 
 ### Décisions
 - Modules historiques : **SQLAlchemy synchrone** (API sync conservée, déjà offloadée
@@ -505,8 +514,9 @@ Basculer en **Échelle** si l'un de ces seuils est atteint :
 
 ### Reste à faire (2026-12-11)
 
-- [ ] **Valider l'image Docker** : `docker build` + `docker compose up` (mode Simple),
-  vérifier `/health`. Dockerfile corrigé (`COPY infra/`, `alembic/`) mais image non buildée.
+- [x] **Image Docker validée** (2026-12-11) : `docker build` + smoke test mode
+  Simple, `/health` OK, conteneur `healthy`, Alembic stampé. Détails à l'étape 7
+  ci-dessus. Reste à valider `docker compose up` complet si nécessaire.
 - [ ] **Corpus de bout en bout** : importer le dépôt corpus, construire l'index,
   tester une recherche RAG (valide le parcours add-on).
 - [ ] **Étape 7 — tests de charge + dimensionnement** : banc + stubs amont ;
