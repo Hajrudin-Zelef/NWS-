@@ -13,7 +13,7 @@ Contexte : NWS est un fork **auto-hébergé** de WebSearch Agent (**Python 3.13 
 5. **Vérifier** via `verification-before-completion` avant tout « fini/corrigé/ça marche ». Preuve exigée :
    ```bash
    ./venv/bin/python -m pytest -q        # suite complète (803+)
-   python scripts/gen_docs.py --check    # garde-fou documentation
+   python scripts/gen_docs.py --check    # docs/ privé/gitignoré : `--write` d'abord si absent
    python -m py_compile <fichiers modifiés>
    # docker build si Dockerfile/requirements changent
    # alembic upgrade head si le schéma change

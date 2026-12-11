@@ -30,6 +30,10 @@ node_modules/
 *.or
 *.ancien
 
+# === Documentation interne privée (jamais publiée) ===
+# docs/ = doc technique générée + plans internes. Seul docs-users/ est public.
+/docs/
+
 # === Fichiers privés/docs (pas pour GitHub) ===
 SECURITY_AUDIT.md
 SECURITY_FIX_INSTRUCTIONS.md
@@ -38,7 +42,6 @@ Rapport dev.md
 Rapport dev/
 Plan Jetables.md
 MIGRATION.md
-docs/PRIVE.md
 dsh-web-search-local/
 
 # === Tools opencode/claude (pas du projet) ===

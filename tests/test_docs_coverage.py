@@ -10,7 +10,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
+
+# `docs/` est privé et gitignoré : absent d'un clone/CI. Les générateurs
+# `--check` ne sont exécutés que si la doc a été générée localement.
+pytestmark = pytest.mark.skipif(
+    not (ROOT / "docs" / "MANIFEST.json").is_file(),
+    reason="docs/ privé non généré (gen_docs.py --write)",
+)
 
 
 def _run(script: str) -> subprocess.CompletedProcess[str]:

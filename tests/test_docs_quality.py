@@ -8,8 +8,17 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
+
+# `docs/` est privé et gitignoré : absent d'un clone/CI. Le garde-fou ne
+# s'exécute que sur un poste où la doc a été générée (`gen_docs.py --write`).
+pytestmark = pytest.mark.skipif(
+    not (DOCS / "MANIFEST.json").is_file(),
+    reason="docs/ privé non généré (gen_docs.py --write)",
+)
 SECTIONS = (
     "## API publique",
     "## Dépendances",
