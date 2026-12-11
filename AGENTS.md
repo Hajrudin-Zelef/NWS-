@@ -81,6 +81,7 @@ Contexte : NWS est un fork **auto-hébergé** de WebSearch Agent (**Python 3.13 
 - Pas de gros téléchargement sans accord explicite.
 - **Dual-mode invariant** : toute modification doit laisser le mode **Simple (SQLite)** vert ; valider le mode **Échelle** (PostgreSQL + Redis) dès qu'on touche `infra/`, `server.py`, le schéma ou les migrations.
 - **Secrets** : jamais de clé, token, mot de passe ni secret dans le chat, un commit, un log ou un fichier. `.env` n'est jamais lu pour ses valeurs ni commité. Le **corpus fourni (add-on payant)** est privé : jamais commité.
+- **Dépôt client** : NWS est distribué aux clients → **aucun identifiant d'infra** (hôte, conteneur/LXC, IP/sous-réseau, chemin ou email perso) dans un fichier suivi, un commit ou l'historique. Les motifs à bannir sont dans `.publish-deny` (local, non versionné).
 - **Jamais commités** : `.agents/`, `data/`, `venv/`, `__pycache__/`, `*.bak*`, `.env`, bases locales.
 - **Prod** : `docker compose up -d --build` ou `systemctl restart` ; Alembic s'applique au démarrage ; un build seul ne déploie pas.
 - **Après une implémentation importante** : mettre à jour le **brain** + `SCALING.md`, puis commit + push (le push ne déploie pas).
