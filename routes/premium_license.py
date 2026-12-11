@@ -70,6 +70,25 @@ def license_state() -> dict:
     }
 
 
+FEATURE_RAG = "rag"
+FEATURE_DEEPSEARCH = "deepsearch"
+
+
+def premium_enabled(feature: str) -> bool:
+    """Vrai si une licence valide inclut cette feature."""
+    payload = license_payload()
+    return payload is not None and license_core.has_feature(payload, feature)
+
+
+def require_premium(feature: str) -> None:
+    """Refuse (402) une fonctionnalité premium non licenciée."""
+    if not premium_enabled(feature):
+        raise HTTPException(
+            status_code=402,
+            detail="Premium requis : licence active absente ou fonctionnalité non incluse.",
+        )
+
+
 def _require_admin(request: Request) -> None:
     if not is_admin_request(request):
         raise HTTPException(status_code=401, detail="Session admin requise.")

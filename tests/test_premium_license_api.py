@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from core import settings as settings_core
 from routes import premium_license
 
+pytestmark = pytest.mark.no_premium_license
+
 PREFIX = "nws-prem-"
 
 

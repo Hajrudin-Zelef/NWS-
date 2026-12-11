@@ -554,8 +554,9 @@ async def search(
 
     # ——— Cache recherche (Lru + single-flight + negative caching) ———
     from core import search_enrich
+    from routes.premium_license import premium_enabled
 
-    enrich_mode = search_enrich.mode_for(client)
+    enrich_mode = search_enrich.effective_mode(client, premium_enabled("rag"))
     parsed_include_str = ",".join(parsed_include) if parsed_include else ""
     parsed_exclude_str = ",".join(parsed_exclude) if parsed_exclude else ""
     cache_key_full = _search_cache_key(

@@ -24,6 +24,7 @@ from core.logging_setup import log_event, request_id_var
 from core.settings import _get_setting
 from routes.guards import admin_as_client, concurrency_slot, is_admin_request
 from routes.oauth import extract_and_verify_client, require_scope
+from routes.premium_license import FEATURE_DEEPSEARCH, require_premium
 from sources import corpus
 from sources.deepsearch_answer import build_sources, synthesize
 from sources.pipeline import retrieve_web
@@ -185,6 +186,7 @@ def _log_client(request: Request, client_id: str, payload: DeepSearchRequest,
 
 
 async def _handle(payload: DeepSearchRequest, request: Request) -> dict:
+    require_premium(FEATURE_DEEPSEARCH)
     is_admin = is_admin_request(request)
     client = extract_and_verify_client(request) if request else None
     if not is_admin:

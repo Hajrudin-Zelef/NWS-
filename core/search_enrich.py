@@ -32,6 +32,14 @@ def mode_for(client: dict | None) -> str:
     return mode if mode in VALID else "off"
 
 
+def effective_mode(client: dict | None, premium: bool) -> str:
+    """Mode effectif : ``corpus``/``deep`` sont désactivés sans premium."""
+    mode = mode_for(client)
+    if mode in ("corpus", "deep") and not premium:
+        return "off"
+    return mode
+
+
 def set_mode(client_id: str, mode: str) -> str:
     """Enregistre le mode d'un client. Leve ValueError si le mode est inconnu."""
     if mode not in VALID:

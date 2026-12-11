@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from clients import log_request
 from core import chunk_links
 from routes.oauth import extract_and_verify_client, require_scope
+from routes.premium_license import FEATURE_RAG, require_premium
 from routes.rate_limit import get_client_ip
 from sources import corpus
 from core.api_calls import note
@@ -52,6 +53,7 @@ def _require_read(request: Request) -> None:
     client = extract_and_verify_client(request)
     require_scope("read")(client)
     request.state.client = client
+    require_premium(FEATURE_RAG)
 
 
 def _merge_hits(primary: dict, secondary: dict, limit: int) -> dict:

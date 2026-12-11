@@ -112,3 +112,35 @@ def _isolate_runtime_state(tmp_path, monkeypatch):
     core_models.MODEL_POOL[:] = pool_snapshot
     core_models._blocked_until.clear()
     core_models._async_clients.clear()
+
+
+@pytest.fixture(autouse=True)
+def _premium_license_for_tests(request, monkeypatch):
+    """Simule une licence premium valide pour les tests fonctionnels.
+
+    Les tests dédiés au cycle de licence (``test_premium_license_api``) portent
+    le marqueur ``no_premium_license`` et ne sont pas pré-activés.
+    """
+    if request.node.get_closest_marker("no_premium_license"):
+        return
+
+    from routes import premium_license
+
+    payload = {
+        "exp": None,
+        "f": [
+            "rag",
+            "deepsearch",
+            "corpus_admin",
+            "corpus_edit",
+            "rerank",
+            "multilingual",
+            "usage_export",
+        ],
+        "fp": None,
+        "id": "test-suite",
+        "n": "",
+        "p": "nws",
+        "v": 3,
+    }
+    monkeypatch.setattr(premium_license, "license_payload", lambda: payload)
