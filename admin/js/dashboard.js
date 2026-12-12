@@ -41,6 +41,14 @@ function dashBytes(value) {
     return `${(n / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
+function dashGo(page) {
+    if (document.body.classList.contains('premium-mode') && typeof premiumGoFree === 'function') {
+        premiumGoFree(page);
+        return;
+    }
+    navigate(page);
+}
+
 function dashHealthStrip(system) {
     const c = system && system.current;
     if (!c) return '';
@@ -54,7 +62,7 @@ function dashHealthStrip(system) {
         ${tile('RAM', `${Math.round(mem.pct || 0)} %`, `${dashBytes(mem.used)} / ${dashBytes(mem.total)}`, mem.pct, 85, 95)}
         ${tile('Disque', `${Math.round(disk.pct || 0)} %`, `${dashBytes(disk.free)} libres`, disk.pct, 85, 95)}
         ${tile('Temp', temp ? `${Math.round(temp.c)} °C` : '—', temp ? temp.source : 'non exposée', temp ? temp.c : null, 75, 85)}
-        <button class="act-select dash-health-link" onclick="navigate('metrics')">Détails</button>
+        <button class="act-select dash-health-link" onclick="dashGo('metrics')">Détails</button>
     </div>`;
 }
 
@@ -98,10 +106,10 @@ function dashRender() {
             ${Object.entries(DASH_RANGES).map(([v, l]) => `<option value="${v}" ${DASH.range === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
         <button class="act-select" onclick="loadDashboard()">Actualiser</button>
-        <button class="act-select" onclick="navigate('threads')">Activité API</button>
-        <button class="act-select" onclick="navigate('metrics')">Santé serveur</button>
-        <button class="act-select" onclick="navigate('logs')">Logs</button>
-        <button class="act-select" onclick="navigate('chat')">Chat</button>
+        <button class="act-select" onclick="dashGo('threads')">Activité API</button>
+        <button class="act-select" onclick="dashGo('metrics')">Santé serveur</button>
+        <button class="act-select" onclick="dashGo('logs')">Logs</button>
+        <button class="act-select" onclick="dashGo('chat')">Chat</button>
     </div>`;
     const errSub = c.e5 === 0 && c.e4 === 0
         ? '<span class="act-delta">aucune erreur</span>'

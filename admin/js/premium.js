@@ -36,6 +36,13 @@ function premiumClearStored() {
     }
 }
 
+function premiumGoFree(page) {
+    document.body.classList.remove('premium-mode');
+    premiumClearStored();
+    $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
+    if (typeof navigate === 'function') navigate(page);
+}
+
 function premiumIsLicensed() {
     return Boolean(premiumState && premiumState.licensed);
 }

@@ -42,6 +42,7 @@ def test_premium_js_exposes_contract():
         "premiumRefreshState",
         "premiumIsLicensed",
         "premiumSourcesLoad",
+        "premiumGoFree",
         "ragSearch",
     ):
         assert f"function {name}" in js
@@ -57,6 +58,7 @@ def test_premium_css_full_screen():
     assert "body.premium-mode .page:not(.premium-page)" in css
     assert "body.premium-mode .sidebar" in css
     assert ".premium-return" in css
+    assert "#page-premium-dashboard .act-spark" in css
 
 
 def test_dashboard_basic_contract():
@@ -77,3 +79,9 @@ def test_premium_mode_persists_across_refresh():
     assert "nws.premiumPage" in js
     assert "sessionStorage" in js
     assert "premiumClearStored" in js
+
+
+def test_premium_dashboard_free_links_exit_premium():
+    js = (ROOT / "admin" / "js" / "dashboard.js").read_text(encoding="utf-8")
+    assert "function dashGo" in js
+    assert "premiumGoFree(page)" in js
