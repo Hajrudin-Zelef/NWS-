@@ -50,6 +50,9 @@ curl -s "http://127.0.0.1:4500/search?q=python&max_results=5" \
   -H "X-API-Key: ws_votre_cle"
 ```
 
+Dans l'admin, la page **Recherche** propose la même recherche web gratuitement
+(résultats sans LLM) ; **DeepSearch Premium** ajoute le corpus et la réponse citée.
+
 ### RAG
 
 ```bash

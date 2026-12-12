@@ -352,7 +352,8 @@ L'index SQLite FTS5 est construit au premier accès (`ensure_index`). La base es
 
 - **RAG** : index BM25, couche modifiable, historique et tombstones. Voir
   [`docs-users/RAG_API.md`](docs-users/RAG_API.md).
-- **Deepsearch** : recherche approfondie multi-étapes. Voir
+- **Recherche web** : gratuite, page **Recherche** de l'admin via `GET /search`.
+- **DeepSearch** : corpus + web + réponse citée, **Premium**. Voir
   [`docs-users/DEEPSEARCH.md`](docs-users/DEEPSEARCH.md).
 - **Datasets** : recherche dans un catalogue public. Voir
   [`docs-users/DATASETS.md`](docs-users/DATASETS.md).

@@ -192,7 +192,7 @@ Sauvegarder `data/` avec ses fichiers WAL, `data/.env`, `settings.json` et `corp
 
 ### Comment changer de modèle ?
 
-Dans **Modèles** pour le chat, ou **Deepsearch → Modèles** pour le deepsearch.
+Dans **Modèles** pour le chat, ou **DeepSearch Premium → Modèles** pour le deepsearch.
 
 ---
 
