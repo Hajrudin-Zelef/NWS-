@@ -35,6 +35,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Activité — santé opérationnelle (24 h, erreurs, latence, appels paginés par 10) | ✅ | ✅ |
 | Activité — analytique (tokens/coût, top, explorer, tendances, détail, export) | ❌ | ✅ |
 | Vues **Miniatures / Détail / Liste** (listes admin) | ✅ | ✅ |
+| Clés API — LLM + recherche gratuits (Nim, OpenRouter, DeepSeek, Groq, Tavily, Brave, Exa, You.com, Parallel, Oxylabs, Firecrawl) | ✅ | ✅ |
+| Clés API — providers Premium, pools, révélation, tests, LiteLLM, endpoint custom | ❌ | ✅ |
 | `/rag/*` (corpus) | ❌ `402` | ✅ |
 | `/deepsearch` (corpus + web) | ❌ `402` | ✅ |
 | Enrichissement corpus de `/search` | ❌ | ✅ |

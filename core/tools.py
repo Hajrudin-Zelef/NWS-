@@ -7,6 +7,7 @@ from sources import (
     brave_search,
     datasets_search,
     exa_search,
+    firecrawl_search,
     youcom_search,
     parallel_search,
     oxylabs_search,
@@ -37,6 +38,22 @@ TOOLS_REGISTRY: dict[str, dict] = {
             "Trouve des informations recentes, des articles, de la documentation. "
             "Renvoie des titres, URLs et extraits de contenu. "
             "A utiliser en PREMIER pour toute question necessitant une recherche web."
+        ),
+        "params": {
+            "query": {
+                "type": "string",
+                "description": "La requete de recherche (question ou mots-cles).",
+            }
+        },
+        "required": ["query"],
+        "defaults": {"max_results": 5},
+    },
+    "firecrawl_search": {
+        "func": firecrawl_search,
+        "description": (
+            "Recherche web et extraction via Firecrawl. "
+            "Renvoie des titres, URLs et extraits des pages les plus pertinentes. "
+            "A utiliser pour une recherche web avec extraction de contenu."
         ),
         "params": {
             "query": {

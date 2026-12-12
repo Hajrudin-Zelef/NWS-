@@ -9,7 +9,7 @@ const PREMIUM_PAGE_IDS = {
     corpus: 'page-premium-corpus',
     sources: 'page-premium-sources',
     models: 'page-models',
-    apikeys: 'page-apikeys',
+    apikeys: 'page-premium-apikeys',
     license: 'page-premium-license',
 };
 

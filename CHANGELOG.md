@@ -31,6 +31,11 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 - Corpus : page gratuite d'état (installé/non installé, compteurs, upsell) ;
   l'administration complète (collections, explorateur, recherche, santé,
   édition, réindexation) reste Premium ; le corpus est un add-on payant.
+- Clés API : version gratuite (LLM Nim/OpenRouter/DeepSeek/Groq + recherche
+  Tavily/Brave/Exa/You.com/Parallel/Oxylabs/Firecrawl + SearXNG) et version
+  Premium (FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok,
+  Qwen, Mimo, LiteLLM, endpoint custom, pools, révélation, tests, cookies).
+- Search : ajout de la source **Firecrawl** (`FIRECRAWL_API_KEY`).
 - RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
   l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes

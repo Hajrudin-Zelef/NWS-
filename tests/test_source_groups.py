@@ -25,7 +25,7 @@ def _clean_groups(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_registry_has_paid_sources():
-    assert len(PAID) == 8, PAID
+    assert len(PAID) == 9, PAID
 
 
 def test_paid_sources_are_in_payant_group():

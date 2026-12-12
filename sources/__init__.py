@@ -42,6 +42,7 @@ _LAZY_IMPORTS: dict[str, tuple[str, str]] = {
     "news_search": ("sources.news_rss", "news_search"),
     "datasets_search": ("sources.datasets", "datasets_search"),
     "tavily_search": ("sources.tavily", "tavily_search"),
+    "firecrawl_search": ("sources.firecrawl", "firecrawl_search"),
     "brave_search": ("sources.brave", "brave_search"),
     "searxng_search": ("sources.searxng", "searxng_search"),
     "research_search": ("sources.research", "research_search"),
@@ -103,6 +104,12 @@ SOURCES: dict[str, dict] = {
         "lang": "multi",
         "type": "web",
         "description": "Tavily — recherche web optimisee pour les agents IA",
+        "requires_key": True,
+    },
+    "firecrawl": {
+        "lang": "multi",
+        "type": "web",
+        "description": "Firecrawl — recherche et extraction web",
         "requires_key": True,
     },
     "brave": {

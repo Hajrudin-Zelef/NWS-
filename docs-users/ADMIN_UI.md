@@ -24,7 +24,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Page | Module | Rôle |
 |---|---|---|
 | Dashboard | `dashboard.js` + `dashboard-basic.js` | Santé opérationnelle (gratuit) / analytique LLM (Premium) |
-| Clés API | `apikeys.js` | Coffre de clés, pools, révélation |
+| Clés API | `apikeys-basic.js` + `apikeys.js` | LLM + recherche gratuits / tous les providers, pools, révélation (Premium) |
 | Sources | `sources.js` | Groupes, test réel, activation, plafond |
 | Recherche | `search-basic.js` | Recherche web gratuite (résultats, sans LLM) |
 | DeepSearch | `deepsearch.js` | Premium : corpus + web, réponse citée, historique, modèles, usage, aide |
@@ -251,6 +251,32 @@ au rafraîchissement du navigateur.
 | Collections / explorateur / recherche | ❌ | ✅ |
 | Santé / qualité / doublons | ❌ | ✅ |
 | Édition / historique / réindexation | ❌ | ✅ |
+
+### Clés API (gratuit)
+
+- LLM : **Nim, OpenRouter, DeepSeek, Groq**.
+- Recherche : **Tavily, Brave, Exa, You.com, Parallel, Oxylabs, Firecrawl**.
+- SearXNG (URL + clé optionnelle).
+- Valeurs masquées, statut configuré/à configurer, sauvegarde `.env`.
+- Pas de pools, révélation, copie, tests, cookies ni ajout de clé.
+
+### Clés API Premium
+
+- Ajoute **FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok,
+  Qwen, Xiaomi Mimo**, endpoint custom et **LiteLLM** (`URL` + clé).
+- **OpenCode Go** est annoté « via LiteLLM (en-tête) ».
+- Pools de clés, révélation, copie, tests, cookies Agent Reach, GitHub,
+  ajout de clé personnalisée.
+
+| Bloc | Gratuit | Premium |
+|---|---|---|
+| LLM Nim / OpenRouter / DeepSeek / Groq | ✅ | ✅ |
+| Recherche Tavily/Brave/Exa/You.com/Parallel/Oxylabs/Firecrawl | ✅ | ✅ |
+| SearXNG | ✅ | ✅ |
+| FreeLLMAPI / Mistral / Anthropic / OpenAI / Grok / Qwen / Mimo | ❌ | ✅ |
+| OpenCode Go/Zen | ❌ | ✅ |
+| LiteLLM / endpoint custom | ❌ | ✅ |
+| Pools / révélation / tests / cookies | ❌ | ✅ |
 
 ### Premium
 

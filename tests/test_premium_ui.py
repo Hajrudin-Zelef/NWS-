@@ -33,7 +33,9 @@ def test_admin_index_has_premium_entry_and_pages():
     assert 'class="page premium-page" id="page-premium-corpus"' in html
     assert "corpus-basic.js" in html
     assert 'class="page premium-page" id="page-models"' in html
-    assert 'class="page premium-page" id="page-apikeys"' in html
+    assert 'class="page" id="page-apikeys"' in html
+    assert 'class="page premium-page" id="page-premium-apikeys"' in html
+    assert "apikeys-basic.js" in html
     assert 'class="premium-return"' in html
     assert 'class="premium-back-top"' in html
     assert "premium-ui.css" in html
@@ -165,3 +167,15 @@ def test_corpus_basic_contract():
     assert "corpusb-state" in js
     assert "openPremium('corpus')" in js
     assert "openPremium('license')" in js
+
+
+def test_apikeys_basic_contract():
+    basic = (ROOT / "admin" / "js" / "apikeys-basic.js").read_text(encoding="utf-8")
+    assert "function apikeysBasicInit" in basic
+    assert "tier === 'free'" in basic
+    assert "/admin/env" in basic
+    full = (ROOT / "admin" / "js" / "apikeys.js").read_text(encoding="utf-8")
+    for key in ("FIRECRAWL_API_KEY", "NIM_API_KEY", "GROQ_API_KEY",
+                "MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "LITELLM_URL",
+                "CUSTOM_LLM_URL"):
+        assert key in full, key

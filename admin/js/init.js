@@ -44,11 +44,7 @@ function initNavigation() {
             item.classList.add('active');
             const pageEl = $(`#page-${page}`);
             if (pageEl) pageEl.classList.add('active');
-            if (page === 'apikeys') {
-                if (typeof renderAPIKeysForm === 'function') renderAPIKeysForm();
-                if (typeof loadAPIKeys === 'function') loadAPIKeys();
-                if (typeof initIcons === 'function') initIcons();
-            }
+            if (page === 'apikeys' && typeof apikeysBasicInit === 'function') apikeysBasicInit();
             if (page === 'threads') loadActivityBasic();
             if (page === 'corpus' && typeof corpusBasicInit === 'function') corpusBasicInit();
             if (page === 'deepsearch' && typeof searchBasicInit === 'function') searchBasicInit();
@@ -136,8 +132,6 @@ loadDashboardBasic();
 
 // Charge les autres pages en differe (non visibles)
 setTimeout(() => {
-    if (typeof renderAPIKeysForm === 'function') renderAPIKeysForm();
-    if (typeof loadAPIKeys === 'function') loadAPIKeys();
     if (typeof loadSources === 'function') loadSources();
 }, 100);
 setTimeout(() => { loadModels(); loadServiceStatus(); }, 200);

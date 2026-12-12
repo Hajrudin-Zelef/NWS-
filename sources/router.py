@@ -287,6 +287,7 @@ def route_query(query: str, pick_tool: bool = True) -> dict:
 _SOURCE_API_KEYS: dict[str, str | None] = {
     "brave_search": "BRAVE_API_KEY",
     "tavily_search": "TAVILY_API_KEY",
+    "firecrawl_search": "FIRECRAWL_API_KEY",
     "querit_search": "QUERIT_API_KEY",
     "langsearch_search": "LANGSEARCH_API_KEY",
     "exa_search": "EXA_API_KEY",

@@ -105,7 +105,7 @@
                     <div class="sidebar-section-title">Configuration</div>
                     <div class="nav-item" data-page="apikeys">
                         <i data-lucide="key-round"></i>
-                        <span>Cles API</span>
+                        <span>Clés API</span>
                     </div>
                     <div class="nav-item" data-page="sources">
                         <i data-lucide="globe"></i>
@@ -235,8 +235,35 @@
                 <div id="dash-root"><div class="act-empty">Chargement…</div></div>
             </div>
 
-            <!-- ═══ API Keys ═══ -->
-            <div class="page premium-page" id="page-apikeys">
+            <!-- ═══ Clés API (gratuit) ═══ -->
+            <div class="page" id="page-apikeys">
+                <div class="apikeys-header">
+                    <div class="apikeys-header-left">
+                        <h2 class="dashboard-title">Clés API</h2>
+                        <p class="dashboard-subtitle">Configuration gratuite — LLM et recherche web</p>
+                    </div>
+                    <div class="apikeys-header-right">
+                        <div class="apikeys-status-badge" id="apikeys-basic-status">
+                            <span class="apikeys-status-dot"></span>
+                            <span>Chargement…</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="apikeys-basic-form"></form>
+
+                <div class="card-static" style="margin-top:16px">
+                    <div class="card-header" style="margin-bottom:8px">
+                        <div class="card-title"><i data-lucide="star"></i> Clés API Premium</div>
+                        <span class="badge badge-warning">Premium</span>
+                    </div>
+                    <p class="ds-meta">FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok, Qwen, Xiaomi Mimo, endpoint custom, LiteLLM, pools de clés, révélation, tests, cookies Agent Reach et ajout de clés personnalisées.</p>
+                    <button class="btn btn-primary" type="button" id="apikeys-basic-open" style="margin-top:8px">Ouvrir les clés Premium</button>
+                </div>
+            </div>
+
+            <!-- ═══ Clés API (Premium) ═══ -->
+            <div class="page premium-page" id="page-premium-apikeys">
                 <div class="apikeys-header">
                     <div class="apikeys-header-left">
                         <h2 class="dashboard-title">Cles API</h2>
@@ -2256,6 +2283,7 @@
     <script src="/admin/js/dashboard.js?v=20261212e"></script>
     <script src="/admin/js/dashboard-basic.js?v=1"></script>
     <script src="/admin/js/apikeys.js?v=20261210a"></script>
+    <script src="/admin/js/apikeys-basic.js?v=1"></script>
     <script src="/admin/js/sources.js?v=20261122a"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
@@ -2280,9 +2308,9 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=10"></script>
+    <script src="/admin/js/premium.js?v=11"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212f"></script>
+    <script src="/admin/js/init.js?v=20261212g"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

@@ -1,29 +1,52 @@
 const API_KEY_GROUPS = [
     { id: 'llm', label: 'LLM Provider', icon: 'brain', color: 'primary', openByDefault: true },
     { id: 'web', label: 'Recherche Web', icon: 'search', color: 'secondary' },
-    { id: 'crawl', label: 'Crawlers & Extraction', icon: 'download', color: 'warning' },
+    { id: 'gateway', label: 'Passerelle & endpoint custom', icon: 'route', color: 'warning' },
     { id: 'code', label: 'Code, Git & SearXNG', icon: 'git-branch', color: 'danger' },
     { id: 'agent-reach', label: 'Agent Reach', icon: 'globe', color: 'muted' },
 ];
 
 const API_KEY_FIELDS = [
-    { id: 'OPENROUTER_API_KEY', group: 'llm', label: 'OpenRouter', icon: 'sparkles', color: 'primary', sub: 'Provider principal', placeholder: 'sk-or-v1-...' },
-    { id: 'TAVILY_API_KEY', pool: 'TAVILY_API_KEY', group: 'web', label: 'Tavily', icon: 'zap', color: 'warning', sub: 'Recherche avancee IA', placeholder: 'tvly-...' },
-    { id: 'BRAVE_API_KEY', group: 'web', label: 'Brave Search', icon: 'shield', color: 'primary', sub: 'Moteur recherche prive', placeholder: 'BSA...' },
-    { id: 'GITHUB_TOKEN', group: 'code', label: 'GitHub', icon: 'github', color: 'neutral', sub: 'Token repositories', placeholder: 'ghp_...' },
-    { id: 'SEARXNG_URL', group: 'code', label: 'SearXNG', icon: 'search', color: 'success', sub: 'Recherche self-hosted', placeholder: 'https://search.inetol.net', type: 'text' },
-    { id: 'SEARXNG_API_KEY', group: 'code', label: 'SearXNG Key', icon: 'key', color: 'success', sub: 'Instance privee', placeholder: 'Instance privee' },
-    { id: 'JINA_API_KEY', group: 'agent-reach', label: 'Jina', icon: 'search', color: 'success', sub: 'Lecture de page (r.jina.ai)', placeholder: 'jina_xxx' },
-    { id: 'EXA_API_KEY', group: 'agent-reach', label: 'Exa', icon: 'search', color: 'success', sub: 'Recherche web via Exa', placeholder: 'exa_xxx' },
-    { id: 'YOUCOM_API_KEY', pool: 'YOUCOM_API_KEY', group: 'web', label: 'You.com', icon: 'search', color: 'warning', sub: 'Recherche web (pool)', placeholder: '...' },
-    { id: 'PARALLEL_API_KEY', group: 'web', label: 'Parallel', icon: 'search', color: 'warning', sub: 'Recherche par objectif', placeholder: '...' },
-    { id: 'OXYLABS_API_KEY', group: 'web', label: 'Oxylabs', icon: 'search', color: 'warning', sub: 'Recherche structuree', placeholder: '...' },
-    { id: 'YT_DLP_COOKIES_FILE', group: 'agent-reach', label: 'YouTube', icon: 'video', color: 'success', sub: 'Cookies navigateur pour yt-dlp', placeholder: '~/.agent-reach/youtube_cookies.txt' },
-    { id: 'TWITTER_COOKIES_FILE', group: 'agent-reach', label: 'Twitter/X', icon: 'twitter', color: 'success', sub: 'Cookies navigateur pour xreach', placeholder: '~/.agent-reach/twitter_cookies.txt' },
-    { id: 'XIAOHONGSHU_COOKIES_FILE', group: 'agent-reach', label: 'XiaoHongShu', icon: 'share-2', color: 'success', sub: 'Cookies navigateur', placeholder: '~/.agent-reach/xiaohongshu_cookies.txt' },
-    { id: 'LINKEDIN_EMAIL', group: 'agent-reach', label: 'LinkedIn', icon: 'linkedin', color: 'success', sub: 'Login et mot de passe', placeholder: 'email@linkedin.com' },
-    { id: 'LINKEDIN_PASSWORD', group: 'agent-reach', label: 'LinkedIn Password', icon: 'lock', color: 'success', sub: 'Mot de passe LinkedIn', placeholder: 'mot de passe' },
-    { id: 'BOSSZHIPIN_COOKIES_FILE', group: 'agent-reach', label: 'Bosszhipin', icon: 'briefcase', color: 'success', sub: 'Cookies navigateur', placeholder: '~/.agent-reach/bosszhipin_cookies.txt' },
+    // LLM — gratuits
+    { id: 'NIM_API_KEY', group: 'llm', tier: 'free', label: 'Nim (NVIDIA)', icon: 'cpu', color: 'success', sub: 'NVIDIA NIM', placeholder: 'nvapi-...' },
+    { id: 'OPENROUTER_API_KEY', group: 'llm', tier: 'free', label: 'OpenRouter', icon: 'sparkles', color: 'primary', sub: 'Provider principal', placeholder: 'sk-or-v1-...' },
+    { id: 'DEEPSEEK_API_KEY', group: 'llm', tier: 'free', label: 'DeepSeek', icon: 'brain', color: 'primary', sub: 'API DeepSeek', placeholder: 'sk-...' },
+    { id: 'GROQ_API_KEY', group: 'llm', tier: 'free', label: 'Groq', icon: 'zap', color: 'warning', sub: 'Inférence rapide', placeholder: 'gsk_...' },
+    // LLM — Premium
+    { id: 'FREELLM_API_KEY', group: 'llm', tier: 'premium', label: 'FreeLLMAPI', icon: 'sparkles', color: 'secondary', sub: 'Passerelle FreeLLMAPI', placeholder: '...' },
+    { id: 'MISTRAL_API_KEY', group: 'llm', tier: 'premium', label: 'Mistral', icon: 'wind', color: 'warning', sub: 'API Mistral', placeholder: '...' },
+    { id: 'OPENCODE_API_KEY', group: 'llm', tier: 'premium', label: 'OpenCode Go / Zen', icon: 'terminal', color: 'primary', sub: 'Go via LiteLLM (en-tête)', placeholder: 'sk-opencode-...' },
+    { id: 'ANTHROPIC_API_KEY', group: 'llm', tier: 'premium', label: 'Anthropic', icon: 'brain', color: 'warning', sub: 'Claude', placeholder: 'sk-ant-...' },
+    { id: 'OPENAI_API_KEY', group: 'llm', tier: 'premium', label: 'OpenAI', icon: 'sparkles', color: 'success', sub: 'GPT', placeholder: 'sk-...' },
+    { id: 'XAI_API_KEY', group: 'llm', tier: 'premium', label: 'Grok (xAI)', icon: 'zap', color: 'neutral', sub: 'API xAI', placeholder: 'xai-...' },
+    { id: 'QWEN_API_KEY', group: 'llm', tier: 'premium', label: 'Qwen (DashScope)', icon: 'cloud', color: 'primary', sub: 'API Qwen', placeholder: 'sk-...' },
+    { id: 'MIMO_API_KEY', group: 'llm', tier: 'premium', label: 'Xiaomi Mimo', icon: 'smartphone', color: 'warning', sub: 'API Mimo', placeholder: '...' },
+    // Recherche — gratuits
+    { id: 'TAVILY_API_KEY', pool: 'TAVILY_API_KEY', group: 'web', tier: 'free', label: 'Tavily', icon: 'zap', color: 'warning', sub: 'Recherche avancee IA', placeholder: 'tvly-...' },
+    { id: 'BRAVE_API_KEY', group: 'web', tier: 'free', label: 'Brave Search', icon: 'shield', color: 'primary', sub: 'Moteur recherche prive', placeholder: 'BSA...' },
+    { id: 'EXA_API_KEY', group: 'web', tier: 'free', label: 'Exa', icon: 'search', color: 'success', sub: 'Recherche semantique', placeholder: 'exa_xxx' },
+    { id: 'YOUCOM_API_KEY', pool: 'YOUCOM_API_KEY', group: 'web', tier: 'free', label: 'You.com', icon: 'search', color: 'warning', sub: 'Recherche web (pool)', placeholder: '...' },
+    { id: 'PARALLEL_API_KEY', group: 'web', tier: 'free', label: 'Parallel', icon: 'search', color: 'warning', sub: 'Recherche par objectif', placeholder: '...' },
+    { id: 'OXYLABS_API_KEY', group: 'web', tier: 'free', label: 'Oxylabs', icon: 'search', color: 'warning', sub: 'Recherche structuree', placeholder: '...' },
+    { id: 'FIRECRAWL_API_KEY', group: 'web', tier: 'free', label: 'Firecrawl', icon: 'flame', color: 'warning', sub: 'Recherche + extraction', placeholder: 'fc-...' },
+    // Passerelle / custom — Premium
+    { id: 'LITELLM_URL', group: 'gateway', tier: 'premium', label: 'LiteLLM URL', icon: 'route', color: 'warning', sub: 'Passerelle OpenAI-compatible', placeholder: 'http://127.0.0.1:4000/v1', type: 'text' },
+    { id: 'LITELLM_API_KEY', group: 'gateway', tier: 'premium', label: 'LiteLLM API Key', icon: 'key', color: 'warning', sub: 'Clé de la passerelle', placeholder: 'sk-litellm-...' },
+    { id: 'CUSTOM_LLM_URL', group: 'gateway', tier: 'premium', label: 'Custom endpoint URL', icon: 'link', color: 'secondary', sub: 'OpenAI-compatible', placeholder: 'https://.../v1', type: 'text' },
+    { id: 'CUSTOM_LLM_MODEL', group: 'gateway', tier: 'premium', label: 'Custom modele', icon: 'cpu', color: 'secondary', sub: 'Nom du modele', placeholder: 'mon-modele', type: 'text' },
+    { id: 'CUSTOM_LLM_API_KEY', group: 'gateway', tier: 'premium', label: 'Custom API Key', icon: 'key', color: 'secondary', sub: 'Clé de l’endpoint', placeholder: 'sk-...' },
+    // Code / SearXNG
+    { id: 'SEARXNG_URL', group: 'code', tier: 'free', label: 'SearXNG', icon: 'search', color: 'success', sub: 'Recherche self-hosted', placeholder: 'https://search.inetol.net', type: 'text' },
+    { id: 'SEARXNG_API_KEY', group: 'code', tier: 'free', label: 'SearXNG Key', icon: 'key', color: 'success', sub: 'Instance privee', placeholder: 'Instance privee' },
+    { id: 'GITHUB_TOKEN', group: 'code', tier: 'premium', label: 'GitHub', icon: 'github', color: 'neutral', sub: 'Token repositories', placeholder: 'ghp_...' },
+    // Agent Reach — Premium
+    { id: 'JINA_API_KEY', group: 'agent-reach', tier: 'premium', label: 'Jina', icon: 'search', color: 'success', sub: 'Lecture de page (r.jina.ai)', placeholder: 'jina_xxx' },
+    { id: 'YT_DLP_COOKIES_FILE', group: 'agent-reach', tier: 'premium', label: 'YouTube', icon: 'video', color: 'success', sub: 'Cookies navigateur pour yt-dlp', placeholder: '~/.agent-reach/youtube_cookies.txt' },
+    { id: 'TWITTER_COOKIES_FILE', group: 'agent-reach', tier: 'premium', label: 'Twitter/X', icon: 'twitter', color: 'success', sub: 'Cookies navigateur pour xreach', placeholder: '~/.agent-reach/twitter_cookies.txt' },
+    { id: 'XIAOHONGSHU_COOKIES_FILE', group: 'agent-reach', tier: 'premium', label: 'XiaoHongShu', icon: 'share-2', color: 'success', sub: 'Cookies navigateur', placeholder: '~/.agent-reach/xiaohongshu_cookies.txt' },
+    { id: 'LINKEDIN_EMAIL', group: 'agent-reach', tier: 'premium', label: 'LinkedIn', icon: 'linkedin', color: 'success', sub: 'Login et mot de passe', placeholder: 'email@linkedin.com' },
+    { id: 'LINKEDIN_PASSWORD', group: 'agent-reach', tier: 'premium', label: 'LinkedIn Password', icon: 'lock', color: 'success', sub: 'Mot de passe LinkedIn', placeholder: 'mot de passe' },
+    { id: 'BOSSZHIPIN_COOKIES_FILE', group: 'agent-reach', tier: 'premium', label: 'Bosszhipin', icon: 'briefcase', color: 'success', sub: 'Cookies navigateur', placeholder: '~/.agent-reach/bosszhipin_cookies.txt' },
 ];
 
 function buildProviderFields(field) {

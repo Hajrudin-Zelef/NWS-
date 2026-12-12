@@ -42,6 +42,8 @@ REGISTRY: dict[str, SourceMeta] = dict([
        quota_per_day=1000, canary=True),
     _m("exa_search", cost="paid", latency="fast", timeout=20, priority=90,
        quota_per_day=1000, canary=True),
+    _m("firecrawl_search", cost="paid", latency="medium", timeout=20, priority=86,
+       quota_per_day=1000, canary=True),
     _m("brave_search", cost="paid", latency="fast", timeout=15, priority=88,
        quota_per_day=2000, canary=True),
     _m("querit_search", cost="paid", latency="fast", timeout=15, priority=70,
