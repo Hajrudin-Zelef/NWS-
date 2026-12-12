@@ -50,20 +50,30 @@
 
 [data-view="detail"] .vm-table tr { padding: 14px; }
 
-[data-view="mini"] .vm-table td,
+[data-view="mini"] .vm-table td {
+    display: block;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
 [data-view="detail"] .vm-table td {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    padding: 2px 0;
+    padding: 4px 0;
     border: 0;
+    font-size: 12.5px;
     white-space: normal;
     text-align: right;
-    word-break: break-word;
+    word-break: normal;
+    overflow-wrap: break-word;
 }
-
-[data-view="detail"] .vm-table td { padding: 4px 0; font-size: 12.5px; }
 
 [data-view="mini"] .vm-table td::before,
 [data-view="detail"] .vm-table td::before {
@@ -74,6 +84,24 @@
     text-transform: uppercase;
     letter-spacing: .04em;
     text-align: left;
+}
+
+[data-view="mini"] .vm-table td::before {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 9.5px;
+}
+
+[data-view="mini"] .vm-table tr { overflow: hidden; }
+
+[data-view="mini"] #actb-body .vm-table td:nth-child(1),
+[data-view="mini"] #actb-body .vm-table td:nth-child(3),
+[data-view="mini"] .vm-table td.lg-t,
+[data-view="mini"] .vm-table td.lg-rid,
+[data-view="mini"] .vm-table td.mono {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 [data-view="mini"] .vm-table td:not([data-l])::before,
@@ -222,4 +250,19 @@
         gap: 8px;
     }
     #actb-body[data-view="mini"] .vm-table tr { display: block; margin-bottom: 0; }
+
+    /* Les règles mobiles de #page-threads forcent le flex : on repasse en libellé au-dessus. */
+    #actb-body[data-view="mini"] .vm-table td,
+    #actb-body[data-view="detail"] .vm-table td {
+        display: block;
+        text-align: left;
+        padding: 2px 0;
+        white-space: normal;
+        word-break: normal;
+    }
+    #actb-body[data-view="mini"] .vm-table td::before,
+    #actb-body[data-view="detail"] .vm-table td::before {
+        display: block;
+        margin-bottom: 1px;
+    }
 }
