@@ -103,13 +103,37 @@ au rafraîchissement du navigateur.
 - Export CSV ou JSON.
 - Badge des erreurs récentes.
 
-### Logs
+### Logs (gratuit)
 
-- Rafraîchissement toutes les 3 s.
-- Pause/reprise.
-- Filtres niveau, catégorie, texte, plage temporelle, bruit.
-- Graphique cliquable.
-- Mode Système ou Inférence.
+- Derniers **100 logs** sur **24 h**.
+- Filtre **niveau** (tous / errors / warnings) et **recherche texte**.
+- Compteurs total / errors / warnings / info, refresh manuel, effacer la vue.
+
+### Logs Premium
+
+- **Live** (3 s), pause/reprise, badge Live.
+- Filtres **niveau + catégories** (auth, llm, search, routing, cache, corpus,
+  http, system), **plage temporelle**, **bruit**.
+- **Graphique d'activité** cliquable.
+- **Détail d'un log** (request_id, logs liés, copie).
+- Mode **Système / Inférence** (tokens, coût, latence).
+- **Export JSONL**.
+
+| Bloc | Gratuit (défaut) | Premium |
+|---|---|---|
+| 100 derniers logs / 24 h | ✅ | ✅ |
+| Niveau (tous/errors/warnings) | ✅ | ✅ |
+| Recherche texte | ✅ | ✅ |
+| Compteurs total/errors/warnings | ✅ | ✅ |
+| Live / pause (3 s) | ❌ | ✅ |
+| Filtres catégories | ❌ | ✅ |
+| Plage temporelle (15 min/1 h/24 h/7 j) | ❌ | ✅ |
+| Mode bruit | ❌ | ✅ |
+| Graphique d'activité | ❌ | ✅ |
+| Détail d'un log / request_id | ❌ | ✅ |
+| Mode Inférence (tokens, coût, latence) | ❌ | ✅ |
+| Export JSONL | ❌ | ✅ |
+| Effacer la vue locale | ✅ | ✅ |
 
 ### Métriques
 

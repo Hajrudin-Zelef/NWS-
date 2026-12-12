@@ -108,7 +108,7 @@ function dashRender() {
         <button class="act-select" onclick="loadDashboard()">Actualiser</button>
         <button class="act-select" onclick="dashGo('threads')">Activité API</button>
         <button class="act-select" onclick="dashGo('metrics')">Santé serveur</button>
-        <button class="act-select" onclick="dashGo('logs')">Logs</button>
+        <button class="act-select" onclick="premiumNavigate('logs')">Logs</button>
         <button class="act-select" onclick="dashGo('chat')">Chat</button>
     </div>`;
     const errSub = c.e5 === 0 && c.e4 === 0

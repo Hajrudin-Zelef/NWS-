@@ -400,7 +400,7 @@ function setLogsMode(m) {
     const _st = $('#logs-stats'); if (_st) _st.style.display = m === 'inference' ? 'none' : '';
     const _ch = $('#lg-chart'); if (_ch) _ch.style.display = m === 'inference' ? 'none' : '';
     document.querySelectorAll('#lg-tabs .lg-tab').forEach(b => b.classList.toggle('active', b.dataset.m === m));
-    document.querySelectorAll('#page-logs .logs-filter-group').forEach(g => { g.style.display = m === 'inference' ? 'none' : ''; });
+    document.querySelectorAll('#page-premium-logs .logs-filter-group').forEach(g => { g.style.display = m === 'inference' ? 'none' : ''; });
     if (logsCurrent) closeLogDetail();
     fetchLogs(true);
 }

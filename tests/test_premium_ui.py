@@ -11,14 +11,17 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("dashboard", "deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
+    for page in ("dashboard", "logs", "deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
     assert 'id="page-rag"' in html
     assert 'id="page-premium-sources"' in html
     assert 'id="page-premium-license"' in html
     assert 'id="page-premium-dashboard"' in html
+    assert 'id="page-premium-logs"' in html
+    assert 'class="page premium-page" id="page-premium-logs"' in html
     assert 'id="dash-basic-root"' in html
     assert "dashboard-basic.js" in html
+    assert "logs-basic.js" in html
     assert 'class="page premium-page" id="page-deepsearch"' in html
     assert 'class="page premium-page" id="page-corpus"' in html
     assert 'class="page premium-page" id="page-models"' in html
@@ -85,3 +88,10 @@ def test_premium_dashboard_free_links_exit_premium():
     js = (ROOT / "admin" / "js" / "dashboard.js").read_text(encoding="utf-8")
     assert "function dashGo" in js
     assert "premiumGoFree(page)" in js
+
+
+def test_logs_basic_contract():
+    js = (ROOT / "admin" / "js" / "logs-basic.js").read_text(encoding="utf-8")
+    assert "function loadLogsBasic" in js
+    assert "logs-basic-output" in js
+    assert "/admin/logs/v2" in js

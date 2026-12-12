@@ -19,6 +19,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 - Dashboard : vue gratuite (santé opérationnelle) et **Dashboard Premium**
   (tokens, coût, latence, modèles, tendances) ; persistance du mode Premium au
   rafraîchissement ; responsive mobile.
+- Logs : version gratuite (100 logs/24 h, niveau, recherche) et **Logs Premium**
+  (live, facettes, détail, inférence, export).
 
 ### Build & distribution
 

@@ -175,6 +175,9 @@
                 <button type="button" class="premium-nav-item" data-premium-page="dashboard" onclick="premiumNavigate('dashboard')">
                     <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
                 </button>
+                <button type="button" class="premium-nav-item" data-premium-page="logs" onclick="premiumNavigate('logs')">
+                    <i data-lucide="terminal"></i><span>Logs</span>
+                </button>
                 <button type="button" class="premium-nav-item" data-premium-page="deepsearch" onclick="premiumNavigate('deepsearch')">
                     <i data-lucide="telescope"></i><span>DeepSearch</span>
                 </button>
@@ -1018,12 +1021,86 @@
             </div>
 
             
-<!-- ═══ Logs ═══ -->
+<!-- ═══ Logs (gratuit) ═══ -->
             <div class="page" id="page-logs">
                 <div class="logs-header">
                     <div class="logs-header-left">
                         <h2 class="dashboard-title">Logs</h2>
-                        <p class="dashboard-subtitle">Journal systeme en temps reel</p>
+                        <p class="dashboard-subtitle">Diagnostic opérationnel — 24 h</p>
+                    </div>
+                    <div class="logs-header-right">
+                        <button class="btn btn-ghost btn-sm" onclick="navigate('threads')"><i data-lucide="list"></i> Appels API</button>
+                        <div class="logs-meta-item">
+                            <span class="logs-meta-label">Dernière maj</span>
+                            <span class="logs-meta-value" id="logs-basic-updated">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-4 mb-6" id="logs-basic-stats">
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon success"><i data-lucide="activity"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-basic-total">0</div>
+                            <div class="logs-stat-label">Total</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon danger"><i data-lucide="x-circle"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-basic-error">0</div>
+                            <div class="logs-stat-label">Errors</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon warning"><i data-lucide="alert-triangle"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-basic-warn">0</div>
+                            <div class="logs-stat-label">Warnings</div>
+                        </div>
+                    </div>
+                    <div class="logs-stat-card">
+                        <div class="logs-stat-icon primary"><i data-lucide="check-circle-2"></i></div>
+                        <div class="logs-stat-info">
+                            <div class="logs-stat-value" id="logs-basic-info">0</div>
+                            <div class="logs-stat-label">Info</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="logs-toolbar">
+                    <div class="logs-toolbar-left">
+                        <div class="logs-search-wrap">
+                            <i data-lucide="search" style="width:14px;height:14px"></i>
+                            <input type="text" id="logs-basic-search" class="logs-search-input" placeholder="Rechercher..." oninput="logsBasicFilter()">
+                        </div>
+                        <div class="logs-filter-group" id="logs-basic-levels">
+                            <button class="logs-filter-btn active" data-level="all" onclick="logsBasicLevel('all', this)">Tous</button>
+                            <button class="logs-filter-btn" data-level="error" onclick="logsBasicLevel('error', this)"><span class="logs-filter-dot error"></span> Errors</button>
+                            <button class="logs-filter-btn" data-level="warning" onclick="logsBasicLevel('warning', this)"><span class="logs-filter-dot warning"></span> Warnings</button>
+                        </div>
+                    </div>
+                    <div class="logs-toolbar-right">
+                        <button class="btn btn-sm btn-primary" onclick="loadLogsBasic()"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Actualiser</button>
+                        <button class="btn btn-sm btn-ghost" onclick="clearLogsBasic()" title="Effacer la vue"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
+                    </div>
+                </div>
+
+                <div class="logs-viewer" id="logs-basic-output">
+                    <div class="logs-empty" id="logs-basic-empty">
+                        <div class="logs-empty-icon"><i data-lucide="activity" style="width:32px;height:32px"></i></div>
+                        <div class="logs-empty-title">Aucun événement</div>
+                        <div class="logs-empty-desc">Les journaux récents apparaîtront ici.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Logs Premium ═══ -->
+            <div class="page premium-page" id="page-premium-logs">
+                <div class="logs-header">
+                    <div class="logs-header-left">
+                        <h2 class="dashboard-title">Logs Premium</h2>
+                        <p class="dashboard-subtitle">Journal avancé : live, facettes, détail, inférence</p>
                     </div>
                     <div class="logs-header-right">
                         <button class="btn btn-ghost btn-sm" onclick="navigate('threads')"><i data-lucide="list"></i> Appels API</button>
@@ -2032,7 +2109,8 @@
     <script src="/admin/js/sources.js?v=20261122a"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261210b"></script>
-    <script src="/admin/js/logs.js?v=dark1"></script>
+    <script src="/admin/js/logs.js?v=20261212a"></script>
+    <script src="/admin/js/logs-basic.js?v=1"></script>
     <script src="/admin/js/service.js"></script>
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
@@ -2049,8 +2127,8 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
-    <script src="/admin/js/premium.js?v=5"></script>
-    <script src="/admin/js/init.js?v=20261212b"></script>
+    <script src="/admin/js/premium.js?v=6"></script>
+    <script src="/admin/js/init.js?v=20261212c"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.
