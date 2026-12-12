@@ -413,7 +413,7 @@ transmettre la question ni la réponse.
 
 Statuts : `200`, `401`, `403`, `404` (appel inconnu), `422`, `429`.
 
-Les votes sont consultés et traités dans **Activité > Feedback** (mots-clés,
+Les votes sont consultés et traités dans **Activité Premium > Feedback** (mots-clés,
 sources utilisées, correction du chunk de corpus concerné).
 
 ---

@@ -23,17 +23,17 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 
 | Page | Module | Rôle |
 |---|---|---|
-| Dashboard | `dashboard.js` | KPI, classements, système, journal |
+| Dashboard | `dashboard.js` + `dashboard-basic.js` | Santé opérationnelle (gratuit) / analytique LLM (Premium) |
 | Clés API | `apikeys.js` | Coffre de clés, pools, révélation |
 | Sources | `sources.js` | Groupes, test réel, activation, plafond |
 | Deepsearch | `deepsearch.js` | Interroger, historique, modèles, usage, aide |
 | Corpus | `corpus.js` + `corpus/*` | Vue d'ensemble, collections, explorateur, recherche, santé |
-| Premium | `premium.js` | Module plein écran : DeepSearch, Corpus, RAG, Usage, Licence |
+| Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence |
 | Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
 | Apps | `clients.js` | Clients, plans, enrichissement, logs |
 | Chat | `chat.js` | Chat intégré, threads, SSE |
-| Activité | `activity.js` | Journal API, exploration, tendances, conversations |
-| Logs | `logs.js` | Journaux structurés, filtres, graphique |
+| Activité | `activity.js` + `activity-basic.js` | Santé opérationnelle (gratuit) / journal, exploration, tendances, détail (Premium) |
+| Logs | `logs.js` + `logs-basic.js` | Diagnostic (gratuit) / live, facettes, détail, inférence (Premium) |
 | Service | `service.js` | Statut, redémarrage, arrêt, cache |
 | Métriques | `metrics.js` + `observability.js` | Live, sources, budget, lenteurs, alertes |
 | Paramètres | `settings.js` | Général, apparence, IA, compte, sécurité, plugins, développeur, données, danger |
@@ -63,7 +63,7 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 - Vue **opérationnelle** : état du service, requêtes 24 h, erreurs 5xx, taux de
   succès, CPU/RAM/disque, température.
 - Auto-refresh toutes les 30 s.
-- Liens vers Activité API, Logs et Santé serveur.
+- Liens vers Activité API, Logs, Santé serveur et Chat.
 
 ### Dashboard Premium
 
@@ -195,9 +195,10 @@ au rafraîchissement du navigateur.
 ### Premium
 
 - Entrée **⭐ Premium** en haut de la sidebar (remplace « Ouvrir le Chat »).
-- Ouvre un **module plein écran** avec sa propre sidebar : DeepSearch, Corpus,
-  RAG, Usage, Licence, Retour à l'application.
-- Sans licence : les entrées DeepSearch/Corpus sont **grisées** (badge Premium) ;
+- Ouvre un **module plein écran** avec sa propre sidebar : Dashboard, Logs,
+  Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence,
+  Retour à l'application.
+- Sans licence : les entrées Premium sont **grisées** (badge Premium) ;
   l'écran **Licence** invite à coller un passe `nws-prem-…`.
 - Avec licence : les mêmes modules existants sont réutilisés (aucune duplication).
 - Les paramètres affichent un rappel premium ; l'enrichissement corpus d'un client

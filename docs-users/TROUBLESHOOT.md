@@ -213,7 +213,7 @@ Un rebuild n'est nécessaire qu'après un changement de dépendances.
 
 ### IP suspecte
 
-- Consulter **Activité**.
+- Consulter **Activité Premium** (top IP / journal) ou les logs.
 - Vérifier les 401/403.
 - Réduire les scopes.
 - Désactiver le client.

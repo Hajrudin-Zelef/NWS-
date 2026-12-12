@@ -75,7 +75,7 @@ L'événement met à jour :
 - l'état de santé ;
 - le journal JSONL.
 
-Les événements sont visibles dans **Activité → Sources** et dans `/admin/api/sources/health`.
+Les événements sont visibles dans **Métriques → Sources** et dans `/admin/api/sources/health`.
 
 ---
 

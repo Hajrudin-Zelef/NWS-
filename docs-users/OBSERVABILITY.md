@@ -37,6 +37,10 @@ Des fichiers texte legacy peuvent coexister.
 - Rétention : 30 jours par défaut.
 - Niveau configurable (`LOG_LEVEL` ou réglage `developer.log_level`).
 
+Dans l'admin, **Logs** (gratuit) affiche les **100 derniers logs sur 24 h** avec
+filtre de niveau et recherche ; **Logs Premium** ajoute le live 3 s, les
+catégories, la plage temporelle, le détail, le mode Inférence et l'export.
+
 ### Événements utiles
 
 - `http.request.error`
@@ -51,6 +55,11 @@ Des fichiers texte legacy peuvent coexister.
 ## 3. Journal d'appels
 
 Fichier : `data/api_calls.db`.
+
+Dans l'admin, **Activité** (gratuit) montre la santé opérationnelle sur **24 h**
+et les **50 derniers appels** ; **Activité Premium** ajoute tokens/coût, top
+modèles/apps/IP/routes, explorer, tendances, appels lents, journal complet avec
+facettes, détail et export.
 
 > En mode Échelle (plusieurs workers/instances), ce journal est **local à chaque
 > instance** : les compteurs et la vue activité ne sont pas agrégés entre workers.
@@ -145,7 +154,9 @@ Les alertes sont persistées dans `api_alerts` et visibles dans **Métriques →
 
 ## 7. Export
 
-`GET /admin/api/activity/export` exporte le journal filtré en CSV ou JSON, avec un maximum de 10 000 lignes.
+`GET /admin/api/activity/export` exporte le journal filtré en CSV ou JSON, avec
+un maximum de 10 000 lignes. L'export est proposé dans **Activité Premium**
+(boutons **CSV** / **JSON**).
 
 Les conversations s'exportent via `GET /admin/data/export` en JSON ou CSV.
 
@@ -154,9 +165,10 @@ Les conversations s'exportent via `GET /admin/data/export` en JSON ou CSV.
 ## 8. Diagnostic rapide
 
 1. Vérifier `/health`.
-2. Consulter **Activité → Logs** pour les erreurs récentes.
+2. Consulter **Logs** (gratuit) pour les erreurs récentes, puis **Activité
+   Premium → Journal des appels** pour le détail.
 3. Utiliser `X-Request-ID` pour retrouver un appel précis.
-4. Ouvrir le détail d'un appel pour voir les spans.
+4. Dans **Activité Premium**, ouvrir le détail d'un appel pour voir les spans.
 5. Vérifier **Sources** si les erreurs viennent de fournisseurs.
 6. Vérifier **Métriques → Budget** si les réponses LLM échouent.
 7. Consulter **Logs** pour les erreurs de configuration ou de fichier.
