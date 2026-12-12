@@ -5,6 +5,10 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 
 ## LLM
 
+> Cette table liste les **logos disponibles**, pas les modèles imposés. Le
+> client choisit ses providers et ses modèles ; un provider sans logo peut être
+> utilisé via LiteLLM ou un endpoint custom.
+
 | Fournisseur | Fichier | Note |
 |---|---|---|
 | Nim | `llm/nim.svg` | Simple Icons « NVIDIA » |

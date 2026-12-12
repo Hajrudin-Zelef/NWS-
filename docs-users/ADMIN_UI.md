@@ -260,7 +260,8 @@ au rafraîchissement du navigateur.
 
 ### Modèles Premium
 
-- Catalogue complet : Mistral, OpenCode, LiteLLM, endpoint custom, etc.
+- Catalogue complet (exemples : Mistral, OpenCode, LiteLLM, endpoint custom).
+  Le client peut utiliser d'autres modèles via LiteLLM ou un endpoint custom.
 - Choix du modèle de chat.
 - Budgets : `max_tokens` outils/synthèse, marge raisonnement, timeouts.
 - Dernier modèle servi.

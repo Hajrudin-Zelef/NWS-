@@ -2,6 +2,12 @@
 
 > Voir aussi : [AGENT](./AGENT.md), [DEEPSEARCH](./DEEPSEARCH.md), [CONFIGURATION](./CONFIGURATION.md)
 
+> **Le client choisit ses modèles et providers.** Les listes de ce document sont
+> des **exemples validés pour les tests** et des entrées par défaut du catalogue.
+> Elles ne sont ni exhaustives ni imposées : un client peut utiliser un autre
+> modèle via LiteLLM (`litellm:custom`), un endpoint custom (`CUSTOM_LLM_*`) ou
+> le catalogue OpenCode.
+
 ---
 
 ## 1. Deux chemins LLM
@@ -106,7 +112,11 @@ Deux vues :
 
 ## 8. LiteLLM et providers externes
 
-Modèles statiques proposés dans **Modèles** :
+> Les entrées ci-dessous sont des **exemples testés** (2026-12-12) et des
+> valeurs par défaut. Le client reste libre de choisir un autre modèle ou
+> provider. La disponibilité dépend de son compte et de son abonnement.
+
+Exemples de modèles (non exhaustif) :
 - **gratuits** : Groq, NIM, Cetas ;
 - **Premium** : Mistral, LiteLLM et endpoint custom.
 

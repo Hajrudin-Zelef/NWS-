@@ -56,6 +56,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   et données. Les clients API sont retirés de Paramètres (module Apps).
 - Documentation : le lien sidebar ouvre `/guides` ; en production, `/admin/docs`
   redirige vers `/guides` sauf si `ADMIN_ALLOW_DOCS=true`.
+- Docs Modèles : les listes sont des **exemples testés**, pas une liste imposée ;
+  le client choisit ses modèles et providers (LiteLLM, endpoint custom,
+  catalogue OpenCode).
 - API admin : `/admin/sources` expose `counts`, `last_seen`, `canary`,
   `priority` et `pool_base` pour la vue Premium.
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,
