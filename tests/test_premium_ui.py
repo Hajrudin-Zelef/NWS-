@@ -11,9 +11,10 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
+    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "sources", "models", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
-    assert 'id="page-rag"' in html
+    assert 'data-premium-page="rag"' not in html
+    assert 'id="page-rag"' not in html
     assert 'id="page-premium-sources"' in html
     assert 'id="page-premium-license"' in html
     assert 'id="page-premium-dashboard"' in html
@@ -53,13 +54,11 @@ def test_premium_js_exposes_contract():
         "premiumIsLicensed",
         "premiumSourcesLoad",
         "premiumGoFree",
-        "ragSearch",
     ):
         assert f"function {name}" in js
     assert "/premium/license/status" in js
     assert "/premium/license/activate" in js
     assert "/admin/sources" in js
-    assert "/admin/api/corpus/search" in js
 
 
 def test_premium_css_full_screen():
@@ -125,7 +124,7 @@ def test_view_mode_assets_and_switches():
     assert "view-mode.css" in html
     assert "view-mode.js" in html
     for key in ("activity-calls", "logs-basic", "logs-premium", "sources",
-                "clients", "corpus-overview", "rag", "premium-sources"):
+                "clients", "corpus-overview", "premium-sources"):
         assert f'data-view-key="{key}"' in html, key
     assert 'data-view-key="activity-calls"' in html
     assert 'data-view-default="mini"' in html

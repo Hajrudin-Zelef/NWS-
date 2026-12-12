@@ -29,7 +29,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Recherche | `search-basic.js` | Recherche web gratuite (résultats, sans LLM) |
 | DeepSearch | `deepsearch.js` | Premium : corpus + web, réponse citée, historique, modèles, usage, aide |
 | Corpus | `corpus-basic.js` + `corpus.js` + `corpus/*` | État/teaser (gratuit) / administration complète (Premium) |
-| Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence |
+| Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, Sources, Modèles, Clés API, Usage, Licence |
 | Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
 | Apps | `clients.js` | Clients, plans, enrichissement, logs |
 | Chat | `chat.js` | Chat intégré, threads, SSE |
@@ -63,8 +63,8 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 
 Les principales listes proposent un sélecteur de vue dans leur en-tête :
 **Activité** (gratuit et Premium), **Logs** (gratuit et Premium), **journal du
-Dashboard Premium**, **Sources**, **Apps**, **Corpus** (vue d'ensemble), **RAG**
-et **Sources payantes**.
+Dashboard Premium**, **Sources**, **Apps**, **Corpus** (vue d'ensemble) et
+**Sources payantes**.
 
 - **Miniatures** : grille compacte, champs essentiels (2 colonnes sur tablette/
   desktop, **1 colonne sur mobile** pour rester lisible).
@@ -241,6 +241,9 @@ au rafraîchissement du navigateur.
 - Édition, surcharge, suppression, restauration.
 - Historique, vérification, doublons, réindexation.
 - L'add-on corpus est requis pour le contenu.
+- L'API `POST /rag/search` expose le même retrieval pour les applications
+  clientes ; l'ancienne page admin RAG a été retirée (redondante avec
+  **Corpus → Recherche**).
 
 | Bloc | Gratuit (état) | Premium (administration) |
 |---|---|---|
@@ -253,7 +256,7 @@ au rafraîchissement du navigateur.
 
 - Entrée **⭐ Premium** en haut de la sidebar (remplace « Ouvrir le Chat »).
 - Ouvre un **module plein écran** avec sa propre sidebar : Dashboard, Logs,
-  Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence,
+  Activité, DeepSearch, Corpus, Sources, Modèles, Clés API, Usage, Licence,
   Retour à l'application.
 - Sans licence : les entrées Premium sont **grisées** (badge Premium) ;
   l'écran **Licence** invite à coller un passe `nws-prem-…`.

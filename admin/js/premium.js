@@ -7,7 +7,6 @@ const PREMIUM_PAGE_IDS = {
     activity: 'page-premium-activity',
     deepsearch: 'page-premium-deepsearch',
     corpus: 'page-premium-corpus',
-    rag: 'page-rag',
     sources: 'page-premium-sources',
     models: 'page-models',
     apikeys: 'page-apikeys',
@@ -105,7 +104,6 @@ function premiumNavigate(page) {
     if (target !== 'activity' && typeof actStopAuto === 'function') actStopAuto();
     if (target === 'deepsearch' && typeof dsInit === 'function') dsInit();
     if (target === 'corpus' && typeof loadCorpus === 'function') loadCorpus();
-    if (target === 'rag') ragLoad();
     if (target === 'sources') premiumSourcesLoad();
     if (target === 'models' && typeof loadModels === 'function') loadModels();
     if (target === 'apikeys') {
@@ -152,8 +150,8 @@ function premiumRenderStatus() {
         <div>
             <strong>${state.licensed ? 'Licence active' : 'Aucune licence active'}</strong>
             <span>${state.licensed
-                ? 'Les fonctions DeepSearch, Corpus et RAG sont débloquées sur cette instance.'
-                : 'Activez un passe nws-prem-… pour débloquer DeepSearch, Corpus et RAG.'}</span>
+                ? 'Les fonctions DeepSearch, Corpus et l’API RAG sont débloquées sur cette instance.'
+                : 'Activez un passe nws-prem-… pour débloquer DeepSearch, Corpus et l’API RAG.'}</span>
             ${state.expires ? `<span class="premium-expiry">Expiration : ${escapeHtml(String(state.expires))}</span>` : ''}
             ${chips}
         </div>`;
@@ -250,82 +248,6 @@ async function premiumSourcesLoad() {
     } catch (e) {
         if (banner) banner.textContent = 'Erreur : ' + e.message;
         if (list) list.innerHTML = '';
-    }
-}
-
-async function ragLoad() {
-    const version = document.getElementById('rag-version');
-    const meta = document.getElementById('rag-meta');
-    const select = document.getElementById('rag-collection');
-    try {
-        const [status, collections] = await Promise.all([
-            api('/admin/api/corpus/stats'),
-            api('/admin/api/corpus/collections'),
-        ]);
-        if (version) version.textContent = status?.corpusVersion || '—';
-        if (meta) {
-            meta.textContent = `${status?.chunks ?? 0} chunks · index ${status?.corpusVersion || 'inconnu'}`;
-        }
-        if (select) {
-            const current = select.value;
-            const items = collections?.collections || [];
-            select.innerHTML = '<option value="">Tous les corpus</option>' + items.map((item) => {
-                const name = item.corpus || item.name || '';
-                const count = item.chunks ?? item.count ?? '';
-                return `<option value="${escapeHtml(name)}">${escapeHtml(name)}${count !== '' ? ` (${count})` : ''}</option>`;
-            }).join('');
-            select.value = current;
-        }
-        if (typeof initIcons === 'function') initIcons();
-    } catch (e) {
-        if (meta) meta.textContent = 'Index corpus indisponible : ' + e.message;
-    }
-}
-
-async function ragSearch(event) {
-    if (event) event.preventDefault();
-    const input = document.getElementById('rag-query');
-    const query = (input?.value || '').trim();
-    if (!query) {
-        input?.focus();
-        return;
-    }
-    const results = document.getElementById('rag-results');
-    const meta = document.getElementById('rag-meta');
-    if (results) results.innerHTML = '<div class="skeleton skeleton-text wide"></div><div class="skeleton skeleton-text"></div>';
-    const params = new URLSearchParams({
-        q: query,
-        limit: String(Number(document.getElementById('rag-limit')?.value) || 5),
-    });
-    const collection = document.getElementById('rag-collection')?.value;
-    if (collection) params.set('collection', collection);
-    const started = performance.now();
-    try {
-        const data = await api('/admin/api/corpus/search?' + params.toString());
-        const ms = Math.round(performance.now() - started);
-        if (meta) {
-            meta.textContent = `${data.hits?.length || 0} résultat(s) · BM25 ${data.bm25Top ?? 0} · ${ms} ms`;
-        }
-        const hits = data.hits || [];
-        if (!results) return;
-        if (!hits.length) {
-            results.innerHTML = '<div class="premium-empty">Aucun chunk ne couvre cette requête.</div>';
-            return;
-        }
-        results.innerHTML = hits.map((hit, index) => `
-            <article class="premium-hit">
-                <span class="premium-hit-index">${index + 1}</span>
-                <div class="premium-hit-body">
-                    <div class="premium-hit-title">${escapeHtml(hit.title || hit.path || 'Sans titre')}</div>
-                    <div class="premium-hit-snippet">${escapeHtml(hit.snippet || '')}</div>
-                    <div class="premium-hit-path">${escapeHtml(hit.path || '')}</div>
-                </div>
-                ${hit.corpus ? `<span class="badge badge-neutral">${escapeHtml(hit.corpus)}</span>` : ''}
-            </article>`).join('');
-        if (typeof initIcons === 'function') initIcons();
-    } catch (e) {
-        if (meta) meta.textContent = 'Recherche impossible : ' + e.message;
-        if (results) results.innerHTML = '';
     }
 }
 

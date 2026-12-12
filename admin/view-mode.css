@@ -199,7 +199,6 @@
 
 /* ── Cartes : miniatures / détail ─────────────────────────────────────── */
 #clients-list[data-view="mini"],
-#rag-results[data-view="mini"],
 #premium-sources-list[data-view="mini"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -222,9 +221,6 @@
 #premium-sources-list[data-view="mini"] .toggle-row { flex-wrap: wrap; align-items: flex-start; }
 #premium-sources-list[data-view="mini"] .toggle-info { flex: 1 1 100%; }
 [data-view="mini"] .toggle-row:hover { margin: 0; }
-
-#rag-results[data-view="mini"] .premium-hit { padding: 12px; }
-#rag-results[data-view="detail"] .premium-hit { padding: 16px; }
 
 /* Sources groupées */
 #sources-list[data-view="mini"] .source-group {
@@ -257,7 +253,6 @@
     #cv-collections-list[data-view="mini"] .vm-table tbody { grid-template-columns: 1fr; }
 
     #clients-list[data-view="mini"],
-    #rag-results[data-view="mini"],
     #premium-sources-list[data-view="mini"],
     #sources-list[data-view="mini"] .source-group { grid-template-columns: 1fr; }
 

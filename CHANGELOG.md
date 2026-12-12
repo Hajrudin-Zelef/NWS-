@@ -31,8 +31,10 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 - Corpus : page gratuite d'état (installé/non installé, compteurs, upsell) ;
   l'administration complète (collections, explorateur, recherche, santé,
   édition, réindexation) reste Premium ; le corpus est un add-on payant.
+- RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
+  l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes
-  (Activité, Logs, Sources, Apps, Corpus, RAG, Sources payantes) ; choix mémorisé
+  (Activité, Logs, Sources, Apps, Corpus, Sources payantes) ; choix mémorisé
   par panneau ; **Derniers appels** en miniatures (2 colonnes sur tablette/
   desktop, 1 colonne sur mobile).
 

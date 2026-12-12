@@ -4,6 +4,10 @@
 
 ---
 
+> **UI** : la page admin **RAG** a été retirée (redondante avec
+> **Corpus → Recherche**). Cette API reste disponible pour les applications
+> clientes ; le moteur de retrieval est le même.
+
 **En bref.** Le corpus est un ensemble de fichiers indexé en **SQLite FTS5**.
 La recherche renvoie des *chunks* classés (`hits`) avec `covered`/`quality` ;
 l'application cliente injecte les extraits dans son prompt. Le retrieval est

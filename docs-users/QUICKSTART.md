@@ -108,8 +108,8 @@ L'index se construit au premier accès (`ensure_index`). Vérifier :
 2. Si aucune licence n'est active, l'écran **Licence** s'ouvre.
 3. Coller le passe `nws-prem-…` fourni par l'éditeur, puis **Activer**.
 4. Le badge passe à « Licence active » ; les modules Premium (Dashboard
-   analytique, Logs, Activité, DeepSearch, Corpus, RAG, Sources, Modèles,
-   Clés API, Usage) sont débloqués.
+   analytique, Logs, Activité, DeepSearch, Corpus, Sources, Modèles, Clés API,
+   Usage) sont débloqués. L'API `/rag/*` reste disponible pour les applications.
 
 Alternative API : `POST /premium/license/activate` (session admin).
 

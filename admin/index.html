@@ -19,9 +19,9 @@
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261123b">
     <link rel="stylesheet" href="/admin/premium.css?v=20261212c">
-    <link rel="stylesheet" href="/admin/premium-ui.css?v=4">
+    <link rel="stylesheet" href="/admin/premium-ui.css?v=5">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
-    <link rel="stylesheet" href="/admin/view-mode.css?v=4">
+    <link rel="stylesheet" href="/admin/view-mode.css?v=5">
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
     <style>
@@ -187,9 +187,6 @@
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="corpus" onclick="premiumNavigate('corpus')">
                     <i data-lucide="library"></i><span>Corpus</span>
-                </button>
-                <button type="button" class="premium-nav-item" data-premium-page="rag" onclick="premiumNavigate('rag')">
-                    <i data-lucide="search"></i><span>RAG</span>
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="sources" onclick="premiumNavigate('sources')">
                     <i data-lucide="globe"></i><span>Sources</span>
@@ -1514,36 +1511,6 @@
             </div>
 
             <!-- ═══ Premium : RAG ═══ -->
-            <div class="page premium-page" id="page-rag">
-                <div class="premium-page-head">
-                    <div>
-                        <h2 class="dashboard-title">RAG</h2>
-                        <p class="dashboard-subtitle">Recherche dans l'index corpus de l'instance.</p>
-                    </div>
-                    <span class="badge badge-neutral" id="rag-version">—</span>
-                </div>
-                <div class="card-static premium-card">
-                    <form id="rag-form" onsubmit="ragSearch(event)">
-                        <div class="rag-row">
-                            <input id="rag-query" class="input" placeholder="Question ou mots-clés…" autocomplete="off">
-                            <select id="rag-collection" class="input"><option value="">Tous les corpus</option></select>
-                            <select id="rag-limit" class="input">
-                                <option value="3">3 résultats</option>
-                                <option value="5" selected>5 résultats</option>
-                                <option value="8">8 résultats</option>
-                                <option value="10">10 résultats</option>
-                            </select>
-                            <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Rechercher</button>
-                        </div>
-                    </form>
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                        <div id="rag-meta" class="premium-meta"></div>
-                        <div class="vm-switch" data-view-key="rag" data-view-target="rag-results" data-view-default="list"></div>
-                    </div>
-                </div>
-                <div id="rag-results" class="rag-results"></div>
-            </div>
-
             <!-- ═══ Premium : Licence ═══ -->
             <div class="page premium-page" id="page-premium-license">
                 <div class="premium-page-head">
@@ -1560,7 +1527,7 @@
                     </div>
                     <form id="premium-activate-form" onsubmit="premiumActivate(event)" class="premium-activate-form">
                         <label class="input-label" for="premium-key">Passe premium</label>
-                        <div class="rag-row">
+                        <div class="premium-activate-row">
                             <input id="premium-key" class="input" placeholder="nws-prem-…" autocomplete="off" spellcheck="false">
                             <button id="premium-activate-btn" class="btn btn-primary" type="submit">Activer</button>
                         </div>
@@ -2313,7 +2280,7 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=9"></script>
+    <script src="/admin/js/premium.js?v=10"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
     <script src="/admin/js/init.js?v=20261212f"></script>
 
