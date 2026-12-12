@@ -86,9 +86,12 @@ def test_css_scopes_act_variables_to_metrics_page():
     assert "#page-threads,#page-metrics," in css and ".act-drawer{--act-bd:" in css
 
 
-def test_nav_hook_calls_ob_init():
+def test_nav_hook_calls_ob_init_from_premium():
+    premium = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
     init = (ROOT / "admin" / "js" / "init.js").read_text(encoding="utf-8")
-    assert "obInit" in init
+    assert "obInit" in premium
+    assert "metrics: 'page-metrics'" in premium
+    assert "obInit" not in init
 
 
 def test_dashboard_uses_activity_overview():

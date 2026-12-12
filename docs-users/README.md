@@ -30,6 +30,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Modèles — catalogue complet + budgets/timeouts | ❌ | ✅ |
 | Apps — socle commun (création, logs, plan, clés, activation) | ✅ | ✅ |
 | Apps — analytique, scopes/restrictions, quotas, export/audit | ❌ | ✅ |
+| Métriques — serveur, sources, budget, alertes | ❌ | ✅ |
+| Services — statut, redémarrage, arrêt, cache | ❌ | ✅ |
 | DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
 | Corpus — page d'état (installé, compteurs, add-on) | ✅ | ✅ |
 | Corpus — collections, explorateur, recherche, santé, édition | ❌ | ✅ |

@@ -85,7 +85,7 @@ function renderDashboardBasic() {
             <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
                 <button class="act-select" onclick="navigate('threads')">Activité API</button>
                 <button class="act-select" onclick="navigate('logs')">Logs</button>
-                <button class="act-select" onclick="navigate('metrics')">Santé serveur</button>
+                <button class="act-select" onclick="openPremium('metrics')">Santé serveur</button>
                 <button class="act-select" onclick="navigate('chat')">Chat</button>
             </div>
         </div>`;

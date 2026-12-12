@@ -11,7 +11,7 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "sources", "models", "apps", "apikeys", "license"):
+    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "sources", "models", "apps", "metrics", "service", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
     assert 'data-premium-page="rag"' not in html
     assert 'id="page-rag"' not in html
@@ -115,6 +115,23 @@ def test_clients_premium_contract():
     assert "client-premium-btn" in base
     assert "openClientPremium" in base
     assert "apps: 'page-clients'" in premium
+
+
+def test_metrics_and_services_are_premium():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    premium = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
+    init = (ROOT / "admin" / "js" / "init.js").read_text(encoding="utf-8")
+    assert 'class="page premium-page" id="page-metrics"' in html
+    assert 'class="page premium-page" id="page-service"' in html
+    assert 'data-page="metrics"' not in html
+    assert 'data-page="service"' not in html
+    assert 'data-premium-page="metrics"' in html
+    assert 'data-premium-page="service"' in html
+    assert "metrics: 'page-metrics'" in premium
+    assert "service: 'page-service'" in premium
+    assert "premiumNavigate('metrics')" in premium
+    assert "stopMetricsPolling" in premium
+    assert "page === 'metrics'" not in init
 
 
 def test_sources_analytics_shared_contract():

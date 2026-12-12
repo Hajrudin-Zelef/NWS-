@@ -49,12 +49,10 @@ function initNavigation() {
             if (page === 'corpus' && typeof corpusBasicInit === 'function') corpusBasicInit();
             if (page === 'deepsearch' && typeof searchBasicInit === 'function') searchBasicInit();
             if (page === 'logs') loadLogsBasic();
-            if (page === 'metrics') { startMetricsPolling(); if (typeof obInit === 'function') obInit(); }
             if (page === 'sources' && typeof loadSources === 'function') loadSources();
             if (page === 'models' && typeof loadModelsBasic === 'function') loadModelsBasic();
             if (page === 'clients') loadClients();
             if (page !== 'logs') stopLogs();
-            if (page !== 'metrics') stopMetricsPolling();
             if (window.innerWidth <= 768) closeSidebar();
         });
     });
@@ -136,5 +134,5 @@ loadDashboardBasic();
 setTimeout(() => {
     if (typeof loadSources === 'function') loadSources();
 }, 100);
-setTimeout(() => { loadModelsBasic(); loadServiceStatus(); }, 200);
+setTimeout(() => { loadModelsBasic(); }, 200);
 setTimeout(() => { loadClients(); }, 300);

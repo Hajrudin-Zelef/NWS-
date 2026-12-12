@@ -95,7 +95,7 @@ async function sourcesReload(keepDrawerFor) {
 }
 
 function sourcesHistory() {
-    if (typeof navigate === 'function') navigate('metrics');
+    if (typeof openPremium === 'function') openPremium('metrics');
     if (typeof mtTab === 'function') mtTab('sources');
 }
 

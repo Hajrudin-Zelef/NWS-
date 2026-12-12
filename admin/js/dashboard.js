@@ -62,7 +62,7 @@ function dashHealthStrip(system) {
         ${tile('RAM', `${Math.round(mem.pct || 0)} %`, `${dashBytes(mem.used)} / ${dashBytes(mem.total)}`, mem.pct, 85, 95)}
         ${tile('Disque', `${Math.round(disk.pct || 0)} %`, `${dashBytes(disk.free)} libres`, disk.pct, 85, 95)}
         ${tile('Temp', temp ? `${Math.round(temp.c)} °C` : '—', temp ? temp.source : 'non exposée', temp ? temp.c : null, 75, 85)}
-        <button class="act-select dash-health-link" onclick="dashGo('metrics')">Détails</button>
+        <button class="act-select dash-health-link" onclick="premiumNavigate('metrics')">Détails</button>
     </div>`;
 }
 
@@ -107,7 +107,7 @@ function dashRender() {
         </select>
         <button class="act-select" onclick="loadDashboard()">Actualiser</button>
         <button class="act-select" onclick="premiumNavigate('activity')">Activité API</button>
-        <button class="act-select" onclick="dashGo('metrics')">Santé serveur</button>
+        <button class="act-select" onclick="premiumNavigate('metrics')">Santé serveur</button>
         <button class="act-select" onclick="premiumNavigate('logs')">Logs</button>
         <button class="act-select" onclick="dashGo('chat')">Chat</button>
     </div>`;

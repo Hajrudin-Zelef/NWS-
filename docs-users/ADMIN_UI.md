@@ -35,8 +35,8 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Chat | `chat.js` | Chat intégré, threads, SSE |
 | Activité | `activity.js` + `activity-basic.js` | Santé opérationnelle (gratuit) / journal, exploration, tendances, détail (Premium) |
 | Logs | `logs.js` + `logs-basic.js` | Diagnostic (gratuit) / live, facettes, détail, inférence (Premium) |
-| Service | `service.js` | Statut, redémarrage, arrêt, cache |
-| Métriques | `metrics.js` + `observability.js` | Live, sources, budget, lenteurs, alertes |
+| Service (Premium) | `service.js` | Statut, redémarrage, arrêt, cache |
+| Métriques (Premium) | `metrics.js` + `observability.js` | Live, sources, budget, lenteurs, alertes |
 | Paramètres | `settings.js` | Général, apparence, IA, compte, sécurité, plugins, développeur, données, danger |
 | Documentation | `docs.html` | Documentation publique intégrée |
 
@@ -206,13 +206,23 @@ au rafraîchissement du navigateur.
 | Historique / modèles / usage | ❌ | ✅ |
 | Export / feedback | ❌ | ✅ |
 
-### Métriques
+### Métriques Premium
 
+- Onglets **Serveur**, **Sources**, **Budget** et **Alertes**.
 - Live toutes les 5 s.
 - Historique d'une heure.
 - Graphiques SVG.
 - Cache et circuit breaker.
 - Seuils d'alerte modifiables.
+- Accessible uniquement via **⭐ Premium → Métriques**.
+
+### Services Premium
+
+- Statut du service (en marche / arrêté).
+- Redémarrage et arrêt.
+- Vidage du cache et rechargement.
+- Bouton **Santé serveur** vers **Métriques**.
+- Accessible uniquement via **⭐ Premium → Services**.
 
 ### Sources (gratuit)
 

@@ -102,6 +102,9 @@ La purge du journal s'exécute au démarrage puis au plus une fois par heure.
 
 ## 5. Métriques
 
+> La page **Métriques** (Serveur / Sources / Budget / Alertes) est réservée au
+> Premium. L'endpoint `/metrics` reste disponible pour les clients autorisés.
+
 ### En mémoire
 
 - compteurs par source ;

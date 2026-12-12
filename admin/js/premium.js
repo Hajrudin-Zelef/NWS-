@@ -10,6 +10,8 @@ const PREMIUM_PAGE_IDS = {
     sources: 'page-premium-sources',
     models: 'page-premium-models',
     apps: 'page-clients',
+    metrics: 'page-metrics',
+    service: 'page-service',
     apikeys: 'page-premium-apikeys',
     license: 'page-premium-license',
 };
@@ -43,6 +45,7 @@ function premiumGoFree(page) {
     premiumClearStored();
     if (typeof stopLogs === 'function') stopLogs();
     if (typeof actStopAuto === 'function') actStopAuto();
+    if (typeof stopMetricsPolling === 'function') stopMetricsPolling();
     $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
     if (typeof navigate === 'function') navigate(page);
 }
@@ -111,6 +114,13 @@ function premiumNavigate(page) {
         if (typeof loadClients === 'function') loadClients();
         if (typeof clientPremiumInit === 'function') clientPremiumInit();
     }
+    if (target === 'metrics') {
+        if (typeof startMetricsPolling === 'function') startMetricsPolling();
+        if (typeof obInit === 'function') obInit();
+    } else if (typeof stopMetricsPolling === 'function') {
+        stopMetricsPolling();
+    }
+    if (target === 'service' && typeof loadServiceStatus === 'function') loadServiceStatus();
     if (target === 'apikeys') {
         if (typeof renderAPIKeysForm === 'function') renderAPIKeysForm();
         if (typeof loadAPIKeys === 'function') loadAPIKeys();
@@ -135,6 +145,7 @@ function exitPremiumMode() {
     premiumClearStored();
     if (typeof stopLogs === 'function') stopLogs();
     if (typeof actStopAuto === 'function') actStopAuto();
+    if (typeof stopMetricsPolling === 'function') stopMetricsPolling();
     $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
     const back = premiumIsLicensed() ? _premiumMainPage : 'dashboard';
     if (typeof navigate === 'function') navigate(back);
@@ -214,7 +225,7 @@ async function premiumRevoke() {
 }
 
 function premiumSourcesHistory() {
-    premiumGoFree('metrics');
+    premiumNavigate('metrics');
     if (typeof mtTab === 'function') mtTab('sources');
 }
 

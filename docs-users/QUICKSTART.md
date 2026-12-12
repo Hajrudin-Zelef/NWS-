@@ -126,7 +126,8 @@ Alternative API : `POST /premium/license/activate` (session admin).
 - **Corpus** : état + add-on (gratuit), administration complète (Premium).
 - **Dashboard** : santé opérationnelle (gratuit), analytique LLM (Premium).
 - **Activité** : appels paginés par 10 (gratuit), analyse complète (Premium).
-- **Métriques** : live, sources, budget, alertes.
+- **Métriques** (Premium) : live, sources, budget, alertes.
+- **Services** (Premium) : statut, redémarrage, arrêt, cache.
 - **Logs** : diagnostic (gratuit), live/facettes/détail (Premium).
 
 ---

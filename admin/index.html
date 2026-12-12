@@ -129,15 +129,6 @@
                 </div>
 
                 <div class="sidebar-section">
-                    <div class="sidebar-section-title">System</div>
-                    <div class="nav-item" data-page="metrics">
-                        <i data-lucide="bar-chart-3"></i>
-                        <span>Metriques</span>
-                    </div>
-                    <div class="nav-item" data-page="service">
-                        <i data-lucide="server"></i>
-                        <span>Service</span>
-                    </div>
                     <div class="nav-item" data-page="settings">
                         <i data-lucide="settings"></i>
                         <span>Parametres</span>
@@ -197,6 +188,12 @@
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="apps" onclick="premiumNavigate('apps')">
                     <i data-lucide="smartphone"></i><span>Apps</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="metrics" onclick="premiumNavigate('metrics')">
+                    <i data-lucide="bar-chart-3"></i><span>Métriques</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="service" onclick="premiumNavigate('service')">
+                    <i data-lucide="server"></i><span>Services</span>
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="apikeys" onclick="premiumNavigate('apikeys')">
                     <i data-lucide="key-round"></i><span>Clés API</span>
@@ -1480,7 +1477,7 @@
             </div>
 
             <!-- ═══ Service ═══ -->
-            <div class="page" id="page-service">
+            <div class="page premium-page" id="page-service">
                 <div class="page-header">
                     <h2 class="page-title">Service</h2>
                     <p class="page-subtitle">Controler le serveur websearch-agent</p>
@@ -1489,7 +1486,7 @@
                 <div class="card-static mb-6">
                     <div class="card-header">
                         <div class="card-title"><i data-lucide="server"></i> Contrôle du service</div>
-                        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="navigate('metrics')"><i data-lucide="activity"></i> Santé serveur</button>
+                        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="premiumNavigate('metrics')"><i data-lucide="activity"></i> Santé serveur</button>
                     </div>
                     <div class="flex items-center gap-4 mb-4">
                         <div id="service-status">
@@ -1522,7 +1519,7 @@
             </div>
 
             <!-- ═══ Metriques ═══ -->
-            <div class="page" id="page-metrics">
+            <div class="page premium-page" id="page-metrics">
                 <div class="dashboard-header">
                     <div>
                         <h2 class="dashboard-title">Metriques</h2>
@@ -2408,11 +2405,11 @@
     </dialog>
 
     <script src="/admin/utils.js?v=2"></script>
-    <script src="/admin/js/dashboard.js?v=20261212e"></script>
-    <script src="/admin/js/dashboard-basic.js?v=1"></script>
+    <script src="/admin/js/dashboard.js?v=20261212f"></script>
+    <script src="/admin/js/dashboard-basic.js?v=2"></script>
     <script src="/admin/js/apikeys.js?v=20261212h"></script>
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
-    <script src="/admin/js/sources.js?v=20261212e"></script>
+    <script src="/admin/js/sources.js?v=20261212f"></script>
     <script src="/admin/js/models-basic.js?v=1"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
@@ -2438,9 +2435,9 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=16"></script>
+    <script src="/admin/js/premium.js?v=17"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212i"></script>
+    <script src="/admin/js/init.js?v=20261212j"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.
