@@ -27,19 +27,27 @@ def test_legal_and_release_files_are_linked_from_readme():
 
 def test_docs_viewer_handles_mobile_tables_and_anchors():
     html = (ROOT / "admin" / "docs.html").read_text(encoding="utf-8")
+    assert "nws-ds-theme" in html
     assert "table-wrap" in html
-    assert "hr + h2" in html
     assert "wrapTables" in html
     assert "addHeadingIds" in html
     assert "rewriteDocLinks" in html
-    assert "nws-doc-fix" in html
+    assert "ds-tabs" in html
+    assert "ds-toc" in html
+    assert "ds-codetabs" in html
 
 
 def test_docs_viewer_typography_is_readable():
     html = (ROOT / "admin" / "docs.html").read_text(encoding="utf-8")
-    assert "nws-doc-typo" in html
-    assert "max-width: 760px" in html
-    assert "#doc-content p" in html
-    assert "font-size: 16px" in html
-    assert "#doc-content code { font-size: 14px; }" in html
-    assert ".doc-nav-item { font-size: 15px; }" in html
+    assert "nws-ds-theme" in html
+    assert "max-width:780px" in html
+    assert "font-size:16px!important" in html
+    assert "font-size:14px!important" in html
+    assert "font-size:15px!important" in html
+    assert "ds-dark" in html
+
+
+def test_docs_viewer_old_patches_are_removed():
+    html = (ROOT / "admin" / "docs.html").read_text(encoding="utf-8")
+    assert "nws-doc-fix" not in html
+    assert "nws-doc-typo" not in html
