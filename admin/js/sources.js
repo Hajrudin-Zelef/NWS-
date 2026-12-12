@@ -15,17 +15,12 @@ function sourceBadges(s) {
         : '<span class="badge badge-success">Gratuit</span>';
     badges += ' <span class="badge ' + (s.state === 'ok' ? 'badge-success' : (s.state === 'down' ? 'badge-danger' : 'badge-neutral')) + '">' + escapeHtml(s.state || '?') + '</span>';
     if (!s.enabled) badges += ' <span class="badge">désactivée</span>';
-    if (s.next) badges += ' <span class="badge badge-neutral">prochain</span>';
     return badges;
 }
 
 function sourceMeta(s) {
-    var parts = [];
-    if (s.quota != null) parts.push('quota ' + s.remaining + '/' + s.quota);
-    if (s.pool_size != null) parts.push('pool ' + s.pool_size);
-    if (s.last_latency_ms != null) parts.push(s.last_latency_ms + ' ms');
-    if (s.last_error) parts.push('<span class="text-danger">' + escapeHtml(s.last_error) + '</span>');
-    return parts.join(' · ');
+    if (s.quota != null) return 'quota ' + s.remaining + '/' + s.quota;
+    return '';
 }
 
 async function loadSources() {
@@ -40,7 +35,6 @@ async function loadSources() {
         data.forEach(function (s) { (byGroup[s.group] = byGroup[s.group] || []).push(s); });
         var banner = $('#sources-banner');
         if (banner) {
-            var nextPick = data.find(function (s) { return s.next; });
             const cap = Number(router.paid_cap || 0);
             const used = Number(router.paid_used || 0);
             const capTxt = cap ? used + ' / ' + cap + ' appels payants' : used + ' appels payants';
@@ -50,8 +44,7 @@ async function loadSources() {
                 ' · <label style="display:inline-flex;align-items:center;gap:6px">plafond/jour' +
                 ' <input type="number" min="0" max="100000" step="50" value="' + cap + '"' +
                 ' style="width:90px;height:26px;padding:0 6px;background:var(--bg-input);border:1px solid var(--border);' +
-                'border-radius:6px;color:var(--text)" onchange="setPaidCap(this.value)"></label>' +
-                ' · Prochain tirage : ' + (nextPick ? '<b>' + escapeHtml(nextPick.name) + '</b>' : '—');
+                'border-radius:6px;color:var(--text)" onchange="setPaidCap(this.value)"></label>';
         }
         function renderSourceRow(s) {
             return `

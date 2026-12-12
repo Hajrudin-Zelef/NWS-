@@ -1519,21 +1519,48 @@
             <div class="page premium-page" id="page-premium-sources">
                 <div class="premium-page-head">
                     <div>
-                        <h2 class="dashboard-title">Sources payantes</h2>
-                        <p class="dashboard-subtitle">Providers de recherche à clé (Tavily, Exa, Brave…).</p>
+                        <h2 class="dashboard-title">Sources Analytics</h2>
+                        <p class="dashboard-subtitle">État, quotas, pools de clés et routage — lecture seule.</p>
                     </div>
-                    <div style="display:flex;align-items:center;gap:8px">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                         <div class="vm-switch" data-view-key="premium-sources" data-view-target="premium-sources-list" data-view-default="list"></div>
+                        <button class="btn btn-ghost btn-sm" onclick="premiumSourcesHistory()">
+                            <i data-lucide="bar-chart-3"></i> Historique
+                        </button>
                         <button class="btn btn-ghost btn-sm" onclick="premiumSourcesLoad()">
                             <i data-lucide="refresh-cw"></i> Rafraîchir
                         </button>
                     </div>
                 </div>
+
+                <div class="act-kpis" id="premium-sources-kpis"></div>
+
                 <div class="card-static premium-card">
+                    <div class="card-header" style="margin-bottom:8px">
+                        <div class="card-title"><i data-lucide="globe"></i> Toutes les sources</div>
+                    </div>
                     <div id="premium-sources-banner" class="premium-meta"></div>
                     <div id="premium-sources-list">
                         <div class="skeleton skeleton-text wide"></div>
                         <div class="skeleton skeleton-text"></div>
+                    </div>
+                </div>
+
+                <div class="card-static premium-card">
+                    <div class="card-header" style="margin-bottom:8px">
+                        <div class="card-title"><i data-lucide="key-round"></i> Pools &amp; rotation</div>
+                    </div>
+                    <div id="premium-sources-pools">
+                        <div class="skeleton skeleton-text wide"></div>
+                    </div>
+                </div>
+
+                <div class="card-static premium-card">
+                    <div class="card-header" style="margin-bottom:8px">
+                        <div class="card-title"><i data-lucide="route"></i> Routage</div>
+                    </div>
+                    <div id="premium-sources-routing">
+                        <div class="skeleton skeleton-text wide"></div>
                     </div>
                 </div>
             </div>
@@ -2309,7 +2336,7 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=12"></script>
+    <script src="/admin/js/premium.js?v=13"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
     <script src="/admin/js/init.js?v=20261212g"></script>
 

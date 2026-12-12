@@ -170,3 +170,18 @@ Le prompt système peut encore mentionner d'anciennes sources : c'est un reliqua
 | `SEARXNG_LANGUAGE`, `SEARXNG_SAFESEARCH`, `SEARXNG_ENGINES` | Comportement SearXNG |
 
 Les timeouts du registre sont informatifs : le pipeline impose ses propres limites de 10 s et 12 s.
+
+---
+
+## 9. Interface d'administration
+
+Deux pages complémentaires, sans doublon :
+
+| Page | Accès | Rôle |
+|---|---|---|
+| **Sources** | gratuit | Configurer et utiliser : activer, changer de groupe, tester, plafond, état, quota |
+| **Sources Analytics** | Premium | Observer : latence, erreurs, pools, canary, dernière utilisation, routage |
+
+La page gratuite ne montre ni latence, ni pool, ni dernière erreur, ni prochain
+tirage. La page Premium est en lecture seule ; le bouton **Historique** renvoie
+vers **Métriques → Sources** pour les appels, erreurs et percentiles.

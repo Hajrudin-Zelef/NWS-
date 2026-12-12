@@ -158,3 +158,18 @@ def test_settings_accept_paid_cap(client):
     assert http.get("/admin/settings").json()["sources"]["paid_daily_cap"] == 100000
     http.post("/admin/settings", json={"sources": {"paid_daily_cap": 0}})
     assert http.get("/admin/settings").json()["sources"]["paid_daily_cap"] == 0
+
+
+def test_sources_expose_premium_analytics_fields(client):
+    http, _ = client
+    from core.source_health import health
+
+    health.record("tavily_search", "ok", duration=0.12)
+    r = http.get("/admin/sources")
+    assert r.status_code == 200
+    row = next(item for item in r.json() if item["name"] == "tavily")
+    assert row["pool_base"] == "TAVILY_API_KEY"
+    assert row["canary"] is True
+    assert isinstance(row["priority"], int)
+    assert row["counts"]["ok"] >= 1
+    assert row["last_seen"]

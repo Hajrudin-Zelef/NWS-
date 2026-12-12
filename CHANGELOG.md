@@ -36,6 +36,12 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   Premium (FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok,
   Qwen, Mimo, LiteLLM, endpoint custom, pools, révélation, tests, cookies).
 - Search : ajout de la source **Firecrawl** (`FIRECRAWL_API_KEY`).
+- Sources : page gratuite recentrée sur la configuration (activation, groupe,
+  test, plafond, état, quota) ; **Sources Analytics** Premium en lecture seule
+  (KPI, tableau complet, pools & rotation, routage, lien vers
+  **Métriques → Sources**).
+- API admin : `/admin/sources` expose `counts`, `last_seen`, `canary`,
+  `priority` et `pool_base` pour la vue Premium.
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,
   `object-fit: contain`), avec logos FreeLLMAPI et LiteLLM fournis.
 - LLM : routage **LiteLLM** pour les providers externes (`LITELLM_MODEL` +

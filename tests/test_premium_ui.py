@@ -55,12 +55,38 @@ def test_premium_js_exposes_contract():
         "premiumRefreshState",
         "premiumIsLicensed",
         "premiumSourcesLoad",
+        "premiumSourcesHistory",
         "premiumGoFree",
     ):
         assert f"function {name}" in js
     assert "/premium/license/status" in js
     assert "/premium/license/activate" in js
     assert "/admin/sources" in js
+    assert "/admin/sources/pools" in js
+    assert "/admin/router" in js
+
+
+def test_premium_sources_is_read_only_analytics():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
+    assert "Sources Analytics" in html
+    for element in ("premium-sources-kpis", "premium-sources-list",
+                    "premium-sources-pools", "premium-sources-routing"):
+        assert f'id="{element}"' in html, element
+    assert 'onclick="testSource' not in js
+    assert 'onclick="toggleSource' not in js
+    assert "setSourceGroup(" not in js
+    assert "Pools &amp; rotation" in html
+    assert "premiumSourcesHistory" in html
+
+
+def test_free_sources_stays_operational_only():
+    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
+    assert "Prochain tirage" not in js
+    assert "last_latency_ms" not in js
+    assert "last_error" not in js
+    assert "pool_size" not in js
+    assert "s.next" not in js
 
 
 def test_premium_css_full_screen():

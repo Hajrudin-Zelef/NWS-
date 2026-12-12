@@ -87,7 +87,7 @@ Pour les fournisseurs à pool :
 - `429` : pause de 300 s ;
 - `alive()` filtre les clés indisponibles.
 
-Une clé morte n'est pas réhabilitée sans redémarrage. Les pools sont pris en charge par Tavily et You.com ; les autres sources utilisent une clé unique.
+Une clé morte n'est pas réhabilitée sans redémarrage. Les pools sont pris en charge par Tavily, You.com, Parallel et Oxylabs ; les autres sources utilisent une clé unique.
 
 ---
 
@@ -99,6 +99,12 @@ Une clé morte n'est pas réhabilitée sans redémarrage. Les pools sont pris en
 - Fichier : `METRICS_DB_PATH`.
 
 Les snapshots alimentent les graphiques de l'onglet **Métriques** et l'historique `/admin/metrics/history`.
+
+La vue **Sources Analytics** (Premium) expose l'état courant : succès, réponses
+vides, erreurs, latence, quota, pool, canary et dernière utilisation. Elle
+s'appuie sur `/admin/sources`, `/admin/router` et `/admin/sources/pools`.
+L'endpoint `/admin/api/sources/health` reste disponible pour un diagnostic
+automatisé (santé, budget, quotas).
 
 ---
 

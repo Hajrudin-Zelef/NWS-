@@ -198,15 +198,13 @@
 }
 
 /* ── Cartes : miniatures / détail ─────────────────────────────────────── */
-#clients-list[data-view="mini"],
-#premium-sources-list[data-view="mini"] {
+#clients-list[data-view="mini"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
 }
 
-#clients-list[data-view="mini"] .client-card,
-#premium-sources-list[data-view="mini"] .toggle-row {
+#clients-list[data-view="mini"] .client-card {
     padding: 12px;
     border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     border-radius: 12px;
@@ -218,8 +216,6 @@
 #clients-list[data-view="detail"] .client-card { padding: 18px; }
 #clients-list[data-view="detail"] .client-card-meta { color: var(--text-secondary, inherit); }
 
-#premium-sources-list[data-view="mini"] .toggle-row { flex-wrap: wrap; align-items: flex-start; }
-#premium-sources-list[data-view="mini"] .toggle-info { flex: 1 1 100%; }
 [data-view="mini"] .toggle-row:hover { margin: 0; }
 
 /* Sources groupées */
@@ -253,7 +249,6 @@
     #cv-collections-list[data-view="mini"] .vm-table tbody { grid-template-columns: 1fr; }
 
     #clients-list[data-view="mini"],
-    #premium-sources-list[data-view="mini"],
     #sources-list[data-view="mini"] .source-group { grid-template-columns: 1fr; }
 
     /* Les règles mobiles de #page-threads forcent le flex : on repasse en libellé au-dessus. */

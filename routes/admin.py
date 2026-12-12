@@ -332,6 +332,7 @@ async def get_sources():
     for name, meta in SOURCES.items():
         tool = name if name.endswith("_search") else f"{name}_search"
         st = snap.get(tool, {})
+        reg = REGISTRY.get(tool)
         var = _SOURCE_KEY_OF_TOOL.get(tool)
         pool = None
         if var:
@@ -351,6 +352,11 @@ async def get_sources():
                 "quota": budget.QUOTAS.get(tool),
                 "remaining": budget.remaining(tool),
                 "pool_size": len(pool) if pool is not None else None,
+                "pool_base": var,
+                "counts": dict(st.get("counts") or {}),
+                "last_seen": st.get("last_seen"),
+                "canary": bool(getattr(reg, "canary", False)),
+                "priority": getattr(reg, "priority", 50),
                 "next": peek(group_of(tool)) == tool,
             }
         )

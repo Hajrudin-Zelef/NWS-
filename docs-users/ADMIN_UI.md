@@ -213,12 +213,31 @@ au rafraîchissement du navigateur.
 - Cache et circuit breaker.
 - Seuils d'alerte modifiables.
 
-### Sources
+### Sources (gratuit)
 
-- Bannière de routage et plafond.
-- Test réel d'une source (un appel, potentiellement facturé).
+- Bannière : groupe actif, répartition par groupe, appels payants et plafond.
+- Liste de toutes les sources, groupées (payant, gratuit, data, autre).
+- Activation / désactivation immédiate.
 - Changement de groupe.
-- Activation immédiate.
+- Test réel d'une source (un appel, potentiellement facturé, 1 test / 10 s).
+- État simple (`ok`, `degraded`, `down`, `unknown`) et quota restant.
+- La latence, le pool, la dernière erreur et le prochain tirage ne sont **pas**
+  affichés ici : ils sont réservés à la vue Premium.
+
+### Sources Premium
+
+- Vue **lecture seule** d'observation et de diagnostic.
+- KPI : groupe actif, sources saines, providers payants, clés vivantes, prochain
+  tirage.
+- Tableau par source : état, succès / réponses vides / erreurs, latence, quota
+  utilisé, pool de clés, canary, dernière utilisation, dernière erreur.
+- Section **Pools & rotation** : clés masquées, état `alive` / `dead` /
+  `cooldown` et fin de pause.
+- Section **Routage** : groupes, membres utilisables avec leur poids, nombre
+  d'outils, dernier usage et prochain tirage.
+- Bouton **Historique** : bascule vers **Métriques → Sources** pour les appels,
+  erreurs, p95 et l'état du circuit sur une période.
+- Aucun test, toggle ou changement de groupe dans cette vue.
 
 ### Clients
 
