@@ -39,6 +39,7 @@ KNOWN_KEYS: frozenset[str] = frozenset({
     "QWEN_API_KEY",
     "MIMO_API_KEY",
     "CUSTOM_LLM_API_KEY",
+    "LINKEDIN_PASSWORD",
     "FIRECRAWL_API_KEY",
     "TAVILY_API_KEY",
     "TAVILY_API_KEY_2",
