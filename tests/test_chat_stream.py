@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from routes import api as api_module
 
 
-async def _fake_stream(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None, max_tools=1):
+async def _fake_stream(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None, max_tools=1, skill_prompt=None):
     yield {"type": "meta", "model": "fake-model", "level": 1}
     for piece in ("Bon", "jour", " !"):
         yield {"type": "delta", "text": piece}

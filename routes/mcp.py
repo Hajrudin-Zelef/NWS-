@@ -49,7 +49,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "connector_search",
-        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab).",
+        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab, Google Drive, Gmail, Elasticsearch).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -58,6 +58,28 @@ TOOLS: list[dict[str, Any]] = [
                 "limit": {"type": "integer", "minimum": 1, "maximum": 10},
             },
             "required": ["connector", "query"],
+        },
+    },
+    {
+        "name": "mcp_list_tools",
+        "description": "Liste les outils d'un serveur MCP distant installé.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"server": {"type": "string", "description": "Identifiant du serveur MCP"}},
+            "required": ["server"],
+        },
+    },
+    {
+        "name": "mcp_call",
+        "description": "Appelle un outil d'un serveur MCP distant installé.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "server": {"type": "string", "description": "Identifiant du serveur MCP"},
+                "tool": {"type": "string", "description": "Nom de l'outil distant"},
+                "arguments": {"type": "object", "description": "Arguments de l'outil"},
+            },
+            "required": ["server", "tool"],
         },
     },
     {
@@ -123,6 +145,33 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
         api_key = get_secret(secret_key(connector_id, "api_key"))
         limit = max(1, min(int(arguments.get("limit", 5)), 10))
         return await search_connector(connector_id, query, config, api_key, limit)
+
+    if name in ("mcp_list_tools", "mcp_call"):
+        from core.mcp_client import call_tool, list_tools
+        from core.plugin_catalog import secret_key
+        from core.secrets import get_secret
+        from core.settings import _get_setting
+
+        server = str(arguments.get("server", "")).strip()
+        if not server:
+            raise ValueError("server requis")
+        installed = _get_setting("plugins", "installed", {}) or {}
+        state = installed.get(server) if isinstance(installed, dict) else None
+        if not state or not state.get("enabled"):
+            raise ValueError("Serveur MCP non installe ou desactive")
+        endpoint = str((state.get("config") or {}).get("base_url", "")).strip()
+        if not endpoint:
+            raise ValueError("Endpoint MCP manquant")
+        token = get_secret(secret_key(server, "api_key"))
+        if name == "mcp_list_tools":
+            return {"server": server, "tools": await list_tools(endpoint, token)}
+        tool = str(arguments.get("tool", "")).strip()
+        if not tool:
+            raise ValueError("tool requis")
+        return {
+            "server": server,
+            "result": await call_tool(endpoint, token, tool, arguments.get("arguments") or {}),
+        }
 
     if name == "deepsearch":
         from routes.deepsearch import DeepSearchRequest, _run

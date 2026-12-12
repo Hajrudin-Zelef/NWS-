@@ -15,7 +15,7 @@ from routes import deepsearch as ds_module
 
 @pytest.fixture()
 def chat_client(monkeypatch):
-    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None, max_tools=1):
+    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None, max_tools=1, skill_prompt=None):
         return {"response": "Bonjour !", "metadata": {"model": "fake-model"}}
 
     monkeypatch.setattr(api_module, "run_agent_async", fake_agent)
@@ -79,3 +79,30 @@ def test_slim_sources_keeps_the_corpus_path_but_not_the_snippet():
 
     assert out[0]["path"] == "corpus/a.md"
     assert "snippet" not in out[0]
+
+
+def test_chat_rejects_unknown_skill(chat_client):
+    response = chat_client.post("/chat", json={"message": "bonjour", "skill": "inconnu"})
+    assert response.status_code == 400
+
+
+def test_chat_passes_installed_skill_prompt(chat_client, monkeypatch):
+    captured = {}
+
+    async def fake_agent(message, thread_id=None, request_id="", model_override=None,
+                         session=None, client_id=None, max_tools=1, skill_prompt=None):
+        captured["skill_prompt"] = skill_prompt
+        return {"response": "ok", "metadata": {}}
+
+    real_get = api_module._get_setting
+
+    def fake_get(section, key, default=None):
+        if (section, key) == ("plugins", "installed"):
+            return {"skill-resume": {"enabled": True}}
+        return real_get(section, key, default)
+
+    monkeypatch.setattr(api_module, "run_agent_async", fake_agent)
+    monkeypatch.setattr(api_module, "_get_setting", fake_get)
+    response = chat_client.post("/chat", json={"message": "bonjour", "skill": "skill-resume"})
+    assert response.status_code == 200
+    assert "résumé" in (captured.get("skill_prompt") or "").lower()

@@ -115,7 +115,8 @@ est un add-on payant séparé.
   "message": "Quelles sont les limites du cache ?",
   "thread_id": "optionnel",
   "stream": false,
-  "model": "optionnel"
+  "model": "optionnel",
+  "skill": "optionnel"
 }
 ```
 
@@ -125,6 +126,7 @@ est un add-on payant séparé.
 | `thread_id` | 128 caractères max |
 | `stream` | booléen |
 | `model` | identifiant du catalogue |
+| `skill` | skill installé (`skill-resume`, `skill-veille`, …) |
 
 ### Réponse JSON
 

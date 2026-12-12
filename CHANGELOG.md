@@ -15,8 +15,12 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   Sources.
 - Serveur **MCP entrant** (`POST /mcp`, JSON-RPC 2.0) : `search`,
   `corpus_search`, `connector_search`, `deepsearch` ; auth clé API/JWT.
-- Connecteurs sortants : Notion, GitHub, GitLab, Slack, webhooks
-  n8n/Zapier/Make ; test réel avec garde-fou SSRF.
+- Connecteurs sortants : Notion, GitHub, GitLab, Slack, Google Drive,
+  Gmail, PostgreSQL, MySQL, SQLite, Redis, S3/MinIO, Elasticsearch, Qdrant ;
+  webhooks n8n/Zapier/Make ; test réel avec garde-fou SSRF.
+- Client MCP distant : `mcp_list_tools` / `mcp_call`, test `initialize` +
+  `tools/list` ; serveurs Docker/Kubernetes/Playwright/Sequential via endpoint.
+- Skills à la demande : champ `skill` sur `/chat` + injection du prompt.
 - Skills actifs injectés dans le prompt système.
 
 ### Premium

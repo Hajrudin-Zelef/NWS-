@@ -703,7 +703,7 @@ async def _synthesize_async(client, model: str, messages: list[dict], timeout: f
         return None
 
 
-async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1) -> dict:
+async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1, skill_prompt: str | None = None) -> dict:
     """Version async — fast path (1 appel LLM) + fallback agent complet (2 appels)."""
     _rt0 = time.time()
     route = route_multi(user_message, max_tools=max_tools) if max_tools > 1 else route_query(user_message)
@@ -741,6 +741,8 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
     if thread_context:
         messages.append({"role": "user", "content": f"Contexte de la conversation precedente:\n{thread_context}"})
     messages.append({"role": "user", "content": user_message})
+    if skill_prompt:
+        messages[0]["content"] += "\n\n## SKILL DEMANDE\n" + skill_prompt
 
     # Selection des modeles selon le tier de complexite
     tier = route["level"]  # 1=simple, 2=moyen, 3=complexe
@@ -846,7 +848,7 @@ async def _stream_synthesis(client, model: str, messages: list[dict], timeout: f
             yield text
 
 
-async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1):
+async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1, skill_prompt: str | None = None):
     """Genere la reponse en flux : events `meta`, `delta`, `done`, `error`."""
     _rt0 = time.time()
     route = route_multi(user_message, max_tools=max_tools) if max_tools > 1 else route_query(user_message)
@@ -870,6 +872,8 @@ async def run_agent_stream(user_message: str, thread_id: str | None = None, requ
     if thread_context:
         messages.append({"role": "user", "content": f"Contexte de la conversation precedente:\n{thread_context}"})
     messages.append({"role": "user", "content": user_message})
+    if skill_prompt:
+        messages[0]["content"] += "\n\n## SKILL DEMANDE\n" + skill_prompt
 
     tier = route["level"]
     speed_config = _get_search_speed_config()

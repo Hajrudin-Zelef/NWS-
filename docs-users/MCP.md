@@ -46,6 +46,8 @@ Le serveur parle **JSON-RPC 2.0**. Auth : clé API `ws_...` ou jeton JWT, scope
 | `search` | `query`, `max_results` | Recherche web (sources + fusion) |
 | `corpus_search` | `query`, `limit` | Recherche dans le corpus |
 | `connector_search` | `connector`, `query`, `limit` | Recherche via un connecteur installé |
+| `mcp_list_tools` | `server` | Outils d'un serveur MCP distant installé |
+| `mcp_call` | `server`, `tool`, `arguments` | Appel d'un outil MCP distant |
 | `deepsearch` | `question`, `max_sources` | Recherche consolidée + synthèse citée |
 
 ### Exemple
@@ -87,12 +89,21 @@ déclare ses champs (clé API, URL), son état et ses permissions.
 | GitHub | `GET /user` | `GET /search/repositories` |
 | GitLab | `GET /api/v4/user` | `GET /api/v4/search?scope=projects` |
 | Slack | `POST /auth.test` | — |
+| Google Drive | `GET /drive/v3/about` | `GET /drive/v3/files` |
+| Gmail | `GET /gmail/v1/users/me/profile` | `GET /gmail/v1/users/me/messages` |
+| PostgreSQL | `SELECT 1` (psycopg) | — |
+| MySQL | `SELECT 1` (pymysql) | — |
+| SQLite | `SELECT 1` | — |
+| Redis | `PING` | — |
+| S3 / MinIO | `ListBuckets` (boto3) | — |
+| Elasticsearch | `GET /` | `GET /_search` |
+| Qdrant | `GET /collections` | — |
 | n8n / Zapier / Make | Validation de l'URL de webhook | — |
-| MCP distant | Validation de l'endpoint | — |
+| MCP distant / Docker / Kubernetes / Playwright / Sequential Thinking | `initialize` + `tools/list` | via `mcp_list_tools` / `mcp_call` |
 
-Les connecteurs **Google Drive, Gmail** et les bases de données
-(PostgreSQL, MySQL, S3…) sont visibles dans le catalogue mais marqués
-**« Bientôt »** : le flux OAuth2 / les pilotes seront ajoutés en v2.
+Les serveurs **MCP Docker, Kubernetes, Playwright et Sequential Thinking** se
+connectent via un **endpoint HTTP** fourni par le client. NWS ne lance pas de
+processus local : il relaie les appels (`mcp_list_tools`, `mcp_call`).
 
 ### Installer un connecteur
 
@@ -134,9 +145,30 @@ Le connecteur doit être **installé et activé**. Sinon, le résultat renvoie
 
 ---
 
-## 5. Limites connues
+## 5. Skills à la demande
 
-- MCP : transport HTTP JSON-RPC uniquement (pas de SSE dans cette version).
-- Connecteurs OAuth2 (Google Drive, Gmail) : v2.
-- Bases de données et MCP Docker/Kubernetes/Playwright : v2.
-- `deepsearch` via MCP dépend de la licence Premium et du budget LLM.
+Skills disponibles : `skill-resume`, `skill-extraction`, `skill-veille`,
+`skill-rag`, `skill-reports`, `skill-translation`.
+
+1. Installer le skill dans **Paramètres → Plug-ins**.
+2. L'appeler sur un tour de chat :
+
+```json
+POST /chat
+{"message": "Résume ce document", "skill": "skill-resume"}
+```
+
+Le prompt du skill est ajouté au système pour ce tour. `400` si le skill est
+inconnu, `403` s'il n'est pas installé ou désactivé.
+
+---
+
+## 6. Limites connues
+
+- MCP : transport HTTP JSON-RPC (pas de SSE côté serveur).
+- Google Drive / Gmail : jeton OAuth fourni par le client ; le flux de
+  consentement OAuth2 n'est pas intégré.
+- Docker/Kubernetes/Playwright/Sequential : nécessitent un endpoint MCP HTTP
+  fourni par le client.
+- `deepsearch` et les connecteurs Premium dépendent de la licence et du budget
+  LLM.

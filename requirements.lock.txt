@@ -104,6 +104,7 @@ greenlet==3.5.6
 asyncpg==0.32.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
+PyMySQL==1.2.4
 aiosqlite==0.22.1
 alembic==1.20.1
 Mako==1.4.3

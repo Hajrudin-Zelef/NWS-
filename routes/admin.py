@@ -1877,6 +1877,26 @@ async def test_plugin(plugin_id: str):
             return {"ok": False, "missing": [], "message": f"Erreur: {exc}"}
         result.setdefault("missing", [])
         return result
+    if item.get("type") == "mcp":
+        from core.mcp_client import MCPClientError, test_server
+
+        endpoint = str(stored.get("base_url", "")).strip()
+        if not endpoint:
+            return {"ok": False, "missing": ["Endpoint MCP"], "message": "Endpoint MCP requis."}
+        api_key = get_secret(secret_key(plugin_id, "api_key"))
+        try:
+            result = await asyncio.wait_for(test_server(endpoint, api_key), timeout=15)
+        except asyncio.TimeoutError:
+            logger.warning("test MCP %s: delai depasse", plugin_id)
+            return {"ok": False, "missing": [], "message": "Delai depasse."}
+        except MCPClientError as exc:
+            logger.info("test MCP %s: %s", plugin_id, exc)
+            return {"ok": False, "missing": [], "message": str(exc)}
+        except Exception as exc:
+            logger.warning("test MCP %s echoue: %s", plugin_id, exc)
+            return {"ok": False, "missing": [], "message": f"Erreur: {exc}"}
+        result.setdefault("missing", [])
+        return result
     return {"ok": True, "missing": [], "message": "Configuration complete."}
 
 

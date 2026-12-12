@@ -189,6 +189,7 @@ class ChatRequest(BaseModel):
     thread_id: str | None = None
     stream: bool = False
     model: str | None = None
+    skill: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -203,7 +204,8 @@ def _sse(event: str, payload: dict) -> str:
 
 
 def _chat_stream(req, client, client_id: str, client_ip: str, thread_id: str, req_id: str,
-                 model: str | None = None, session: str | None = None):
+                 model: str | None = None, session: str | None = None,
+                 skill_prompt: str | None = None):
     """Reponse en flux (SSE) : meta, delta..., done. Persiste le message a la fin."""
     from agent import run_agent_stream
 
@@ -218,6 +220,7 @@ def _chat_stream(req, client, client_id: str, client_ip: str, thread_id: str, re
                     "thread_id": thread_id, "request_id": req_id,
                     "model_override": chosen_model, "session": session,
                     "max_tools": plans.effective_sources(client),
+                    "skill_prompt": skill_prompt,
                 }
                 if client_id:
                     stream_kwargs["client_id"] = client_id
@@ -348,9 +351,21 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     _note(thread_id=thread_id)
     session = opencode_session(client_id or "admin", thread_id)
 
+    skill_prompt = None
+    if req.skill:
+        from core.plugin_catalog import SKILL_PROMPTS
+
+        if req.skill not in SKILL_PROMPTS:
+            raise HTTPException(status_code=400, detail="Skill inconnu.")
+        installed = _get_setting("plugins", "installed", {}) or {}
+        state = installed.get(req.skill) if isinstance(installed, dict) else None
+        if not state or not state.get("enabled"):
+            raise HTTPException(status_code=403, detail="Skill non installe ou desactive.")
+        skill_prompt = SKILL_PROMPTS[req.skill]
+
     if req.stream:
         require_feature(plan_client, "streaming")
-        return _chat_stream(req, plan_client, client_id, client_ip, thread_id, req_id, chosen_model, session)
+        return _chat_stream(req, plan_client, client_id, client_ip, thread_id, req_id, chosen_model, session, skill_prompt)
 
     start = time.time()
     try:
@@ -359,6 +374,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
                 "thread_id": thread_id, "request_id": req_id,
                 "model_override": chosen_model, "session": session,
                 "max_tools": plans.effective_sources(plan_client),
+                "skill_prompt": skill_prompt,
             }
             if client_id:
                 agent_kwargs["client_id"] = client_id
@@ -368,6 +384,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
                 fallback_kwargs = {
                     "thread_id": thread_id, "request_id": req_id,
                     "max_tools": plans.effective_sources(plan_client),
+                    "skill_prompt": skill_prompt,
                 }
                 if client_id:
                     fallback_kwargs["client_id"] = client_id

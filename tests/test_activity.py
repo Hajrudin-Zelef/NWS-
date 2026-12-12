@@ -276,7 +276,7 @@ def test_sentinel_never_stored(temp_db, monkeypatch):
 
     sentinel = "SENTINELLE-INTERDITE-42"
 
-    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None):
+    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None, max_tools=1, skill_prompt=None):
         return {"response": "reponse factice", "refused": False, "thread_id": thread_id or "t1",
                 "metadata": {"model": "test"}}
 

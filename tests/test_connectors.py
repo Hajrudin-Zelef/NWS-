@@ -52,3 +52,32 @@ def test_search_requires_key():
 def test_search_unknown_connector():
     with pytest.raises(ConnectorError):
         _run(search_connector("inconnu", "test", {}, ""))
+
+
+def test_productivity_connectors_require_tokens():
+    for connector in ("google-drive", "gmail"):
+        result = _run(check_connector(connector, {}, ""))
+        assert result["ok"] is False
+        assert "requis" in result["message"].lower()
+
+
+def test_data_connectors_require_dsn():
+    for connector in ("postgresql", "mysql", "redis"):
+        result = _run(check_connector(connector, {}, ""))
+        assert result["ok"] is False
+
+
+def test_sqlite_connector_accepts_file(tmp_path):
+    result = _run(check_connector("sqlite", {"base_url": str(tmp_path / "test.db")}, ""))
+    assert result["ok"] is True
+
+
+def test_elasticsearch_and_qdrant_require_url():
+    for connector in ("elasticsearch", "qdrant"):
+        result = _run(check_connector(connector, {}, ""))
+        assert result["ok"] is False
+
+
+def test_s3_requires_endpoint_and_keys():
+    result = _run(check_connector("s3", {}, ""))
+    assert result["ok"] is False
