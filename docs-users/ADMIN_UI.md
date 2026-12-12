@@ -95,13 +95,39 @@ La version Premium contient **tous** les blocs ; la version gratuite est la vue
 opérationnelle par défaut. Le mode Premium et la page courante sont conservés
 au rafraîchissement du navigateur.
 
-### Activité
+### Activité (gratuit)
 
-- Cinq onglets.
-- Auto-refresh optionnel toutes les 10 s.
-- Chronologie par appel.
-- Export CSV ou JSON.
-- Badge des erreurs récentes.
+- Fenêtre fixe de **24 h**.
+- KPI : requêtes, taux d'erreur, latence p50/p95.
+- Graphe succès / erreurs et dernières erreurs.
+- **50 derniers appels** : filtre Tous/Erreurs, recherche route/app, refresh manuel.
+
+### Activité Premium
+
+- Vue d'ensemble complète : tokens, coût, cache hit, requêtes par modèle,
+  top modèles/apps/IP/routes.
+- Onglets **Explorer**, **Tendances**, **Appels lents**, **Journal des appels**,
+  **Feedback**.
+- Journal complet : facettes modèle/app/IP, tri, pagination, **drawer**
+  (request_id, waterfall, logs serveur), **export CSV/JSON**.
+- Plage 1 h → 30 j, filtre appels IA, auto-refresh 10 s.
+- Badge des erreurs récentes dans le menu.
+
+| Bloc | Gratuit (défaut) | Premium |
+|---|---|---|
+| Fenêtre 24 h | ✅ | ✅ |
+| KPI requêtes / erreurs / p50 / p95 | ✅ | ✅ |
+| Graphe succès / erreurs | ✅ | ✅ |
+| Dernières erreurs | ✅ | ✅ |
+| 50 derniers appels (statut, recherche) | ✅ | ✅ |
+| Tokens / coût / cache hit | ❌ | ✅ |
+| Top modèles/apps/IP/routes | ❌ | ✅ |
+| Explorer / Tendances / Appels lents | ❌ | ✅ |
+| Journal complet (facettes, tri, pagination) | ❌ | ✅ |
+| Détail d'un appel (request_id, waterfall, logs) | ❌ | ✅ |
+| Export CSV / JSON | ❌ | ✅ |
+| Feedback | ❌ | ✅ |
+| Auto-refresh 10 s / plage 1 h–30 j | ❌ | ✅ |
 
 ### Logs (gratuit)
 

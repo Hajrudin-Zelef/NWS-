@@ -55,7 +55,7 @@ function initNavigation() {
                 if (typeof loadAPIKeys === 'function') loadAPIKeys();
                 if (typeof initIcons === 'function') initIcons();
             }
-            if (page === 'threads') loadThreads();
+            if (page === 'threads') loadActivityBasic();
             if (page === 'corpus') loadCorpus();
             if (page === 'deepsearch' && typeof dsInit === 'function') dsInit();
             if (page === 'logs') loadLogsBasic();

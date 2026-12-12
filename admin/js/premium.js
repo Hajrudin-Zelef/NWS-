@@ -4,6 +4,7 @@
 const PREMIUM_PAGE_IDS = {
     dashboard: 'page-premium-dashboard',
     logs: 'page-premium-logs',
+    activity: 'page-premium-activity',
     deepsearch: 'page-deepsearch',
     corpus: 'page-corpus',
     rag: 'page-rag',
@@ -40,6 +41,8 @@ function premiumClearStored() {
 function premiumGoFree(page) {
     document.body.classList.remove('premium-mode');
     premiumClearStored();
+    if (typeof stopLogs === 'function') stopLogs();
+    if (typeof actStopAuto === 'function') actStopAuto();
     $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
     if (typeof navigate === 'function') navigate(page);
 }
@@ -111,6 +114,8 @@ function premiumNavigate(page) {
     if (target === 'dashboard' && typeof loadDashboard === 'function') loadDashboard();
     if (target === 'logs' && typeof startLogs === 'function') startLogs();
     if (target !== 'logs' && typeof stopLogs === 'function') stopLogs();
+    if (target === 'activity' && typeof loadThreads === 'function') loadThreads();
+    if (target !== 'activity' && typeof actStopAuto === 'function') actStopAuto();
     if (target === 'deepsearch' && typeof dsInit === 'function') dsInit();
     if (target === 'corpus' && typeof loadCorpus === 'function') loadCorpus();
     if (target === 'rag') ragLoad();
@@ -139,6 +144,7 @@ function exitPremiumMode() {
     document.body.classList.remove('premium-mode');
     premiumClearStored();
     if (typeof stopLogs === 'function') stopLogs();
+    if (typeof actStopAuto === 'function') actStopAuto();
     $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
     const back = premiumIsLicensed() ? _premiumMainPage : 'dashboard';
     if (typeof navigate === 'function') navigate(back);

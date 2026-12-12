@@ -478,15 +478,25 @@ function actSetRange(v) { ACT.range = v; ACT.lg.offset = 0; actLoad(); }
 
 /* ── Auto-refresh (10 s) ── */
 function actAutoTick() {
-    const pg = $('#page-threads');
+    const pg = $('#page-premium-activity');
     if (document.hidden || !pg || !pg.classList.contains('active')) return;
     const dr = $('#act-drawer');
     if ((dr && dr.classList.contains('open')) || ACT.tab === 'convs') return;
     actLoad();
 }
 
-function actToggleAuto() {
+function actStopAuto() {
     if (ACT.auto) { clearInterval(ACT.auto); ACT.auto = null; }
+    const b = $('#act-auto');
+    if (b) {
+        b.classList.remove('btn-primary');
+        b.classList.add('btn-secondary');
+        b.textContent = 'Auto-refresh';
+    }
+}
+
+function actToggleAuto() {
+    if (ACT.auto) actStopAuto();
     else { ACT.auto = setInterval(actAutoTick, 10000); actAutoTick(); }
     const b = $('#act-auto');
     if (b) {

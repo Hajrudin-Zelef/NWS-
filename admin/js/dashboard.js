@@ -106,7 +106,7 @@ function dashRender() {
             ${Object.entries(DASH_RANGES).map(([v, l]) => `<option value="${v}" ${DASH.range === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
         <button class="act-select" onclick="loadDashboard()">Actualiser</button>
-        <button class="act-select" onclick="dashGo('threads')">Activité API</button>
+        <button class="act-select" onclick="premiumNavigate('activity')">Activité API</button>
         <button class="act-select" onclick="dashGo('metrics')">Santé serveur</button>
         <button class="act-select" onclick="premiumNavigate('logs')">Logs</button>
         <button class="act-select" onclick="dashGo('chat')">Chat</button>

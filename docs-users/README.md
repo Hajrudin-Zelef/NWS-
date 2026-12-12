@@ -28,6 +28,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Dashboard — analytique LLM (tokens, coût, modèles, tendances) | ❌ | ✅ |
 | Logs — diagnostic opérationnel (100 logs/24 h, niveau, recherche) | ✅ | ✅ |
 | Logs — live, facettes, détail, inférence, export | ❌ | ✅ |
+| Activité — santé opérationnelle (24 h, erreurs, latence, 50 appels) | ✅ | ✅ |
+| Activité — analytique (tokens/coût, top, explorer, tendances, détail, export) | ❌ | ✅ |
 | `/rag/*` (corpus) | ❌ `402` | ✅ |
 | `/deepsearch` (corpus + web) | ❌ `402` | ✅ |
 | Enrichissement corpus de `/search` | ❌ | ✅ |

@@ -21,6 +21,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   rafraîchissement ; responsive mobile.
 - Logs : version gratuite (100 logs/24 h, niveau, recherche) et **Logs Premium**
   (live, facettes, détail, inférence, export).
+- Activité : version gratuite (24 h, KPI requêtes/erreurs/latence, succès/erreurs,
+  50 derniers appels) et **Activité Premium** (tokens/coût, top, explorer,
+  tendances, appels lents, journal complet, détail, export, feedback).
 
 ### Build & distribution
 

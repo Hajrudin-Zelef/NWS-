@@ -29,9 +29,10 @@ def test_dashboard_is_a_summary_with_links():
     assert "dashTab(" not in js
     assert "dashHealthStrip" in js
     assert "/admin/api/system/health" in js
-    for target in ("threads", "metrics", "chat"):
+    for target in ("metrics", "chat"):
         assert f"dashGo('{target}')" in js, target
     assert "premiumNavigate('logs')" in js
+    assert "premiumNavigate('activity')" in js
     assert "function dashGo" in js
     assert "function navigate" in _js("init.js"), "navigate() doit exister"
 

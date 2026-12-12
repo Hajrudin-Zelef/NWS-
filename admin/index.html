@@ -178,6 +178,9 @@
                 <button type="button" class="premium-nav-item" data-premium-page="logs" onclick="premiumNavigate('logs')">
                     <i data-lucide="terminal"></i><span>Logs</span>
                 </button>
+                <button type="button" class="premium-nav-item" data-premium-page="activity" onclick="premiumNavigate('activity')">
+                    <i data-lucide="activity"></i><span>Activité</span>
+                </button>
                 <button type="button" class="premium-nav-item" data-premium-page="deepsearch" onclick="premiumNavigate('deepsearch')">
                     <i data-lucide="telescope"></i><span>DeepSearch</span>
                 </button>
@@ -973,12 +976,53 @@
                 </div>
             </div>
 
-            <!-- ═══ Threads ═══ -->
+            <!-- ═══ Activité (gratuit) ═══ -->
             <div class="page" id="page-threads">
                 <div class="act-head">
                     <div>
                         <h2 class="dashboard-title">Activité API</h2>
-                        <p class="dashboard-subtitle">Appels, applications, modèles, erreurs et coûts</p>
+                        <p class="dashboard-subtitle">Trafic, erreurs et latence — dernières 24 h</p>
+                    </div>
+                    <div class="act-controls">
+                        <span class="act-mut" id="actb-updated">—</span>
+                        <button onclick="loadActivityBasic()" class="btn btn-sm btn-secondary"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Actualiser</button>
+                    </div>
+                </div>
+
+                <div class="act-kpis" id="actb-kpis">
+                    <div class="act-empty">Chargement…</div>
+                </div>
+
+                <div class="act-grid2">
+                    <div class="act-card">
+                        <div class="act-card-h">Succès et erreurs</div>
+                        <div id="actb-chart"><div class="act-empty">Chargement…</div></div>
+                    </div>
+                    <div class="act-card">
+                        <div class="act-card-h">Dernières erreurs</div>
+                        <div id="actb-errors"><div class="act-empty">Chargement…</div></div>
+                    </div>
+                </div>
+
+                <div class="act-card" style="margin-top:16px">
+                    <div class="act-card-h">Derniers appels</div>
+                    <div class="act-filters">
+                        <input type="text" id="actb-search" class="act-input" placeholder="Rechercher une route ou une application..." oninput="activityBasicFilter()">
+                        <select id="actb-status" class="act-select" onchange="activityBasicLoad()">
+                            <option value="">Tous les appels</option>
+                            <option value="error">Erreurs</option>
+                        </select>
+                    </div>
+                    <div id="actb-body"><div class="act-empty">Chargement…</div></div>
+                </div>
+            </div>
+
+            <!-- ═══ Activité Premium ═══ -->
+            <div class="page premium-page" id="page-premium-activity">
+                <div class="act-head">
+                    <div>
+                        <h2 class="dashboard-title">Activité Premium</h2>
+                        <p class="dashboard-subtitle">Trafic, modèles, coûts, performance et erreurs — analyse complète</p>
                     </div>
                     <div class="act-controls">
                         <select id="act-range" class="act-select" onchange="actSetRange(this.value)">
@@ -1103,7 +1147,7 @@
                         <p class="dashboard-subtitle">Journal avancé : live, facettes, détail, inférence</p>
                     </div>
                     <div class="logs-header-right">
-                        <button class="btn btn-ghost btn-sm" onclick="navigate('threads')"><i data-lucide="list"></i> Appels API</button>
+                        <button class="btn btn-ghost btn-sm" onclick="premiumNavigate('activity')"><i data-lucide="list"></i> Appels API</button>
                         <div class="logs-live-indicator" id="logs-live-badge">
                             <span class="logs-live-dot"></span>
                             <span class="logs-live-text">Live</span>
@@ -2103,12 +2147,13 @@
     </dialog>
 
     <script src="/admin/utils.js?v=2"></script>
-    <script src="/admin/js/dashboard.js?v=20261212c"></script>
+    <script src="/admin/js/dashboard.js?v=20261212d"></script>
     <script src="/admin/js/dashboard-basic.js?v=1"></script>
     <script src="/admin/js/apikeys.js?v=20261210a"></script>
     <script src="/admin/js/sources.js?v=20261122a"></script>
     <script src="/admin/js/threads.js"></script>
-    <script src="/admin/js/activity.js?v=20261210b"></script>
+    <script src="/admin/js/activity.js?v=20261212a"></script>
+    <script src="/admin/js/activity-basic.js?v=1"></script>
     <script src="/admin/js/logs.js?v=20261212a"></script>
     <script src="/admin/js/logs-basic.js?v=1"></script>
     <script src="/admin/js/service.js"></script>
@@ -2127,8 +2172,8 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
-    <script src="/admin/js/premium.js?v=6"></script>
-    <script src="/admin/js/init.js?v=20261212c"></script>
+    <script src="/admin/js/premium.js?v=7"></script>
+    <script src="/admin/js/init.js?v=20261212d"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.
