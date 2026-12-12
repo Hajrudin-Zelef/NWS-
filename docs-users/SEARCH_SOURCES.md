@@ -179,9 +179,11 @@ Deux pages complémentaires, sans doublon :
 
 | Page | Accès | Rôle |
 |---|---|---|
-| **Sources** | gratuit | Configurer et utiliser : activer, changer de groupe, tester, plafond, état, quota |
-| **Sources Analytics** | Premium | Observer : latence, erreurs, pools, canary, dernière utilisation, routage |
+| **Sources** | gratuit | Observer : KPI, état, latence, erreurs, quotas, pool, canary, dernière utilisation |
+| **Sources** | Premium | Tout le gratuit + **Pools & rotation**, **Routage** et actions de pilotage |
 
-La page gratuite ne montre ni latence, ni pool, ni dernière erreur, ni prochain
-tirage. La page Premium est en lecture seule ; le bouton **Historique** renvoie
-vers **Métriques → Sources** pour les appels, erreurs et percentiles.
+Le gratuit est une vue **lecture seule** : aucune action. Le Premium reprend
+cette vue et ajoute les sections **Pools & rotation** et **Routage**, ainsi que
+les actions (activer/désactiver, changer de groupe, tester, plafond payant).
+Le bouton **Historique** renvoie vers **Métriques → Sources** pour les appels,
+erreurs et percentiles.

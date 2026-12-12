@@ -100,9 +100,11 @@ Une clé morte n'est pas réhabilitée sans redémarrage. Les pools sont pris en
 
 Les snapshots alimentent les graphiques de l'onglet **Métriques** et l'historique `/admin/metrics/history`.
 
-La vue **Sources Analytics** (Premium) expose l'état courant : succès, réponses
-vides, erreurs, latence, quota, pool, canary et dernière utilisation. Elle
-s'appuie sur `/admin/sources`, `/admin/router` et `/admin/sources/pools`.
+La vue **Sources Analytics** expose l'état courant : succès, réponses vides,
+erreurs, latence, quota, pool, canary et dernière utilisation. Elle s'appuie
+sur `/admin/sources`, `/admin/router` et `/admin/sources/pools`.
+En gratuit, elle est en **lecture seule** ; en Premium, elle ajoute
+**Pools & rotation**, **Routage** et les actions de pilotage.
 L'endpoint `/admin/api/sources/health` reste disponible pour un diagnostic
 automatisé (santé, budget, quotas).
 

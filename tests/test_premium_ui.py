@@ -61,32 +61,56 @@ def test_premium_js_exposes_contract():
         assert f"function {name}" in js
     assert "/premium/license/status" in js
     assert "/premium/license/activate" in js
-    assert "/admin/sources" in js
-    assert "/admin/sources/pools" in js
-    assert "/admin/router" in js
+    assert "sourcesAnalyticsLoad('premium-sources'" in js
+    assert "actions: true" in js
+    assert "pools: true" in js
+    assert "routing: true" in js
 
 
-def test_premium_sources_is_read_only_analytics():
+def test_sources_analytics_shared_contract():
+    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
+    for token in (
+        "/admin/sources",
+        "/admin/router",
+        "/admin/sources/pools",
+        "sourcesAnalyticsLoad",
+        "sourcesActionCell",
+        "setPaidCap",
+        "async function testSource",
+        "async function toggleSource",
+        "async function setSourceGroup",
+    ):
+        assert token in js, token
+    assert "actions: false" in js
+    assert "actions: true" not in js
+
+
+def test_free_sources_is_read_only_analytics():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
-    js = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
-    assert "Sources Analytics" in html
+    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
+    free_page = html.split('id="page-sources"')[1].split('id="page-deepsearch"')[0]
+    assert "Sources Analytics" in free_page
+    for element in ("sources-kpis", "sources-list", "sources-banner"):
+        assert f'id="{element}"' in free_page, element
+    assert 'id="sources-pools"' not in free_page
+    assert 'id="sources-routing"' not in free_page
+    assert "Pools &amp; rotation" not in free_page
+    assert "sourcesHistory" in free_page
+    assert "sourcesAnalyticsLoad('sources', { actions: false" in js
+
+
+def test_premium_sources_has_actions_and_diagnostics():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
     for element in ("premium-sources-kpis", "premium-sources-list",
                     "premium-sources-pools", "premium-sources-routing"):
         assert f'id="{element}"' in html, element
-    assert 'onclick="testSource' not in js
-    assert 'onclick="toggleSource' not in js
-    assert "setSourceGroup(" not in js
     assert "Pools &amp; rotation" in html
-    assert "premiumSourcesHistory" in html
-
-
-def test_free_sources_stays_operational_only():
-    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
-    assert "Prochain tirage" not in js
-    assert "last_latency_ms" not in js
-    assert "last_error" not in js
-    assert "pool_size" not in js
-    assert "s.next" not in js
+    assert "sourcesActionCell" in js
+    assert "onclick=\"testSource" in js
+    assert "onclick=\"toggleSource" in js
+    assert "onchange=\"setSourceGroup" in js
+    assert "onchange=\"setPaidCap" in js
 
 
 def test_premium_css_full_screen():

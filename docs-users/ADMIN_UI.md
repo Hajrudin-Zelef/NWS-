@@ -215,29 +215,26 @@ au rafraîchissement du navigateur.
 
 ### Sources (gratuit)
 
-- Bannière : groupe actif, répartition par groupe, appels payants et plafond.
-- Liste de toutes les sources, groupées (payant, gratuit, data, autre).
-- Activation / désactivation immédiate.
-- Changement de groupe.
-- Test réel d'une source (un appel, potentiellement facturé, 1 test / 10 s).
-- État simple (`ok`, `degraded`, `down`, `unknown`) et quota restant.
-- La latence, le pool, la dernière erreur et le prochain tirage ne sont **pas**
-  affichés ici : ils sont réservés à la vue Premium.
-
-### Sources Premium
-
-- Vue **lecture seule** d'observation et de diagnostic.
+- Vue **Sources Analytics** en **lecture seule**.
 - KPI : groupe actif, sources saines, providers payants, clés vivantes, prochain
   tirage.
 - Tableau par source : état, succès / réponses vides / erreurs, latence, quota
   utilisé, pool de clés, canary, dernière utilisation, dernière erreur.
-- Section **Pools & rotation** : clés masquées, état `alive` / `dead` /
-  `cooldown` et fin de pause.
-- Section **Routage** : groupes, membres utilisables avec leur poids, nombre
-  d'outils, dernier usage et prochain tirage.
-- Bouton **Historique** : bascule vers **Métriques → Sources** pour les appels,
-  erreurs, p95 et l'état du circuit sur une période.
-- Aucun test, toggle ou changement de groupe dans cette vue.
+- Bouton **Historique** vers **Métriques → Sources**.
+- Aucune action : pas de test, pas de toggle, pas de changement de groupe, pas
+  de plafond.
+- Les sections **Pools & rotation** et **Routage** sont réservées au Premium.
+
+### Sources Premium
+
+- Reprend toute la vue analytique du gratuit.
+- **Pools & rotation** : clés masquées, état `alive` / `dead` / `cooldown` et
+  fin de pause.
+- **Routage** : groupes, membres utilisables avec leur poids, nombre d'outils,
+  dernier usage et prochain tirage.
+- **Actions** : activer / désactiver, changer de groupe, tester (un appel réel,
+  1 test / 10 s) et régler le plafond payant.
+- Bouton **Historique** vers **Métriques → Sources**.
 
 ### Clients
 

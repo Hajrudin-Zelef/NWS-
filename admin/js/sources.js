@@ -9,76 +9,240 @@ const SOURCE_LOGOS = {
     searxng: '/admin/img/providers/a-part/searxng.svg',
 };
 
-function sourceBadges(s) {
-    var badges = s.requires_key
-        ? '<span class="badge badge-warning">Cle requise</span>'
-        : '<span class="badge badge-success">Gratuit</span>';
-    badges += ' <span class="badge ' + (s.state === 'ok' ? 'badge-success' : (s.state === 'down' ? 'badge-danger' : 'badge-neutral')) + '">' + escapeHtml(s.state || '?') + '</span>';
-    if (!s.enabled) badges += ' <span class="badge">désactivée</span>';
-    return badges;
+function sourcesLogo(name) {
+    return SOURCE_LOGOS[name]
+        ? `<img class="source-logo" src="${SOURCE_LOGOS[name]}" alt="" loading="lazy">`
+        : '';
 }
 
-function sourceMeta(s) {
-    if (s.quota != null) return 'quota ' + s.remaining + '/' + s.quota;
-    return '';
+function sourcesStateBadge(state) {
+    const kind = state === 'ok' ? 'badge-success'
+        : state === 'down' ? 'badge-danger'
+            : state === 'degraded' ? 'badge-warning'
+                : 'badge-neutral';
+    return `<span class="badge ${kind}">${escapeHtml(state || 'unknown')}</span>`;
+}
+
+function sourcesKpi(label, value, sub) {
+    return `<div class="act-kpi"><div><div class="act-kpi-l">${label}</div>` +
+        `<div class="act-kpi-v">${value}</div>${sub || ''}</div></div>`;
+}
+
+function sourcesAgo(ts) {
+    if (!ts) return '—';
+    const ms = Number(ts) * 1000;
+    if (!Number.isFinite(ms) || typeof timeAgo !== 'function') return '—';
+    return timeAgo(ms);
+}
+
+function sourcesCounts(source) {
+    const counts = source.counts || {};
+    const ok = Number(counts.ok || 0);
+    const empty = Number(counts.empty || 0);
+    const err = Number(counts.error || 0);
+    const total = ok + empty + err;
+    return { ok, empty, err, total, rate: total ? Math.round(ok * 100 / total) : null };
+}
+
+function sourcesQuota(source) {
+    if (source.quota == null) return 'illimité';
+    const remaining = source.remaining == null ? source.quota : source.remaining;
+    const used = Math.max(0, source.quota - remaining);
+    return `${used} / ${source.quota} · reste ${remaining}`;
+}
+
+function sourcesPool(source, pools) {
+    if (!source.pool_base) return '—';
+    const pool = (pools || {})[source.pool_base];
+    if (!pool) return source.pool_size == null ? '—' : String(source.pool_size);
+    return `${pool.alive} / ${pool.total}`;
+}
+
+function sourcesWeight(source) {
+    const raw = Number(source && source.priority);
+    const priority = Number.isFinite(raw) ? raw : 50;
+    return Math.max(1, Math.floor((priority - 50) / 5));
+}
+
+function sourcesActionCell(source) {
+    const name = escapeHtml(source.name);
+    const group = source.group || 'autre';
+    const options = ['payant', 'gratuit', 'data', 'autre'].map((value) =>
+        `<option value="${value}"${value === group ? ' selected' : ''}>${value}</option>`
+    ).join('');
+    return `<div class="src-actions">
+        <button class="btn btn-sm btn-ghost" title="Tester" onclick="testSource('${name}', this)">▶</button>
+        <select class="input" title="Groupe de la source" onchange="setSourceGroup('${name}', this.value)">${options}</select>
+        <div class="toggle ${source.enabled ? 'on' : ''}" onclick="toggleSource('${name}', this)" role="switch" aria-checked="${source.enabled}" tabindex="0"></div>
+        <div class="test-result" id="testres-${name}"></div>
+    </div>`;
+}
+
+function sourcesReload() {
+    if (document.body.classList.contains('premium-mode') && typeof premiumSourcesLoad === 'function') {
+        premiumSourcesLoad();
+    } else {
+        loadSources();
+    }
+}
+
+function sourcesHistory() {
+    if (typeof navigate === 'function') navigate('metrics');
+    if (typeof mtTab === 'function') mtTab('sources');
+}
+
+async function sourcesAnalyticsLoad(prefix, options) {
+    options = options || {};
+    const actions = Boolean(options.actions);
+    const showPools = Boolean(options.pools);
+    const showRouting = Boolean(options.routing);
+    const kpis = document.getElementById(prefix + '-kpis');
+    const list = document.getElementById(prefix + '-list');
+    const banner = document.getElementById(prefix + '-banner');
+    const poolsEl = document.getElementById(prefix + '-pools');
+    const routingEl = document.getElementById(prefix + '-routing');
+    if (list) list.innerHTML = '<div class="skeleton skeleton-text wide"></div><div class="skeleton skeleton-text"></div>';
+    if (poolsEl) poolsEl.innerHTML = '<div class="skeleton skeleton-text wide"></div>';
+    if (routingEl) routingEl.innerHTML = '<div class="skeleton skeleton-text wide"></div>';
+    try {
+        const [data, router, pools] = await Promise.all([
+            api('/admin/sources'),
+            api('/admin/router').catch(() => ({})),
+            api('/admin/sources/pools').catch(() => ({})),
+        ]);
+        const sources = data || [];
+        const states = { ok: 0, degraded: 0, down: 0, unknown: 0 };
+        sources.forEach((source) => {
+            const state = source.state || 'unknown';
+            states[state] = (states[state] || 0) + 1;
+        });
+        const paid = sources.filter((source) => source.requires_key || source.group === 'payant');
+        const poolTotals = Object.values(pools || {}).reduce((acc, pool) => {
+            acc.total += Number(pool.total || 0);
+            acc.alive += Number(pool.alive || 0);
+            return acc;
+        }, { total: 0, alive: 0 });
+        const nextPick = sources.find((source) => source.next);
+
+        if (kpis) {
+            kpis.innerHTML =
+                sourcesKpi('Groupe actif', escapeHtml(router.active_group || '—'), '') +
+                sourcesKpi('Sources saines', `${states.ok} / ${sources.length}`,
+                    `<span class="act-delta">${states.degraded} dégradées · ${states.down} down · ${states.unknown} inconnues</span>`) +
+                sourcesKpi('Payants', String(paid.length),
+                    `<span class="act-delta">${Number(router.paid_used || 0)}${router.paid_cap ? ' / ' + router.paid_cap : ''} appels</span>`) +
+                sourcesKpi('Pools de clés', `${poolTotals.alive} / ${poolTotals.total}`,
+                    '<span class="act-delta">clés vivantes</span>') +
+                sourcesKpi('Prochain tirage', nextPick ? escapeHtml(nextPick.name) : '—', '');
+        }
+        if (banner) {
+            const summary = `${sources.length} sources · ${states.ok} ok · ${states.degraded} dégradées · ${states.down} down · ${states.unknown} inconnues`;
+            if (actions) {
+                const cap = Number(router.paid_cap || 0);
+                banner.innerHTML = summary +
+                    ' · <label style="display:inline-flex;align-items:center;gap:6px">plafond/jour' +
+                    ` <input type="number" min="0" max="100000" step="50" value="${cap}"` +
+                    ' style="width:90px;height:26px;padding:0 6px;background:var(--bg-input);border:1px solid var(--border);' +
+                    'border-radius:6px;color:var(--text)" onchange="setPaidCap(this.value)"></label>';
+            } else {
+                banner.textContent = summary;
+            }
+        }
+
+        if (list) {
+            const actionHead = actions ? '<th>Actions</th>' : '';
+            list.innerHTML = sources.length ? `<div class="act-wrap"><table class="act-table vm-table">
+                <thead><tr>
+                    <th>Source</th><th>État</th><th>Succès / erreurs</th><th>Latence</th>
+                    <th>Quota</th><th>Pool</th><th>Canary</th><th>Dernière utilisation</th><th>Dernière erreur</th>${actionHead}
+                </tr></thead>
+                <tbody>${sources.map((source) => {
+                    const counts = sourcesCounts(source);
+                    const rate = counts.rate == null ? '' : ` <span class="act-delta">${counts.rate} %</span>`;
+                    const lastError = source.last_error ? escapeHtml(source.last_error) : '';
+                    const actionCell = actions ? `<td data-l="Actions">${sourcesActionCell(source)}</td>` : '';
+                    return `<tr>
+                        <td data-l="Source"><div class="toggle-name">
+                            ${sourcesLogo(source.name)}
+                            <span class="toggle-name-text">${escapeHtml(source.name)}</span>
+                            <span class="badge badge-neutral">${escapeHtml(source.group || '—')}</span>
+                            ${source.requires_key ? '<span class="badge badge-warning">clé</span>' : '<span class="badge badge-success">gratuit</span>'}
+                            ${source.next ? '<span class="badge badge-neutral">prochain</span>' : ''}
+                        </div></td>
+                        <td data-l="État">${sourcesStateBadge(source.state)}</td>
+                        <td data-l="Succès / erreurs">${counts.ok} ok · ${counts.empty} vides · ${counts.err} err${rate}</td>
+                        <td data-l="Latence">${source.last_latency_ms == null ? '—' : source.last_latency_ms + ' ms'}</td>
+                        <td data-l="Quota">${sourcesQuota(source)}</td>
+                        <td data-l="Pool">${sourcesPool(source, pools)}</td>
+                        <td data-l="Canary">${source.canary ? 'oui' : '—'}</td>
+                        <td data-l="Dernière utilisation">${sourcesAgo(source.last_seen)}</td>
+                        <td data-l="Dernière erreur" title="${lastError}">${lastError || '—'}</td>
+                        ${actionCell}
+                    </tr>`;
+                }).join('')}</tbody>
+            </table></div>` : '<div class="premium-empty">Aucune source enregistrée.</div>';
+        }
+
+        if (poolsEl && showPools) {
+            const entries = Object.entries(pools || {});
+            poolsEl.innerHTML = entries.length ? `<div class="act-wrap"><table class="act-table vm-table">
+                <thead><tr><th>Provider</th><th>Clés</th><th>Vivantes</th><th>Détail</th></tr></thead>
+                <tbody>${entries.map(([base, pool]) => {
+                    const keys = (pool.keys || []).map((key) => {
+                        const kind = key.state === 'alive' ? 'badge-success'
+                            : key.state === 'dead' ? 'badge-danger' : 'badge-warning';
+                        const until = key.until ? ` → ${new Date(key.until * 1000).toLocaleTimeString()}` : '';
+                        return `<span class="badge ${kind}">${escapeHtml(key.masked)} · ${escapeHtml(key.state)}${until}</span>`;
+                    }).join(' ') || '—';
+                    return `<tr>
+                        <td data-l="Provider">${escapeHtml(base.replace(/_API_KEY$/, ''))}</td>
+                        <td data-l="Clés">${Number(pool.total || 0)}</td>
+                        <td data-l="Vivantes">${Number(pool.alive || 0)}</td>
+                        <td data-l="Détail">${keys}</td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table></div>` : '<div class="premium-empty">Aucun pool de clés configuré.</div>';
+        }
+
+        if (routingEl && showRouting) {
+            const groups = router.groups || {};
+            const names = Object.keys(groups);
+            routingEl.innerHTML = names.length ? `<div class="act-wrap"><table class="act-table vm-table">
+                <thead><tr><th>Groupe</th><th>Actif</th><th>Membres utilisables</th><th>Outils</th><th>Dernier usage</th><th>Prochain</th></tr></thead>
+                <tbody>${names.map((group) => {
+                    const info = groups[group] || {};
+                    const active = router.active_group === group ? '<span class="badge badge-success">actif</span>' : '—';
+                    const members = (info.members || []).map((tool) => {
+                        const source = sources.find((item) => (item.name.endsWith('_search') ? item.name : item.name + '_search') === tool) || {};
+                        return `<span class="badge badge-neutral">${escapeHtml(tool)} ×${sourcesWeight(source)}</span>`;
+                    }).join(' ') || '—';
+                    const last = info.last_used
+                        ? `${escapeHtml(info.last_used.tool)} · ${sourcesAgo(info.last_used.at)}`
+                        : '—';
+                    const next = sources.find((source) => source.next && source.group === group);
+                    return `<tr>
+                        <td data-l="Groupe">${escapeHtml(group)}</td>
+                        <td data-l="Actif">${active}</td>
+                        <td data-l="Membres">${members}</td>
+                        <td data-l="Outils">${(info.tools || []).length}</td>
+                        <td data-l="Dernier usage">${last}</td>
+                        <td data-l="Prochain">${next ? escapeHtml(next.name) : '—'}</td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table></div>` : '<div class="premium-empty">Aucun groupe de routage.</div>';
+        }
+
+        if (typeof initIcons === 'function') initIcons();
+    } catch (e) {
+        if (banner) banner.textContent = 'Erreur : ' + e.message;
+        if (list) list.innerHTML = '';
+        if (poolsEl) poolsEl.innerHTML = '';
+        if (routingEl) routingEl.innerHTML = '';
+    }
 }
 
 async function loadSources() {
-    try {
-        const data = await api('/admin/sources');
-        var router = {};
-        try { router = await api('/admin/router'); } catch (e2) { router = {}; }
-        const count = $('#sources-count');
-        if (count) count.textContent = data.length + ' sources disponibles';
-        const ORDER = [['payant','Payant'],['gratuit','Gratuit'],['data','Data'],['autre','Autre']];
-        const byGroup = {};
-        data.forEach(function (s) { (byGroup[s.group] = byGroup[s.group] || []).push(s); });
-        var banner = $('#sources-banner');
-        if (banner) {
-            const cap = Number(router.paid_cap || 0);
-            const used = Number(router.paid_used || 0);
-            const capTxt = cap ? used + ' / ' + cap + ' appels payants' : used + ' appels payants';
-            banner.innerHTML = 'Groupe actif : <b>' + escapeHtml(router.active_group || '?') + '</b>' +
-                ' · ' + ORDER.map(function (pair) { return pair[1] + ' ' + (byGroup[pair[0]] || []).length; }).join(' · ') +
-                ' · ' + capTxt +
-                ' · <label style="display:inline-flex;align-items:center;gap:6px">plafond/jour' +
-                ' <input type="number" min="0" max="100000" step="50" value="' + cap + '"' +
-                ' style="width:90px;height:26px;padding:0 6px;background:var(--bg-input);border:1px solid var(--border);' +
-                'border-radius:6px;color:var(--text)" onchange="setPaidCap(this.value)"></label>';
-        }
-        function renderSourceRow(s) {
-            return `
-            <div class="toggle-row">
-                <div class="toggle-info">
-                    <div class="toggle-name">
-                        ${SOURCE_LOGOS[s.name] ? `<img class="source-logo" src="${SOURCE_LOGOS[s.name]}" alt="" loading="lazy">` : ''}
-                        <span class="toggle-name-text">${escapeHtml(s.name)}</span>
-                        ${sourceBadges(s)}
-                    </div>
-                    <div class="toggle-desc">${escapeHtml(s.description)}</div>
-                    <div class="toggle-desc">${sourceMeta(s)}</div>
-                    <div class="toggle-desc test-result" id="testres-${s.name}"></div>
-                </div>
-                <button class="btn btn-sm btn-ghost" title="Tester${s.enabled ? '' : ' (désactivée)'}" onclick="testSource('${s.name}', this)">▶</button>
-                <select class="input" title="Groupe de la source" onchange="setSourceGroup('${s.name}', this.value)">
-                    <option value="payant"${s.group === 'payant' ? ' selected' : ''}>Payant</option>
-                    <option value="gratuit"${s.group === 'gratuit' ? ' selected' : ''}>Gratuit</option>
-                    <option value="data"${s.group === 'data' ? ' selected' : ''}>Data</option>
-                    <option value="autre"${s.group === 'autre' ? ' selected' : ''}>Autre</option>
-                </select>
-                <div class="toggle ${s.enabled ? 'on' : ''}" onclick="toggleSource('${s.name}', this)" role="switch" aria-checked="${s.enabled}" tabindex="0"></div>
-            </div>
-        `;
-        }
-        $('#sources-list').innerHTML = ORDER.map(function (pair) {
-            const list = byGroup[pair[0]] || [];
-            if (!list.length) return '';
-            return '<div class="source-group"><div class="source-group-title">' + pair[1] +
-                ' <span class="badge badge-neutral">' + list.length + '</span></div>' +
-                list.map(renderSourceRow).join('') + '</div>';
-        }).join('');
-        initIcons();
-    } catch (e) { console.error('[sources.js]', e); }
+    return sourcesAnalyticsLoad('sources', { actions: false, pools: false, routing: false });
 }
 
 async function testSource(name, btn) {
@@ -109,6 +273,7 @@ async function setSourceGroup(name, group) {
         body[name.endsWith('_search') ? name : name + '_search'] = group;
         await api('/admin/settings', { method: 'POST', body: JSON.stringify({ source_groups: body }) });
         toast(name + ' \u2192 ' + group, 'success');
+        sourcesReload();
     } catch (e) {
         toast('Erreur groupe source', 'error');
     }
@@ -124,6 +289,7 @@ async function toggleSource(name, el) {
         el.classList.toggle('on');
         el.setAttribute('aria-checked', !isOn);
         toast(`${name} ${isOn ? 'desactive' : 'active'}`, 'success');
+        setTimeout(sourcesReload, 200);
     } catch (e) {
         toast('Erreur de mise a jour', 'error');
     }
@@ -196,7 +362,7 @@ async function setPaidCap(value) {
     try {
         await api('/admin/settings', { method: 'POST', body: JSON.stringify({ sources: { paid_daily_cap: cap } }) });
         toast(cap ? 'Plafond payant : ' + cap + ' appels/jour' : 'Plafond payant desactive', 'success');
-        loadSources();
+        sourcesReload();
     } catch (e) {
         console.error('[sources.js]', e);
         toast('Enregistrement du plafond impossible', 'error');

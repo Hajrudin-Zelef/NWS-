@@ -218,28 +218,6 @@
 
 [data-view="mini"] .toggle-row:hover { margin: 0; }
 
-/* Sources groupées */
-#sources-list[data-view="mini"] .source-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-
-#sources-list[data-view="mini"] .source-group-title { grid-column: 1 / -1; }
-
-#sources-list[data-view="mini"] .toggle-row {
-    padding: 12px;
-    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, currentColor 4%, transparent);
-    flex-wrap: wrap;
-    align-items: flex-start;
-}
-
-#sources-list[data-view="mini"] .toggle-info { flex: 1 1 100%; }
-#sources-list[data-view="detail"] .toggle-row { padding: 14px 0; }
-#sources-list[data-view="detail"] .toggle-desc { color: var(--text-secondary, inherit); }
-
 /* ── Mobile : une seule colonne pour rester lisible ───────────────────── */
 @media (max-width: 640px) {
     .card-header { flex-wrap: wrap; gap: 8px; }
@@ -248,8 +226,7 @@
     [data-view="mini"] .vm-table tbody,
     #cv-collections-list[data-view="mini"] .vm-table tbody { grid-template-columns: 1fr; }
 
-    #clients-list[data-view="mini"],
-    #sources-list[data-view="mini"] .source-group { grid-template-columns: 1fr; }
+    #clients-list[data-view="mini"] { grid-template-columns: 1fr; }
 
     /* Les règles mobiles de #page-threads forcent le flex : on repasse en libellé au-dessus. */
     #actb-body[data-view="mini"] .vm-table td,
