@@ -84,6 +84,12 @@ def test_mask_never_leaks(store, monkeypatch: pytest.MonkeyPatch):
     assert secrets.mask("BRAVE_API_KEY") == ""
 
 
+def test_masked_suffix_is_placeholder():
+    assert secrets._is_placeholder("gsk_***")
+    assert secrets._is_placeholder("nvap***")
+    assert not secrets._is_placeholder("gsk_realkeyvalue")
+
+
 def test_declared_keys_cover_registry():
     from sources.router import _SOURCE_API_KEYS
 

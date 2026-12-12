@@ -225,6 +225,7 @@ function isMaskedApiValue(value) {
     var v = String(value).trim();
     if (v === '***') return true;
     if (v.indexOf('...') !== -1) return true;
+    if (v.indexOf('***') !== -1) return true;
     return false;
 }
 

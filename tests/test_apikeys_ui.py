@@ -83,3 +83,7 @@ def test_basic_form_is_restricted_to_free_fields():
     assert "isMaskedApiValue" in BASIC
     assert "object-fit: contain" in CSS
     assert "overflow: hidden" in CSS
+
+
+def test_masked_values_are_not_resaved():
+    assert "v.indexOf('***')" in JS

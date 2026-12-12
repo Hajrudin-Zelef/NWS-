@@ -117,6 +117,8 @@ Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
   `CUSTOM_LLM_API_KEY`, routé en OpenAI-compatible.
 - `LITELLM_URL`/`LITELLM_API_KEY` restent utilisés pour un **proxy LiteLLM**
   (alias de modèle sans préfixe) et pour la traduction cross-lingue.
+- Les valeurs masquées (`abcd***`, `***`, `...`) ne sont **jamais**
+  réenregistrées : laissez le champ tel quel pour conserver la clé existante.
 
 ### Premium (licence d'instance)
 

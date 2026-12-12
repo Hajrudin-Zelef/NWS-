@@ -68,6 +68,9 @@ def _is_placeholder(value: str) -> bool:
     text = (value or "").strip()
     if not text or text.lower() in _PLACEHOLDER_VALUES:
         return True
+    # Valeur masquee renvoyee par l'UI : "abcd***" / "***".
+    if text.endswith("***"):
+        return True
     return text.lower().startswith(_PLACEHOLDER_PREFIXES)
 
 

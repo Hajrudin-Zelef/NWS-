@@ -290,8 +290,8 @@ async def set_env(request: Request):
         if not re.match(r'^[A-Z][A-Z0-9_]{0,80}$', key):
             logger.warning("Invalid env key rejected: %s", key)
             continue
-        # Reject masked values
-        if value in ("***", "...") or (isinstance(value, str) and "..." in value):
+        # Reject masked values ("***", "...", "abcd***")
+        if isinstance(value, str) and ("***" in value or "..." in value):
             continue
         # Reject values with dangerous characters
         if isinstance(value, str) and ("\n" in value or "\r" in value or "\x00" in value):

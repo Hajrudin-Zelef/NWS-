@@ -39,6 +39,14 @@ def test_api_key_goes_to_secret_store_not_dotenv(client):
     assert secrets.get_secret("EXA_API_KEY") == "exa-secret-value"
 
 
+def test_masked_placeholder_is_not_saved(client):
+    http, store, _env_file = client
+    response = http.post("/admin/env", json={"EXA_API_KEY": "gsk_***"})
+    assert response.status_code == 200
+    assert secrets.get_secret("EXA_API_KEY") == ""
+    assert "EXA_API_KEY" not in json.loads(store.read_text()).get("api_keys", {})
+
+
 def test_infra_variable_goes_to_dotenv(client):
     http, store, env_file = client
     http.post("/admin/env", json={"SEARXNG_URL": "http://searx.local"})
