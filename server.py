@@ -258,7 +258,7 @@ async def admin_auth(request: Request, call_next):
     # Documentation — protégée en production
     if path == "/admin/docs":
         if ENVIRONMENT == "production" and not ADMIN_ALLOW_DOCS:
-            return JSONResponse(status_code=404, content={"detail": "Not found"})
+            return RedirectResponse(url="/guides", status_code=302)
         token = request.cookies.get("admin_session")
         if not _validate_session(token):
             return RedirectResponse(url="/admin/login.html", status_code=302)

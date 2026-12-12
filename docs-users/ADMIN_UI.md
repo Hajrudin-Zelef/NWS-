@@ -378,7 +378,11 @@ au rafraîchissement du navigateur.
 
 ## 5. Documentation intégrée
 
-La page `/admin/docs` sert `admin/docs.html`. Elle présente :
+Le lien **Documentation** de la sidebar ouvre `/guides` (documentation publique).
+En production, `/admin/docs` redirige vers `/guides` sauf si
+`ADMIN_ALLOW_DOCS=true` (page admin avec session requise).
+
+La page sert `admin/docs.html`. Elle présente :
 
 - une navigation par sections ;
 - un rendu Markdown des documents de `docs-users/` ;

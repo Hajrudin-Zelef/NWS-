@@ -41,3 +41,27 @@ class TestDocsAuthProtection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAdminDocsFallback(unittest.TestCase):
+    """La documentation admin doit rester accessible via /guides."""
+
+    def test_admin_docs_redirects_to_public_guides(self):
+        server_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "server.py",
+        )
+        with open(server_path) as f:
+            source = f.read()
+        self.assertIn('RedirectResponse(url="/guides"', source)
+
+    def test_sidebar_docs_link_targets_public_guides(self):
+        index_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "admin",
+            "index.html",
+        )
+        with open(index_path) as f:
+            source = f.read()
+        self.assertIn('href="/guides"', source)
+        self.assertNotIn('href="/admin/docs"', source)

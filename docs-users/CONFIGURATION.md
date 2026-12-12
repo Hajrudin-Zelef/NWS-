@@ -68,7 +68,7 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 | `CORS_ORIGINS` | Origines autorisées ; vide ou `*` = toutes, sans credentials |
 | `ENABLE_HSTS` | Ajoute HSTS en production |
 | `PUBLIC_DOCS` | Expose `/docs`, `/redoc`, `/openapi.json` (défaut `true`) |
-| `ADMIN_ALLOW_DOCS` | Autorise `/admin/docs` en production (session requise) |
+| `ADMIN_ALLOW_DOCS` | Autorise `/admin/docs` en production (session requise) ; sinon redirection vers `/guides` |
 | `ADMIN_COOKIE_SECURE` | Cookie admin `Secure` ; défaut `true` en production, `false` pour un HTTP direct sans TLS |
 | `GIT_COMMIT` | Commit de build exposé par `/health` |
 | `PUBLIC_API_ANONYMOUS` | Autorise `/chat` et `/search` sans clé |
