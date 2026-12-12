@@ -1,0 +1,48 @@
+"""Garde-fou UI premium — structure HTML/JS/CSS du module."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_admin_index_has_premium_entry_and_pages():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    assert 'onclick="openPremium()"' in html
+    assert 'id="premium-sidebar"' in html
+    for page in ("deepsearch", "corpus", "rag", "license"):
+        assert f'data-premium-page="{page}"' in html
+    assert 'id="page-rag"' in html
+    assert 'id="page-premium-license"' in html
+    assert 'class="page premium-page" id="page-deepsearch"' in html
+    assert 'class="page premium-page" id="page-corpus"' in html
+    assert "premium-ui.css" in html
+    assert "js/premium.js" in html
+    assert 'id="premium-settings-notice"' in html
+    assert "Ouvrir le Chat" not in html
+
+
+def test_premium_js_exposes_contract():
+    js = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
+    for name in (
+        "openPremium",
+        "exitPremiumMode",
+        "premiumNavigate",
+        "premiumActivate",
+        "premiumRevoke",
+        "premiumRefreshState",
+        "premiumIsLicensed",
+        "ragSearch",
+    ):
+        assert f"function {name}" in js
+    assert "/premium/license/status" in js
+    assert "/premium/license/activate" in js
+    assert "/admin/api/corpus/search" in js
+
+
+def test_premium_css_full_screen():
+    css = (ROOT / "admin" / "premium-ui.css").read_text(encoding="utf-8")
+    assert "body.premium-mode .premium-sidebar" in css
+    assert "body.premium-mode .page:not(.premium-page)" in css
+    assert "body.premium-mode .sidebar" in css

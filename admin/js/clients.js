@@ -497,6 +497,10 @@ async function changeClientEnrich(clientId, current) {
         toast('Mode invalide (off, corpus, deep)', 'error');
         return;
     }
+    if (value !== 'off' && typeof premiumIsLicensed === 'function' && !premiumIsLicensed()) {
+        toast('Enrichissement corpus premium : activez une licence d\'instance.', 'warning');
+        return;
+    }
     try {
         await api('/admin/clients/' + clientId + '/enrich', {
             method: 'POST',

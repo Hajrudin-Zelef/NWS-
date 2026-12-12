@@ -19,6 +19,7 @@
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261123b">
     <link rel="stylesheet" href="/admin/premium.css?v=20261210a">
+    <link rel="stylesheet" href="/admin/premium-ui.css?v=1">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261209c">
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
@@ -60,9 +61,9 @@
                         <small>Administration</small>
                     </div>
                 </div>
-                    <button class="btn btn-primary" style="width:100%" onclick="document.querySelector('[data-page=chat]').click()">
-                    <i data-lucide="message-square" style="width:16px;height:16px"></i>
-                    Ouvrir le Chat
+                    <button class="btn btn-premium" style="width:100%" onclick="openPremium()" title="Espace premium (licence d'instance)">
+                    <i data-lucide="star" style="width:16px;height:16px"></i>
+                    Premium
                 </button>
             </div>
 
@@ -157,6 +158,39 @@
                 </button>
             </div>
         </nav>
+
+        <!-- Premium sidebar (module plein écran, activé par la licence) -->
+        <aside class="premium-sidebar" id="premium-sidebar" aria-label="Navigation premium">
+            <div class="premium-brand">
+                <span class="premium-brand-mark"><i data-lucide="star"></i></span>
+                <div class="premium-brand-text">
+                    <strong>Premium</strong>
+                    <small id="premium-brand-status">Licence à activer</small>
+                </div>
+            </div>
+            <nav class="premium-nav">
+                <button type="button" class="premium-nav-item" data-premium-page="deepsearch" onclick="premiumNavigate('deepsearch')">
+                    <i data-lucide="telescope"></i><span>DeepSearch</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="corpus" onclick="premiumNavigate('corpus')">
+                    <i data-lucide="library"></i><span>Corpus</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="rag" onclick="premiumNavigate('rag')">
+                    <i data-lucide="search"></i><span>RAG</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="usage" onclick="premiumNavigate('usage')">
+                    <i data-lucide="bar-chart-3"></i><span>Usage</span>
+                </button>
+            </nav>
+            <div class="premium-nav premium-nav-bottom">
+                <button type="button" class="premium-nav-item" data-premium-page="license" onclick="premiumNavigate('license')">
+                    <i data-lucide="key-round"></i><span>Licence</span>
+                </button>
+                <button type="button" class="premium-nav-item premium-back" onclick="exitPremiumMode()">
+                    <i data-lucide="arrow-left"></i><span>Retour à l'application</span>
+                </button>
+            </div>
+        </aside>
 
         <!-- Main -->
         <main class="main">
@@ -254,7 +288,7 @@
             </div>
 
             <!-- ═══ Deepsearch ═══ -->
-            <div class="page" id="page-deepsearch">
+            <div class="page premium-page" id="page-deepsearch">
                 <div class="page-header">
                     <h2 class="page-title">Deepsearch</h2>
                     <p class="page-subtitle">Corpus + web + synthese citee, avec le modele de votre choix</p>
@@ -416,7 +450,7 @@
             </div>
 
             <!-- ═══ Corpus ═══ -->
-            <div class="page" id="page-corpus">
+            <div class="page premium-page" id="page-corpus">
                 
 
                 <div class="page-header" style="display:flex;align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
@@ -1175,6 +1209,63 @@
                 <div class="ob-pane" id="mt-pane-alerts" hidden></div>
             </div>
 
+            <!-- ═══ Premium : RAG ═══ -->
+            <div class="page premium-page" id="page-rag">
+                <div class="premium-page-head">
+                    <div>
+                        <h2 class="dashboard-title">RAG</h2>
+                        <p class="dashboard-subtitle">Recherche dans l'index corpus de l'instance.</p>
+                    </div>
+                    <span class="badge badge-neutral" id="rag-version">—</span>
+                </div>
+                <div class="card-static premium-card">
+                    <form id="rag-form" onsubmit="ragSearch(event)">
+                        <div class="rag-row">
+                            <input id="rag-query" class="input" placeholder="Question ou mots-clés…" autocomplete="off">
+                            <select id="rag-collection" class="input"><option value="">Tous les corpus</option></select>
+                            <select id="rag-limit" class="input">
+                                <option value="3">3 résultats</option>
+                                <option value="5" selected>5 résultats</option>
+                                <option value="8">8 résultats</option>
+                                <option value="10">10 résultats</option>
+                            </select>
+                            <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Rechercher</button>
+                        </div>
+                    </form>
+                    <div id="rag-meta" class="premium-meta"></div>
+                </div>
+                <div id="rag-results" class="rag-results"></div>
+            </div>
+
+            <!-- ═══ Premium : Licence ═══ -->
+            <div class="page premium-page" id="page-premium-license">
+                <div class="premium-page-head">
+                    <div>
+                        <h2 class="dashboard-title">Licence premium</h2>
+                        <p class="dashboard-subtitle">Activez un passe <code>nws-prem-…</code> sur cette instance.</p>
+                    </div>
+                    <span class="premium-stamp"><i data-lucide="star"></i> Instance</span>
+                </div>
+                <div class="card-static premium-card">
+                    <div id="premium-license-status" class="premium-status is-off">
+                        <span class="premium-status-dot"></span>
+                        <div><strong>Chargement…</strong><span>Vérification de la licence…</span></div>
+                    </div>
+                    <form id="premium-activate-form" onsubmit="premiumActivate(event)" class="premium-activate-form">
+                        <label class="input-label" for="premium-key">Passe premium</label>
+                        <div class="rag-row">
+                            <input id="premium-key" class="input" placeholder="nws-prem-…" autocomplete="off" spellcheck="false">
+                            <button id="premium-activate-btn" class="btn btn-primary" type="submit">Activer</button>
+                        </div>
+                        <p class="input-hint">La clé privée reste chez l'éditeur ; cette instance ne vérifie que la signature.</p>
+                    </form>
+                    <div class="premium-actions">
+                        <button id="premium-revoke" class="btn btn-ghost" type="button" onclick="premiumRevoke()" hidden>Révoquer la licence</button>
+                        <button class="btn btn-secondary" type="button" onclick="premiumRefreshState().then(() => premiumLoadLicense())">Actualiser</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- ═══ Settings ═══ -->
 
         </main>
@@ -1190,6 +1281,11 @@
             <button type="button" class="settings-modal-x" id="settings-modal-x" onclick="closeSettingsModal()" aria-label="Fermer les parametres" autofocus>×</button>
         </div>
         <div class="settings-modal-body">
+            <div class="premium-settings-notice" id="premium-settings-notice" hidden>
+                <span class="premium-settings-icon"><i data-lucide="star"></i></span>
+                <div><strong>Fonctions premium</strong><span>DeepSearch, Corpus et RAG nécessitent une licence d'instance.</span></div>
+                <button type="button" class="btn btn-sm btn-premium" onclick="closeSettingsModal(); openPremium('license')">Gérer</button>
+            </div>
             <div id="settings-mobile-menu" class="settings-mobile-menu"></div>
                 
 
@@ -1905,6 +2001,7 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
+    <script src="/admin/js/premium.js?v=1"></script>
     <script src="/admin/js/init.js?v=20261209c"></script>
 
     <script>

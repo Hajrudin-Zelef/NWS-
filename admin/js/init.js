@@ -34,6 +34,12 @@ function initNavigation() {
         item.addEventListener('click', () => {
             const page = item.dataset.page;
             if (!page) return; // lien non-nav (ex: Documentation)
+            if ((page === 'deepsearch' || page === 'corpus')
+                && typeof premiumIsLicensed === 'function' && !premiumIsLicensed()) {
+                if (typeof openPremium === 'function') openPremium('license');
+                if (window.innerWidth <= 768) closeSidebar();
+                return;
+            }
             if (page === 'settings') {
                 openSettingsModal();
                 if (window.innerWidth <= 768) closeSidebar();
