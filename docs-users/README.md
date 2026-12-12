@@ -32,6 +32,10 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 en plus du plan du client. Voir [CONFIGURATION](./CONFIGURATION.md#premium) et
 [DEEPSEARCH](./DEEPSEARCH.md).
 
+Dans l'admin, l'entrée **⭐ Premium** (haut de la sidebar) ouvre le module plein
+écran ; sans licence, DeepSearch/Corpus sont grisés et l'écran **Licence**
+permet de coller un passe.
+
 ---
 
 ## Démarrage rapide

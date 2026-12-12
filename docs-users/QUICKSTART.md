@@ -99,7 +99,18 @@ L'index se construit au premier accès (`ensure_index`). Vérifier :
 
 ---
 
-## 7. Observer
+## 7. Activer Premium (optionnel)
+
+1. Cliquer **⭐ Premium** en haut de la sidebar.
+2. Si aucune licence n'est active, l'écran **Licence** s'ouvre.
+3. Coller le passe `nws-prem-…` fourni par l'éditeur, puis **Activer**.
+4. Le badge passe à « Licence active » ; DeepSearch, Corpus et RAG sont débloqués.
+
+Alternative API : `POST /premium/license/activate` (session admin).
+
+---
+
+## 8. Observer
 
 - **Dashboard** : activité et KPI.
 - **Activité** : journal des appels.

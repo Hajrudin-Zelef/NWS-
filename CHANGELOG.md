@@ -14,6 +14,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   `POST /premium/license/revoke`, `GET /entitlements`.
 - Service `nws-premium` séparé (image privée) + proxy `/rag`/`/deepsearch` +
   `docker-compose.premium.yml`.
+- Admin : entrée **⭐ Premium**, module plein écran (DeepSearch, Corpus, RAG,
+  Usage, Licence), activation par passe, verrouillage/grisage sans licence.
 
 ### Build & distribution
 

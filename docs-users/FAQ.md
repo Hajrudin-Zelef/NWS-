@@ -60,7 +60,9 @@ utilisable.
 
 1. Recevoir la clé `nws-prem-…` de l'éditeur.
 2. Configurer `NWS_PREMIUM_PUBLIC_KEY` (clé **publique**, non secrète).
-3. `POST /premium/license/activate` avec `{"key": "nws-prem-…"}` (session admin).
+3. Dans l'admin : **⭐ Premium** → **Licence**, coller le passe puis **Activer**.
+   Alternative API : `POST /premium/license/activate` avec `{"key": "nws-prem-…"}`
+   (session admin).
 4. Vérifier `GET /premium/license/status` → `licensed: true`.
 
 ### DuckDuckGo ou SerpApi sont-ils disponibles ?

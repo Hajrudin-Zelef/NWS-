@@ -203,7 +203,8 @@ Le backend est choisi par variables d'environnement, sans changement de code.
 
 ## Premium
 
-- **Activation** : `POST /premium/license/activate` (session admin) avec
+- **Activation (admin)** : **⭐ Premium** → **Licence**, coller le passe.
+  Alternative API : `POST /premium/license/activate` (session admin) avec
   `{"key":"nws-prem-…"}`.
 - **Statut** : `GET /premium/license/status`.
 - **Révocation locale** : `POST /premium/license/revoke`.

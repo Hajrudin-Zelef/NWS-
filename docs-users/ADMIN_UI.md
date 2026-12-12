@@ -28,6 +28,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Sources | `sources.js` | Groupes, test réel, activation, plafond |
 | Deepsearch | `deepsearch.js` | Interroger, historique, modèles, usage, aide |
 | Corpus | `corpus.js` + `corpus/*` | Vue d'ensemble, collections, explorateur, recherche, santé |
+| Premium | `premium.js` | Module plein écran : DeepSearch, Corpus, RAG, Usage, Licence |
 | Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
 | Apps | `clients.js` | Clients, plans, enrichissement, logs |
 | Chat | `chat.js` | Chat intégré, threads, SSE |
@@ -110,10 +111,16 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 - Doublons et déduplication.
 - Réindexation avec chronomètre.
 
-> **Licence** : Corpus et Deepsearch sont **premium**. Sans licence d'instance
-> active, les routes renvoient `402`. Activation :
-> `POST /premium/license/activate` (session admin) ; statut :
-> `GET /premium/license/status`.
+### Premium
+
+- Entrée **⭐ Premium** en haut de la sidebar (remplace « Ouvrir le Chat »).
+- Ouvre un **module plein écran** avec sa propre sidebar : DeepSearch, Corpus,
+  RAG, Usage, Licence, Retour à l'application.
+- Sans licence : les entrées DeepSearch/Corpus sont **grisées** (badge Premium) ;
+  l'écran **Licence** invite à coller un passe `nws-prem-…`.
+- Avec licence : les mêmes modules existants sont réutilisés (aucune duplication).
+- Les paramètres affichent un rappel premium ; l'enrichissement corpus d'un client
+  est refusé sans licence.
 
 ### Paramètres
 
