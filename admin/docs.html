@@ -327,6 +327,39 @@
             .doc-header { display: none; }
             .doc-content { padding: 24px 20px 60px; overflow: visible; }
         }
+
+        /* nws-doc-typo : lisibilité de lecture longue */
+        #doc-content {
+            max-width: 760px;
+            font-size: 16px;
+            line-height: 1.7;
+            color: #d4d4d8;
+        }
+        #doc-content p,
+        #doc-content li {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #d4d4d8;
+        }
+        #doc-content td,
+        #doc-content th {
+            font-size: 15px;
+            line-height: 1.5;
+            padding: 0.55rem 0.75rem;
+        }
+        #doc-content td { color: #d4d4d8; }
+        #doc-content code { font-size: 14px; }
+        #doc-content pre code { font-size: 14px; line-height: 1.6; }
+        #doc-content h2 { font-size: 24px; margin-top: 2.2rem; }
+        #doc-content h3 { font-size: 19px; margin-top: 1.6rem; }
+        .doc-nav-item { font-size: 15px; }
+        @media (max-width: 768px) {
+            #doc-content,
+            #doc-content p,
+            #doc-content li { font-size: 16px; }
+            #doc-content td,
+            #doc-content th { font-size: 14px; }
+        }
     </style>
 </head>
 <body>

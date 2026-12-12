@@ -33,3 +33,13 @@ def test_docs_viewer_handles_mobile_tables_and_anchors():
     assert "addHeadingIds" in html
     assert "rewriteDocLinks" in html
     assert "nws-doc-fix" in html
+
+
+def test_docs_viewer_typography_is_readable():
+    html = (ROOT / "admin" / "docs.html").read_text(encoding="utf-8")
+    assert "nws-doc-typo" in html
+    assert "max-width: 760px" in html
+    assert "#doc-content p" in html
+    assert "font-size: 16px" in html
+    assert "#doc-content code { font-size: 14px; }" in html
+    assert ".doc-nav-item { font-size: 15px; }" in html
