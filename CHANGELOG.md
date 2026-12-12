@@ -16,6 +16,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   `docker-compose.premium.yml`.
 - Admin : entrée **⭐ Premium**, module plein écran (DeepSearch, Corpus, RAG,
   Usage, Licence), activation par passe, verrouillage/grisage sans licence.
+- Dashboard : vue gratuite (santé opérationnelle) et **Dashboard Premium**
+  (tokens, coût, latence, modèles, tendances) ; persistance du mode Premium au
+  rafraîchissement ; responsive mobile.
 
 ### Build & distribution
 

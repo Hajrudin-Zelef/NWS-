@@ -24,6 +24,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 |---|---|---|
 | `/search` (SearXNG + sources sans clé) | ✅ | ✅ |
 | `/chat` (clé LLM côté serveur) | ✅ | ✅ |
+| Dashboard — santé opérationnelle | ✅ | ✅ |
+| Dashboard — analytique LLM (tokens, coût, modèles, tendances) | ❌ | ✅ |
 | `/rag/*` (corpus) | ❌ `402` | ✅ |
 | `/deepsearch` (corpus + web) | ❌ `402` | ✅ |
 | Enrichissement corpus de `/search` | ❌ | ✅ |

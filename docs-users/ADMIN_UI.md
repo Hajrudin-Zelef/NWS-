@@ -72,6 +72,29 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 - Périodes 24 h / 7 j / 30 j, comparaison avec la période précédente.
 - Drawer de détail par KPI et journal filtrable par facettes.
 
+| Bloc | Gratuit (défaut) | Premium |
+|---|---|---|
+| Statut du service (DB, version) | ✅ | ✅ |
+| Requêtes | ✅ 24 h | ✅ 24 h / 7 j / 30 j |
+| Erreurs 5xx + taux de succès | ✅ | ✅ |
+| CPU / RAM / Disque | ✅ | ✅ |
+| Température | ✅ | ✅ |
+| Tokens | ❌ | ✅ |
+| Coût LLM | ❌ | ✅ |
+| Latence p50/p95 | ❌ | ✅ |
+| Cache hit | ❌ | ✅ |
+| Requêtes par modèle | ❌ | ✅ |
+| Qualité de service détaillée | ✅ basique | ✅ donuts + détail |
+| Top modèles / apps / IP / routes | ❌ | ✅ |
+| Drawer de détail par KPI | ❌ | ✅ |
+| Périodes 7 j / 30 j + comparaison | ❌ | ✅ |
+| Journal filtrable (facettes) | ❌ | ✅ |
+| Auto-refresh 30 s | ✅ | ✅ |
+
+La version Premium contient **tous** les blocs ; la version gratuite est la vue
+opérationnelle par défaut. Le mode Premium et la page courante sont conservés
+au rafraîchissement du navigateur.
+
 ### Activité
 
 - Cinq onglets.
