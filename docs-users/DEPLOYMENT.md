@@ -106,7 +106,7 @@ Les données sont des montages de l'hôte (`DATA_HOST_DIR`, défaut `./data` ; c
 
 ### Mode premium (optionnel)
 
-Le premium (`/rag`, `/deepsearch`) s'appuie sur un service **`nws-premium`**
+Le premium (`/rag`, `/deepsearch`) s'appuie sur un service **Premium**
 séparé, livré comme **image privée** (hors dépôt). Overlay Compose :
 
 ```bash
@@ -122,7 +122,7 @@ NWS_PREMIUM_JWT_SECRET=<secret partagé>
 
 Le service partage `/app/data` (licence, settings) et monte le corpus en lecture
 seule. Sans licence active, `/rag` et `/deepsearch` renvoient `402`. L'image
-`nws-premium` n'est pas dans le dépôt public.
+Le service Premium n'est pas dans le dépôt public.
 
 ### Bind mounts de développement
 

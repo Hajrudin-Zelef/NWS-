@@ -128,7 +128,7 @@ Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
 | Variable | Effet |
 |---|---|
 | `NWS_PREMIUM_PUBLIC_KEY` | Clé publique Ed25519 (DER/SPKI base64) pour vérifier la licence `nws-prem-…`. Non secrète. Sans elle, le premium reste désactivé. |
-| `NWS_PREMIUM_URL` | URL du service `nws-premium`. Si définie, `/rag/*` et `/deepsearch` sont **proxifiés** ; sinon les routes locales sont utilisées. |
+| `NWS_PREMIUM_URL` | URL du service Premium. Si définie, `/rag/*` et `/deepsearch` sont **proxifiés** ; sinon les routes locales sont utilisées. |
 | `NWS_PREMIUM_JWT_SECRET` | Secret partagé pour le JWT court `X-NWS-Entitlement` entre l'app et le service premium. |
 
 ---
@@ -235,5 +235,5 @@ Le backend est choisi par variables d'environnement, sans changement de code.
   publique** est configurée sur l'instance.
 - Sans licence : `/rag/*` et `/deepsearch` → `402` ; enrichissement corpus de
   `/search` forcé `off`.
-- **Service séparé** : `docker-compose.premium.yml` (image privée `nws-premium`,
+- **Service séparé** : `docker-compose.premium.yml` (image privée du service Premium,
   hors dépôt). Voir [DEPLOYMENT](./DEPLOYMENT.md).

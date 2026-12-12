@@ -23,7 +23,7 @@ Le Client ne peut pas :
 - retirer les mentions de copyright ou de licence ;
 - activer les modules **premium** (`/rag`, `/deepsearch`) sans licence valide,
   ou contourner leur contrôle de licence ;
-- copier ou redistribuer l'artefact premium (module `nws-premium` ou corpus).
+- copier ou redistribuer l'artefact premium (module Premium ou corpus).
 
 ## 4. Services tiers et clés API
 

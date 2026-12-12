@@ -12,7 +12,7 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   `/deepsearch` renvoient `402` sans licence ; enrichissement corpus forcé `off`.
 - Endpoints `GET /premium/license/status`, `POST /premium/license/activate`,
   `POST /premium/license/revoke`, `GET /entitlements`.
-- Service `nws-premium` séparé (image privée) + proxy `/rag`/`/deepsearch` +
+- Service Premium séparé (image privée) + proxy `/rag`/`/deepsearch` +
   `docker-compose.premium.yml`.
 - Admin : entrée **⭐ Premium**, module plein écran (DeepSearch, Corpus, RAG,
   Usage, Licence), activation par passe, verrouillage/grisage sans licence.
