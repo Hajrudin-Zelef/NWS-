@@ -33,6 +33,13 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 | Parallel | `web-search/parallel.png` |
 | Oxylabs | `web-search/oxylabs.png` |
 | Firecrawl | `web-search/firecrawl.png` |
+| Wikipedia | `web-search/wikipedia.svg` (+ `wikipedia-blanc.svg`) |
+| Wikipedia EN | `web-search/wikipedia-en.svg` (+ `wikipedia-en-blanc.svg`) |
+| News | `web-search/news.svg` (placeholder générique) |
+| Research | `web-search/research.svg` (placeholder générique) |
+
+Les sources sans logo dédié (`datasets`, `querit`, `langsearch`) utilisent une
+icône Lucide (`database` ou `search`) dans la carte.
 
 ## Connecteurs
 
@@ -59,7 +66,7 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 ## Intégration UI
 
 - Tuile fixe **32×32** dans les clés API, **18×18** dans le formulaire gratuit
-  et les sources.
+  et **36×36** dans les cartes Sources.
 - `object-fit: contain` + `overflow: hidden` : aucun débordement, pas de
   déformation.
 - Fond clair `#f4f4f5` + bordure fine pour garder les logos noirs lisibles en

@@ -81,7 +81,8 @@ def test_sources_analytics_shared_contract():
         "async function setSourceGroup",
         "openSourceDrawer",
         "closeSourceDrawer",
-        "source-list",
+        "source-grid",
+        "source-card",
         "source-drawer",
     ):
         assert token in js, token

@@ -40,8 +40,10 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   (KPI, état, succès/erreurs, latence, quota, pool, canary, dernière
   utilisation) ; la vue Premium reprend cette analyse et ajoute **Pools &
   rotation**, **Routage** et les actions (toggle, groupe, test, plafond).
-- Sources : liste compacte (nom, groupe, type) et **tiroir de détails** à
-  droite ; les actions Premium sont dans le tiroir.
+- Sources : grille de cartes (logo, nom, description, groupe, type) et
+  **tiroir de détails** à droite ; les actions Premium sont dans le tiroir.
+- Logos : ajout de **Wikipedia**, **Wikipedia EN**, **News** et **Research**
+  pour la page Sources.
 - API admin : `/admin/sources` expose `counts`, `last_seen`, `canary`,
   `priority` et `pool_base` pour la vue Premium.
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,

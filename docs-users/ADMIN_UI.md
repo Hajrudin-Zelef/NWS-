@@ -218,8 +218,9 @@ au rafraîchissement du navigateur.
 - Vue **Sources Analytics** en **lecture seule**.
 - KPI : groupe actif, sources saines, providers payants, clés vivantes, prochain
   tirage.
-- Liste compacte : nom, groupe et type (`gratuit` / `clé`). Un clic ouvre un
-  **tiroir de détails** à droite (plein écran sur mobile).
+- Grille de cartes : logo, nom, description, groupe et type (`gratuit` /
+  `clé`). Un clic ouvre un **tiroir de détails** à droite (plein écran sur
+  mobile).
 - Détails : état, succès / réponses vides / erreurs, latence, quota, pool,
   canary, dernière utilisation, dernière erreur.
 - Bouton **Historique** vers **Métriques → Sources**.
@@ -229,7 +230,7 @@ au rafraîchissement du navigateur.
 
 ### Sources Premium
 
-- Reprend toute la vue analytique du gratuit (liste compacte + tiroir).
+- Reprend toute la vue analytique du gratuit (grille de cartes + tiroir).
 - **Pools & rotation** : clés masquées, état `alive` / `dead` / `cooldown` et
   fin de pause.
 - **Routage** : groupes, membres utilisables avec leur poids, nombre d'outils,

@@ -1,4 +1,8 @@
 const SOURCE_LOGOS = {
+    wikipedia: '/admin/img/providers/web-search/wikipedia.svg',
+    wikipedia_en: '/admin/img/providers/web-search/wikipedia-en.svg',
+    news: '/admin/img/providers/web-search/news.svg',
+    research: '/admin/img/providers/web-search/research.svg',
     tavily: '/admin/img/providers/web-search/tavily.png',
     brave: '/admin/img/providers/web-search/brave.svg',
     exa: '/admin/img/providers/web-search/exa.png',
@@ -10,9 +14,10 @@ const SOURCE_LOGOS = {
 };
 
 function sourcesLogo(name) {
-    return SOURCE_LOGOS[name]
-        ? `<img class="source-logo" src="${SOURCE_LOGOS[name]}" alt="" loading="lazy">`
-        : '';
+    const src = SOURCE_LOGOS[name];
+    if (src) return `<img src="${src}" alt="" loading="lazy">`;
+    const icon = name === 'datasets' ? 'database' : 'search';
+    return `<i data-lucide="${icon}"></i>`;
 }
 
 function sourcesStateBadge(state) {
@@ -154,16 +159,20 @@ async function sourcesAnalyticsLoad(prefix, options) {
         }
 
         if (list) {
-            list.innerHTML = sources.length ? `<div class="source-list">${sources.map((source) => {
+            list.innerHTML = sources.length ? `<div class="source-grid">${sources.map((source) => {
                 const name = escapeHtml(source.name);
                 const group = escapeHtml(source.group || '—');
                 const type = source.requires_key ? 'clé' : 'gratuit';
-                return `<button type="button" class="source-row" data-source="${name}" data-actions="${actions ? 'true' : 'false'}" onclick="openSourceDrawer(this.dataset.source, this.dataset.actions === 'true')">
-                    <span class="source-row-logo">${sourcesLogo(source.name)}</span>
-                    <span class="source-row-name">${escapeHtml(source.name)}</span>
-                    <span class="badge badge-neutral">${group}</span>
-                    <span class="badge ${source.requires_key ? 'badge-warning' : 'badge-success'}">${type}</span>
-                    <span class="source-row-chevron" aria-hidden="true">›</span>
+                return `<button type="button" class="source-card" data-source="${name}" data-actions="${actions ? 'true' : 'false'}" onclick="openSourceDrawer(this.dataset.source, this.dataset.actions === 'true')">
+                    <span class="source-card-logo">${sourcesLogo(source.name)}</span>
+                    <span class="source-card-info">
+                        <span class="source-card-name">${escapeHtml(source.name)}</span>
+                        <span class="source-card-desc">${escapeHtml(source.description || '')}</span>
+                        <span class="source-card-badges">
+                            <span class="badge badge-neutral">${group}</span>
+                            <span class="badge ${source.requires_key ? 'badge-warning' : 'badge-success'}">${type}</span>
+                        </span>
+                    </span>
                 </button>`;
             }).join('')}</div>` : '<div class="premium-empty">Aucune source enregistrée.</div>';
         }

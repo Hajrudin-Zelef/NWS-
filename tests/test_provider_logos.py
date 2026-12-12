@@ -14,6 +14,9 @@ EXPECTED = [
     "web-search/tavily.png", "web-search/brave.svg", "web-search/exa.png",
     "web-search/you-com.png", "web-search/parallel.png",
     "web-search/oxylabs.png", "web-search/firecrawl.png",
+    "web-search/wikipedia.svg", "web-search/wikipedia-en.svg",
+    "web-search/news.svg", "web-search/research.svg",
+    "web-search/wikipedia-blanc.svg", "web-search/wikipedia-en-blanc.svg",
     "a-part/searxng.svg", "a-part/litellm.svg",
     "connecteurs/jina.png", "connecteurs/youtube.svg",
     "connecteurs/twitter-x.svg", "connecteurs/xiaohongshu.svg",
@@ -28,6 +31,12 @@ def test_provider_logo_files_exist():
         path = base / rel
         assert path.is_file(), rel
         assert path.stat().st_size > 0, rel
+
+
+def test_sources_logos_cover_free_sources():
+    sources = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
+    for name in ("wikipedia", "wikipedia_en", "news", "research"):
+        assert f"{name}: '/admin/img/providers/web-search/" in sources
 
 
 def test_provider_logos_are_wired():
