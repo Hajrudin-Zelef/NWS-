@@ -79,3 +79,17 @@ def test_install_toggle_test_uninstall():
     )
     assert response.status_code == 200
     assert response.json()["status"] == "uninstalled"
+
+
+def test_enabled_skill_is_injected_in_prompt(monkeypatch):
+    from core import prompts
+
+    def fake_setting(section, key, default=None):
+        if (section, key) == ("plugins", "installed"):
+            return {"skill-resume": {"enabled": True}}
+        return default
+
+    monkeypatch.setattr(prompts, "_get_setting", fake_setting)
+    text = prompts._get_system_prompt([])
+    assert "SKILLS ACTIFS" in text
+    assert "résumé" in text.lower()

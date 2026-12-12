@@ -184,6 +184,15 @@ def _get_system_prompt(tools: list[str] | None = None) -> str:
                 module_instructions.append(MODULE_PROMPTS[m])
         if module_instructions:
             base += "\n\n## MODULES ACTIFS\n" + "\n\n".join(module_instructions)
+    # Skills installés (catalogue de plug-ins)
+    from core.plugin_catalog import SKILL_PROMPTS, enabled_skills
+
+    installed = _get_setting("plugins", "installed", {}) or {}
+    active_skills = enabled_skills(installed) if isinstance(installed, dict) else []
+    if active_skills:
+        base += "\n\n## SKILLS ACTIFS\n" + "\n\n".join(
+            SKILL_PROMPTS[pid] for pid in active_skills if pid in SKILL_PROMPTS
+        )
     context = _user_context()
     if context:
         base += "\n\n## CONTEXTE UTILISATEUR\n" + context
