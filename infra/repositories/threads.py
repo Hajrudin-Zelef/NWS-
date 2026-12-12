@@ -173,7 +173,8 @@ def get_thread_context(
 
 
 def get_thread_context_tokens(
-    thread_id: str, max_tokens: int = 16000, client_id: str = ""
+    thread_id: str, max_tokens: int = 16000, client_id: str = "",
+    max_messages: int | None = None,
 ) -> tuple[str, list[dict]]:
     from core.tokens import fit_messages
 
@@ -189,6 +190,8 @@ def get_thread_context_tokens(
         ).all()
 
     messages = [{"role": role, "content": content} for role, content in rows]
+    if max_messages is not None and max_messages > 0:
+        messages = messages[-max_messages:]
     if summary:
         messages = [
             {"role": "user", "content": f"Resume des echanges precedents:\n{summary}"}

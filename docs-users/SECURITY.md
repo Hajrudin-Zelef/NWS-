@@ -25,7 +25,7 @@ Les frontières importantes sont : l'entrée HTTP, l'exécution d'outils et de r
 |---|---|---|
 | Cookie `admin_session` | Interface et API admin | Session opaque (mémoire en Simple, Redis en Échelle), 24 h |
 | Clé API `ws_...` | Intégrations serveur | Hash SHA-256 en base |
-| OAuth2 JWT | Intégrations avec rotation | HS256, `iss=websearch-agent`, 1 h |
+| Jetons JWT (style OAuth2) | Intégrations avec rotation | HS256, `iss=websearch-agent`, 1 h |
 | Anonyme | Compatibilité | Limité par IP, désactivable |
 | Lien corpus `/c/{token}` | Partage d'un chunk | HMAC signé, non énumérable |
 

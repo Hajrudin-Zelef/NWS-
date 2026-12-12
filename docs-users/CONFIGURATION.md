@@ -73,6 +73,7 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 | `GIT_COMMIT` | Commit de build exposé par `/health` |
 | `PUBLIC_API_ANONYMOUS` | Autorise `/chat` et `/search` sans clé (défaut `true` en développement, `false` en production) |
 | `WEBHOOK_SECRET` | Secret HMAC des webhooks (`X-NWS-Signature`) |
+| `PRIVACY_RETENTION_DAYS` | Rétention par défaut de `scripts/purge_data.py` (défaut 30) |
 | `MAX_CONCURRENT_LLM` | Plafond global de concurrence |
 | `CONCURRENCY_WAIT_SECONDS` | Attente avant `429` |
 

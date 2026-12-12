@@ -186,7 +186,7 @@ curl -s http://127.0.0.1:4500/rag/corpora \
 
 ## 9. Limites connues
 
-- `RAG_BM25_MIN` est défini mais non utilisé dans la recherche courante.
+- `RAG_BM25_MIN` (défaut `0.0`, désactivé) borne optionnellement la couverture : un meilleur score BM25 inférieur au seuil rend le corpus non couvrant.
 - Le reranker est optionnel et peut être indisponible.
 - Le corpus est une recherche lexicale FTS5, pas une recherche vectorielle.
 - Les résultats dépendent de la qualité du frontmatter et de la couverture des synonymes.

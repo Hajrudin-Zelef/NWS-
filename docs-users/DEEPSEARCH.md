@@ -57,10 +57,11 @@ citée) est **Premium**.
 | `corpus_limit` | 1 à 10 |
 | `time_range` | optionnel |
 | `include_domains` / `exclude_domains` | optionnels |
-| `language` | accepté |
+| `language` | langue de la synthèse (optionnel) |
 | `model` | optionnel |
 
-> `mode` ne change pas le pipeline : il sert à la clé de cache et aux libellés. `language` est accepté mais ignoré dans l'exécution actuelle.
+> `mode=deep` élargit la moisson web (jusqu'à +4 sources, dans la limite du plan).
+> `language` oriente la langue de la réponse synthétisée.
 
 ---
 
@@ -168,5 +169,5 @@ L'interface **Deepsearch** propose cinq onglets : Interroger, Historique, Modèl
 - Pas de streaming.
 - `include_domains` et `exclude_domains` ne sont transmis qu'à Tavily.
 - `time_range` dépend de la source.
-- Le mode `deep` n'est pas plus profond que `fast` dans l'implémentation actuelle.
-- Le cache ignore le modèle.
+- Le mode `deep` élargit la moisson web mais ne lance pas de second tour de recherche.
+- Le cache inclut le modèle dans sa clé.

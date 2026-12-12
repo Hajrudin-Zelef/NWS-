@@ -12,7 +12,7 @@ Variables d'environnement :
   CORPUS_OVERLAY_DIR   couche modifiable (ajouts, surcharges, tombstones)
                        (defaut: <repo>/data/corpus-overlay)
   CORPUS_INDEX_PATH    fichier SQLite de l'index (defaut: <repo>/data/corpus.sqlite)
-  RAG_BM25_MIN       seuil de couverture lexicale (defaut: 1.0)
+  RAG_BM25_MIN       seuil optionnel de couverture BM25 (defaut: 0.0, desactive)
   RAG_RERANK_URL     endpoint /rerank (optionnel)
   RAG_RERANK_KEY     cle Bearer du reranker (optionnel)
   RAG_RERANK_MIN     veto de couverture si rerank < seuil (defaut: 0.2)
@@ -49,7 +49,7 @@ INDEX_PATH = Path(os.getenv("CORPUS_INDEX_PATH", str(_REPO / "data" / "corpus.sq
 
 SCHEMA_VERSION = 2
 
-BM25_MIN = float(os.getenv("RAG_BM25_MIN", "1.0"))
+BM25_MIN = float(os.getenv("RAG_BM25_MIN", "0.0"))
 RAG_MIN_RATIO = float(os.getenv("RAG_MIN_RATIO", "0.5"))
 # Nombre minimal de termes distincts réellement retrouvés quand la requête en
 # porte au moins deux : un seul terme générique (« va ») ne fait pas une
@@ -1879,7 +1879,7 @@ def search(query: str, limit: int = 3, corpus: str | None = None) -> dict[str, A
 
     # Porte : requete OR en recuperation, puis ancrage titre/mots-cles
     # et ratio de termes (cf. plus haut). bm25 ne sert qu'au classement.
-    covered = bool(rows)
+    covered = bool(rows) and bm25_top >= BM25_MIN
     if rerank_top is not None and rerank_top < RERANK_MIN:
         covered = False
 

@@ -118,3 +118,12 @@ def test_effective_concurrency_and_daily_cap():
     assert plans.effective_concurrency({"plan": "basic"}) == plans.get("basic").concurrency
     assert plans.effective_daily_cap({"daily_request_cap": 10}) == 10
     assert plans.effective_daily_cap({}) == 0
+
+
+def test_sources_per_request_by_plan():
+    assert plans.effective_sources({"plan": "basic"}) == 1
+    assert plans.effective_sources({"plan": "standard"}) == 2
+    assert plans.effective_sources({"plan": "unlimited"}) == 3
+    assert plans.effective_sources(None) == 1
+    # Borne haute : jamais plus de 3 sources par requete.
+    assert plans.effective_sources({"plan": "unlimited", "sources_per_request": 99}) == 3

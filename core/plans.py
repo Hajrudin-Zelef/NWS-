@@ -21,7 +21,7 @@ class PlanSpec:
     streaming: bool
     deepsearch: bool
     max_sources: int
-    search_parallel: int
+    sources_per_request: int
     model_tiers: tuple[str, ...]
     thread_messages: int | None   # None = budget tokens (pas de limite de messages)
 
@@ -34,7 +34,7 @@ PLANS: dict[str, PlanSpec] = {
         streaming=False,
         deepsearch=False,
         max_sources=3,
-        search_parallel=3,
+        sources_per_request=1,
         model_tiers=("eco",),
         thread_messages=20,
     ),
@@ -45,7 +45,7 @@ PLANS: dict[str, PlanSpec] = {
         streaming=True,
         deepsearch=True,
         max_sources=8,
-        search_parallel=6,
+        sources_per_request=2,
         model_tiers=("eco", "standard"),
         thread_messages=100,
     ),
@@ -56,7 +56,7 @@ PLANS: dict[str, PlanSpec] = {
         streaming=True,
         deepsearch=True,
         max_sources=15,
-        search_parallel=10,
+        sources_per_request=3,
         model_tiers=("eco", "standard", "high"),
         thread_messages=None,
     ),
@@ -85,6 +85,11 @@ def effective_concurrency(client: dict | None) -> int:
     if client and client.get("concurrency") is not None:
         return max(1, int(client["concurrency"]))
     return for_client(client).concurrency
+
+
+def effective_sources(client: dict | None) -> int:
+    """Nombre de sources interrogees en parallele par requete (1 a 3)."""
+    return max(1, min(3, for_client(client).sources_per_request))
 
 
 def effective_daily_cap(client: dict | None) -> int:

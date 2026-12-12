@@ -146,7 +146,7 @@ Saturation : `429` avec `Retry-After: 2`.
 |---|---|
 | Sources enregistrées | 14 |
 | Groupes | 4 |
-| Sources par requête chat/search | 1 |
+| Sources par requête chat/search | 1 / 2 / 3 (basic / standard / unlimited) |
 | Sources par deepsearch | Jusqu'à 3 |
 | Plafond payant | `sources.paid_daily_cap` |
 | Circuit | 3 échecs ou 5 vides, 60 s |
@@ -169,5 +169,6 @@ Saturation : `429` avec `Retry-After: 2`.
 ## 12. Notes
 
 - Les valeurs sont codées ou lues dans les réglages ; elles ne sont pas toutes exposées dans l'interface.
-- Les plans `search_parallel` et `thread_messages` existent dans la définition mais ne sont pas appliqués.
+- `sources_per_request` est appliqué : 1, 2 ou 3 sources selon le plan.
+- `thread_messages` est appliqué : l'historique envoyé au modèle est borné par le plan (20 / 100 / illimité).
 - Le rate limit admin refuse `0`, alors que le cœur accepte `0` comme illimité.

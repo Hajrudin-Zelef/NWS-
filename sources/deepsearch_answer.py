@@ -135,14 +135,17 @@ def build_sources(corpus_hits: list[dict], web_results: list[dict], limit: int =
     return [dict(item, id=i) for i, item in enumerate(items[:limit], start=1)]
 
 
-def _prompt(question: str, sources: list[dict]) -> list[dict]:
+def _prompt(question: str, sources: list[dict], language: str | None = None) -> list[dict]:
     lines = []
     for s in sources:
         origin = s.get("url") or f"{s.get('corpus','corpus')}:{s.get('path','')}"
         lines.append(f"[{s['id']}] ({s['type']}) {s.get('title','')} — {origin}\n{s.get('snippet','')}")
     body = "\n\n".join(lines) if lines else "(aucune source)"
+    system = _SYSTEM
+    if language:
+        system = f"{system}\n\nReponds en langue '{language}'."
     return [
-        {"role": "system", "content": _SYSTEM},
+        {"role": "system", "content": system},
         {"role": "user", "content": f"QUESTION:\n{question}\n\nSOURCES:\n{body}"},
     ]
 
@@ -175,7 +178,8 @@ def _cost(model_id: str, usage) -> float:
 
 
 async def synthesize(question: str, sources: list[dict], model_id: str | None = None,
-                     client_id: str = "anon", thread_key: str = "deepsearch") -> dict:
+                     client_id: str = "anon", thread_key: str = "deepsearch",
+                     language: str | None = None) -> dict:
     if not sources:
         return {"answer": "", "model": None, "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0},
                 "fallback": False}
@@ -195,7 +199,7 @@ async def synthesize(question: str, sources: list[dict], model_id: str | None = 
         for budget in (2500, 4000):
             response = await client.chat.completions.create(
                 model=meta["id"],
-                messages=_prompt(question, sources),
+                messages=_prompt(question, sources, language),
                 max_tokens=budget,
                 timeout=60,
                 **reasoning_kwargs(meta["id"]),

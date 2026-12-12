@@ -96,7 +96,7 @@ Voir [CORPUS](./CORPUS.md).
 
 ### Quelle authentification choisir ?
 
-OAuth2 pour les applications distribuées ; clé API pour les intégrations serveur simples ; session admin pour l'interface.
+les jetons JWT (style OAuth2) pour les applications distribuées ; clé API pour les intégrations serveur simples ; session admin pour l'interface.
 
 ### Où trouver la clé API ?
 
@@ -181,7 +181,7 @@ Le budget LLM mensuel est épuisé.
 
 ### Le mode `deep` est-il plus profond ?
 
-Dans l'implémentation actuelle, `fast` et `deep` suivent le même pipeline.
+`deep` élargit la moisson web (jusqu'à +4 sources, dans la limite du plan) ; `fast` reste plus léger.
 
 ---
 

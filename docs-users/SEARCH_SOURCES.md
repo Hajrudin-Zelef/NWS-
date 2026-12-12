@@ -57,15 +57,23 @@ Le groupe `payant` est **prioritaire dès qu'au moins une source payante est uti
 
 ## 3. Sélection et rotation
 
-### Une source par requête
+### Sources par requête selon le plan
 
-`route_query` retourne une seule source pour `/chat` et `/search`. Le niveau de complexité ne change pas ce nombre : il change le tier du modèle.
+Le nombre de sources interrogées en parallèle dépend du plan :
 
-`route_multi` peut retourner jusqu'à trois sources pour le deepsearch, en évitant les doublons d'encyclopédie.
+| Plan | Sources `/chat` et `/search` |
+|---|---:|
+| `basic` | 1 |
+| `standard` | 2 |
+| `unlimited` | 3 |
 
-> **Choix assumé** : une source par requête en chat et `/search` pour maîtriser
-> la latence et le coût. Le deepsearch croise déjà plusieurs sources. Une
-> sélection de 2-3 sources selon le plan est à l'étude.
+`route_query` retourne une seule source ; `route_multi` en retourne
+jusqu'au nombre autorisé par le plan, en évitant les doublons d'encyclopédie.
+Les résultats sont fusionnés par RRF (`sources.merge.rrf_merge`). Le niveau de
+complexité ne change pas ce nombre : il change le tier du modèle.
+
+Pour le deepsearch, `route_multi` peut retourner jusqu'à trois sources, dans la
+limite de `max_sources` du plan.
 
 ### Rotation équitable pondérée
 

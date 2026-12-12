@@ -81,6 +81,7 @@ Importe une collecte dans le corpus. Vérifier les chemins et les permissions av
 | `scripts/release.sh` | Build étiqueté, archive source, `SHA256SUMS` |
 | `scripts/publish.sh` | Copie propre vers un dépôt public (sans secrets ni plans) |
 | `scripts/support-bundle.sh` | Archive de diagnostic sans secret |
+| `scripts/purge_data.py` | Purge conversations et `client_logs` (`--days`, `--dry-run`, `--all`) |
 | `scripts/setup-ssl.sh` | Préparation TLS |
 | `scripts/ssl-wait.sh` | Attente de disponibilité TLS |
 

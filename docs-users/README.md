@@ -11,7 +11,7 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 - **Agent conversationnel** : appels d'outils, synthèse citée, follow-up, streaming SSE.
 - **Corpus RAG** : base lecture seule + overlay mutable, index SQLite FTS5, recherche cross-lingue optionnelle.
 - **Deepsearch** : recherche approfondie multi-sources avec budget et citations.
-- **API multi-tenant** : clés API, OAuth2 JWT, scopes, plans, concurrence, rate limiting.
+- **API multi-tenant** : clés API, jetons JWT (style OAuth2), scopes, plans, concurrence, rate limiting.
 - **Administration** : dashboard, sources, clients, corpus, deepsearch, logs, métriques, alertes, paramètres.
 - **Observabilité** : journal d'appels, spans, logs JSONL rédigés, snapshots, alertes.
 - **Sécurité** : Argon2id, 2FA TOTP, CSRF, SSRF, anonymisation IP, rétention.
@@ -103,7 +103,7 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [AGENT](./AGENT.md) | Boucle agent, outils, streaming |
 | [MODELS](./MODELS.md) | Fournisseurs, catalogue, budgets |
 | [API](./API.md) | Guide d'intégration et exemples |
-| [OAUTH](./OAUTH.md) | Jetons JWT (OAuth2-like), scopes |
+| [OAUTH](./OAUTH.md) | Jetons JWT (style OAuth2), scopes |
 | [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
 | [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
 | [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |
@@ -162,7 +162,7 @@ l'application s'appuie sur ces sources via son propre *function-calling*.
 | Mode | Usage |
 |---|---|
 | Clé API `ws_...` | Intégration serveur simple |
-| OAuth2 JWT | Intégration avec rotation et scopes |
+| Jetons JWT | Intégration avec rotation et scopes (style OAuth2) |
 | Session admin | Interface `/admin` |
 | Anonyme | Compatibilité, limité par IP |
 

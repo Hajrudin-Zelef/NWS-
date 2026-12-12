@@ -106,6 +106,13 @@ class SearchResponseCache:
             self._locks[key] = asyncio.Lock()
         return self._locks[key]
 
+    def clear(self) -> int:
+        """Vide le cache et retourne le nombre d'entrees supprimees."""
+        count = len(self._cache)
+        self._cache.clear()
+        self._locks.clear()
+        return count
+
     def stats(self) -> dict:
         total = self.hits + self.misses + self.negative_hits
         return {
@@ -210,6 +217,7 @@ def _chat_stream(req, client, client_id: str, client_ip: str, thread_id: str, re
                 stream_kwargs = {
                     "thread_id": thread_id, "request_id": req_id,
                     "model_override": chosen_model, "session": session,
+                    "max_tools": plans.effective_sources(client),
                 }
                 if client_id:
                     stream_kwargs["client_id"] = client_id
@@ -350,13 +358,17 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
             agent_kwargs = {
                 "thread_id": thread_id, "request_id": req_id,
                 "model_override": chosen_model, "session": session,
+                "max_tools": plans.effective_sources(plan_client),
             }
             if client_id:
                 agent_kwargs["client_id"] = client_id
             result = await run_agent_async(req.message, **agent_kwargs)
             if (result.get("metadata") or {}).get("error") == "all_models_failed":
                 logger.warning("[%s] modele %s indisponible, repli sur le pool", req_id, chosen_model)
-                fallback_kwargs = {"thread_id": thread_id, "request_id": req_id}
+                fallback_kwargs = {
+                    "thread_id": thread_id, "request_id": req_id,
+                    "max_tools": plans.effective_sources(plan_client),
+                }
                 if client_id:
                     fallback_kwargs["client_id"] = client_id
                 result = await run_agent_async(req.message, **fallback_kwargs)
@@ -648,7 +660,13 @@ async def search(
 
                 from sources import get_source
 
-                routing = route_query(q)
+                from sources.router import route_multi
+
+                max_tools = plans.effective_sources(client)
+                routing = (
+                    route_multi(q, max_tools=max_tools)
+                    if max_tools > 1 else route_query(q)
+                )
                 tools = routing["tools"]
                 if allowed_sources:
                     tools = [tool for tool in tools if tool in allowed_sources]

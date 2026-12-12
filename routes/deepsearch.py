@@ -126,10 +126,14 @@ async def _run(payload: DeepSearchRequest, client: dict, client_id: str) -> dict
         corpus_hits = rag.get("hits", []) if rag.get("covered") else []
 
     if payload.use_web:
+        web_limit = min(payload.max_sources, plan.max_sources)
+        if payload.mode == "deep":
+            # Mode deep : elargit la moisson web sans depasser le plan.
+            web_limit = min(plan.max_sources, web_limit + 4)
         web = await asyncio.to_thread(
             retrieve_web,
             payload.question,
-            min(payload.max_sources, plan.max_sources),
+            web_limit,
             payload.time_range,
             payload.include_domains,
             payload.exclude_domains,
@@ -142,7 +146,10 @@ async def _run(payload: DeepSearchRequest, client: dict, client_id: str) -> dict
 
     answer = {"answer": "", "model": None, "usage": {"cost_usd": 0.0}, "fallback": False}
     if payload.include_answer:
-        answer = await synthesize(payload.question, sources, meta["id"], client_id)
+        answer = await synthesize(
+            payload.question, sources, meta["id"], client_id,
+            language=payload.language,
+        )
         cost = (answer.get("usage") or {}).get("cost_usd", 0)
         if cost:
             llm_budget.record(cost)

@@ -49,7 +49,7 @@ from core.tools import (
     TOOLS_REGISTRY,
     _filter_tools,
 )
-from sources.router import route_query
+from sources.router import route_multi, route_query
 from threads import get_thread_context_tokens
 
 load_dotenv()
@@ -520,9 +520,24 @@ _ALL_MODELS_FAILED = (
 _EMPTY_RESPONSE = ""
 
 
-def run_agent(user_message: str, request_id: str = "", client_id: str = "") -> str:
+
+def _thread_message_limit(client_id: str) -> int | None:
+    """Nombre maximal de messages d'historique selon le plan du client."""
+    if not client_id:
+        return None
+    try:
+        import clients as _clients
+        from core import plans as _plans
+
+        return _plans.for_client(_clients.get_client(client_id)).thread_messages
+    except Exception:
+        logger.debug("limite de messages thread indisponible", exc_info=True)
+        return None
+
+
+def run_agent(user_message: str, request_id: str = "", client_id: str = "", max_tools: int = 1) -> str:
     """Version synchrone — selection aleatoire + fallback rapide."""
-    route = route_query(user_message)
+    route = route_multi(user_message, max_tools=max_tools) if max_tools > 1 else route_query(user_message)
     routed_tools = route["tools"]
 
     # Cache check
@@ -688,10 +703,10 @@ async def _synthesize_async(client, model: str, messages: list[dict], timeout: f
         return None
 
 
-async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "") -> dict:
+async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1) -> dict:
     """Version async — fast path (1 appel LLM) + fallback agent complet (2 appels)."""
     _rt0 = time.time()
-    route = route_query(user_message)
+    route = route_multi(user_message, max_tools=max_tools) if max_tools > 1 else route_query(user_message)
     from core import spans as _sp
     _sp.add("routage", "route", _rt0, (time.time() - _rt0) * 1000,
             detail="niveau %s ; %s" % (route.get("level"), ",".join(route.get("tools") or [])[:120]))
@@ -712,7 +727,10 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
     thread_context = ""
     if thread_id:
         try:
-            _summary, _history = get_thread_context_tokens(thread_id, max_tokens=16000)
+            _summary, _history = get_thread_context_tokens(
+                thread_id, max_tokens=16000,
+                max_messages=_thread_message_limit(client_id),
+            )
             thread_context = "\n".join(f"{m['role']}: {m['content']}" for m in _history)
         except Exception as exc:
             logger.warning("contexte thread indisponible: %s", exc)
@@ -828,10 +846,10 @@ async def _stream_synthesis(client, model: str, messages: list[dict], timeout: f
             yield text
 
 
-async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = ""):
+async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "", max_tools: int = 1):
     """Genere la reponse en flux : events `meta`, `delta`, `done`, `error`."""
     _rt0 = time.time()
-    route = route_query(user_message)
+    route = route_multi(user_message, max_tools=max_tools) if max_tools > 1 else route_query(user_message)
     from core import spans as _sp
     _sp.add("routage", "route", _rt0, (time.time() - _rt0) * 1000,
             detail="niveau %s ; %s" % (route.get("level"), ",".join(route.get("tools") or [])[:120]))
@@ -840,7 +858,10 @@ async def run_agent_stream(user_message: str, thread_id: str | None = None, requ
     thread_context = ""
     if thread_id:
         try:
-            _summary, _history = await asyncio.to_thread(get_thread_context_tokens, thread_id, 16000)
+            _summary, _history = await asyncio.to_thread(
+                get_thread_context_tokens, thread_id, 16000, "",
+                _thread_message_limit(client_id),
+            )
             thread_context = "\n".join(f"{m['role']}: {m['content']}" for m in _history)
         except Exception as exc:
             logger.warning("[%s] contexte thread indisponible: %s", request_id, exc)

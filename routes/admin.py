@@ -1292,11 +1292,22 @@ async def service_stop(request: Request):
 
 @router.post("/admin/cache/clear")
 async def clear_cache():
-    """Vide le cache LRU."""
+    """Vide les caches agent et /search."""
     from core.cache import _cache, _cache_lock
     with _cache_lock:
+        agent_entries = len(_cache)
         _cache.clear()
-    return {"status": "cleared"}
+    search_entries = 0
+    try:
+        from routes.api import search_cache
+        search_entries = search_cache.clear()
+    except Exception:
+        logger.debug("cache /search indisponible", exc_info=True)
+    return {
+        "status": "cleared",
+        "agent_entries": agent_entries,
+        "search_entries": search_entries,
+    }
 
 
 # ============================================================================

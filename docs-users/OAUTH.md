@@ -1,4 +1,4 @@
-# OAUTH — Authentification OAuth2 et sécurité des accès
+# JETONS JWT — Authentification par jetons (style OAuth2) et sécurité des accès
 
 > Voir aussi : [API](./API.md), [CLIENTS_PLANS](./CLIENTS_PLANS.md), [SECURITY](./SECURITY.md)
 
@@ -12,7 +12,7 @@
 L'API accepte trois modes :
 
 1. **Clé API** `ws_...` : simple, adaptée aux intégrations serveur.
-2. **OAuth2 JWT** : recommandé pour les applications qui veulent des jetons courts et des scopes.
+2. **Jetons JWT (style OAuth2)** : recommandé pour les applications qui veulent des jetons courts et des scopes.
 3. **Anonyme** : compatibilité, limité par IP.
 
 L'interface admin utilise un quatrième mécanisme distinct : une session cookie.
@@ -20,7 +20,7 @@ L'interface admin utilise un quatrième mécanisme distinct : une session cookie
 | Mode | Credential | Durée | Scopes |
 |---|---|---|---|
 | Clé API | `ws_...` | Jusqu'à révocation | Ceux du client |
-| OAuth2 | JWT `eyJ...` | 1 h | Ceux du client |
+| JWT (style OAuth2) | `eyJ...` | 1 h | Ceux du client |
 | Anonyme | Aucun | — | Aucun |
 | Session admin | Cookie `admin_session` | 24 h | Admin complet |
 
@@ -44,7 +44,10 @@ Création et révocation : [CLIENTS_PLANS](./CLIENTS_PLANS.md).
 
 ---
 
-## 3. OAuth2
+## 3. Jetons JWT (style OAuth2)
+
+> Endpoint non standard : `POST /oauth/token` accepte un JSON
+> `{client_id, client_secret}` et ne suit pas le flux *authorization code*.
 
 ### Obtenir un jeton
 
@@ -248,7 +251,7 @@ curl -s -X POST https://example.com/chat \
 
 ## 9. Bonnes pratiques
 
-1. Utiliser OAuth2 pour les applications navigateur ou distribuées.
+1. Utiliser les jetons JWT pour les applications navigateur ou distribuées.
 2. Accorder le minimum de scopes.
 3. Stocker les secrets côté serveur, jamais dans le frontend.
 4. Renouveler les clés périodiquement.

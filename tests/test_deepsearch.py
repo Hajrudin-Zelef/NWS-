@@ -19,7 +19,7 @@ def client(monkeypatch: pytest.MonkeyPatch):
         "tools": ["tavily_search"],
     })
 
-    async def fake_synth(question, sources, model_id=None, client_id="anon", thread_key="deepsearch"):
+    async def fake_synth(question, sources, model_id=None, client_id="anon", thread_key="deepsearch", language=None):
         return {"answer": "Un VLAN segmente le reseau [2].", "model": "deepseek-v4.1-flash",
                 "usage": {"prompt_tokens": 100, "completion_tokens": 20, "cost_usd": 0.00005},
                 "fallback": False}

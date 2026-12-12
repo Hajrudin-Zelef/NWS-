@@ -74,3 +74,19 @@ def test_thread_summary_roundtrip(tmp_path, monkeypatch: pytest.MonkeyPatch):
         assert ctx[0]["content"].startswith("Resume des echanges")
     finally:
         infra_db.dispose()
+
+
+def test_thread_context_respects_max_messages(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    import threads
+    from infra import db as infra_db
+
+    monkeypatch.setenv("THREADS_DB_PATH", str(tmp_path / "threads.db"))
+    infra_db.dispose()
+    try:
+        tid = threads.create_thread("question")
+        for index in range(5):
+            threads.add_message(tid, "user", f"m{index}")
+        _summary, ctx = threads.get_thread_context_tokens(tid, max_messages=2)
+        assert [m["content"] for m in ctx] == ["m3", "m4"]
+    finally:
+        infra_db.dispose()

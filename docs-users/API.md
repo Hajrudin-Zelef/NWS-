@@ -30,7 +30,7 @@ ou :
 Authorization: Bearer ws_votre_cle
 ```
 
-### OAuth2 JWT
+### Jetons JWT (style OAuth2)
 
 ```bash
 curl -s -X POST https://example.com/oauth/token \

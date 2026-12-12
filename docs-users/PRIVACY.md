@@ -52,8 +52,7 @@ Le système distingue :
 - Anonymisation active par défaut (`privacy.anonymize_ip`).
 - Backfill idempotent au démarrage.
 - L'anonymisation peut être déclenchée manuellement via `POST /admin/api/activity/anonymize-ips`.
-
-Limite : `client_logs.ip_address` est tronquée mais non anonymisée de la même manière.
+- `client_logs.ip_address` applique le même masque.
 
 ---
 
@@ -81,11 +80,13 @@ Les messages, exceptions et stacks sont rédigés. Le payload JSON est construit
 | Logs | 30 jours |
 | Journal d'appels | 30 jours |
 | Snapshots métriques | 7 jours |
-| Conversations | Aucune purge automatique |
+| Conversations | Purge manuelle (`scripts/purge_data.py`), défaut 30 jours |
 | Usage deepsearch | Append-only |
 | Overlay corpus | Historique non borné |
 
 La rétention du journal est réglable via `privacy.retention_days` (1 à 365).
+La purge des conversations et des `client_logs` utilise `PRIVACY_RETENTION_DAYS`
+(défaut 30).
 
 ---
 
@@ -96,14 +97,21 @@ La rétention du journal est réglable via `privacy.retention_days` (1 à 365).
 - `POST /admin/danger/reset` réinitialise les réglages en conservant les clés et la sécurité.
 - L'historique du corpus peut être restauré, mais les suppressions ne sont pas effacées de git.
 
-Pour une suppression complète :
+Purge des données anciennes :
 
-1. supprimer les threads ;
-2. purger `data/api_calls.db` ;
-3. purger `data/logs/` ;
-4. supprimer `data/deepsearch_usage.jsonl` ;
-5. supprimer l'overlay si nécessaire ;
-6. vérifier les sauvegardes.
+```bash
+./venv/bin/python scripts/purge_data.py --days 30
+./venv/bin/python scripts/purge_data.py --days 30 --dry-run
+```
+
+Suppression complète des conversations et `client_logs` :
+
+```bash
+./venv/bin/python scripts/purge_data.py --all
+```
+
+Compléter si nécessaire par la purge de `data/api_calls.db`, `data/logs/`,
+`data/deepsearch_usage.jsonl` et des sauvegardes.
 
 ---
 

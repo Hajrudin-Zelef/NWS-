@@ -52,7 +52,7 @@
 
 ## J
 
-**JWT** — Jeton OAuth2 signé, durée 1 h.
+**JWT** — Jeton signé (style OAuth2), durée 1 h.
 
 ## L
 
@@ -73,7 +73,7 @@ l'installation, vérifiée hors-ligne ; débloque `/rag` et `/deepsearch`.
 
 **Overlay** — Couche mutable du corpus pour les ajouts, surcharges et tombstones.
 
-**OAuth2** — Flux d'authentification par `client_id` et `client_secret`.
+**OAuth2** — Flux d'authentification par `client_id` et `client_secret` ; implémentation non standard (`/oauth/token`).
 
 ## P
 

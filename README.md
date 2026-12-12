@@ -1,7 +1,7 @@
 # NWS — WebSearch Agent
 
 Agent IA de recherche web avec *function-calling*, routage par intention, sources
-multiples, API authentifiée (OAuth2/JWT + clés API) et panneau d'administration
+multiples, API authentifiée (jetons JWT + clés API) et panneau d'administration
 complet (2FA). Conçu pour tourner **aussi bien sur une seule petite machine que
 sur plusieurs instances**.
 
@@ -39,7 +39,7 @@ NWS est un service de recherche et d'assistance basé sur un LLM :
 - **Sources multiples** : moteurs de recherche, API spécialisées, corpus local.
 - **API externe** : clés API par client, scopes (`read`, `write`, `admin`),
   plans et quotas configurables.
-- **OAuth2 / JWT** : flux *client credentials* et jetons signés.
+- **Jetons JWT** : flux *client credentials* (style OAuth2) et jetons signés.
 - **Panneau d'administration** : clients, clés, plans, sources, réglages,
   activité, export, 2FA.
 - **Observabilité** : journal d'appels, métriques, alertes, santé des sources.
@@ -268,7 +268,7 @@ un **leader lock** pour ne pas s'exécuter en double.
 ### 6.1 Authentification
 
 - **Clé API** : en-tête `X-API-Key` (ou `Authorization: Bearer <clé>`).
-- **OAuth2 / JWT** : flux *client credentials*, jetons signés, scopes.
+- **Jetons JWT** : flux *client credentials* (style OAuth2), jetons signés, scopes.
 - **Admin** : session (`admin_session`) + CSRF pour les mutations.
 
 ### 6.2 Endpoints principaux
@@ -476,7 +476,7 @@ Index complet : [`docs-users/README.md`](docs-users/README.md).
 | [docs-users/CONFIGURATION.md](docs-users/CONFIGURATION.md) | Toutes les variables |
 | [docs-users/ARCHITECTURE.md](docs-users/ARCHITECTURE.md) | Architecture technique |
 | [docs-users/API.md](docs-users/API.md) | Intégration API |
-| [docs-users/OAUTH.md](docs-users/OAUTH.md) | OAuth2/JWT |
+| [docs-users/OAUTH.md](docs-users/OAUTH.md) | Jetons JWT (style OAuth2) |
 | [docs-users/CLIENTS_PLANS.md](docs-users/CLIENTS_PLANS.md) | Clients, scopes, plans |
 | [docs-users/LIMITS.md](docs-users/LIMITS.md) | Quotas et concurrence |
 | [docs-users/SECURITY.md](docs-users/SECURITY.md) | Sécurité |
