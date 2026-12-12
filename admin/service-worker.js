@@ -1,4 +1,4 @@
-const SW_VERSION = 'v59';
+const SW_VERSION = 'v60';
 const STATIC_CACHE = `websearch-static-${SW_VERSION}`;
 const RUNTIME_CACHE = `websearch-runtime-${SW_VERSION}`;
 
