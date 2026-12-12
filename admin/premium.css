@@ -194,7 +194,7 @@ body #page-corpus .corpus-spinner{display:inline-block;width:10px;height:10px;ma
 @media (prefers-reduced-motion: reduce){body #page-corpus .corpus-spinner{animation:none;border-top-color:var(--primary)}}
 
 /* ═══ Activité API ═══ */
-#page-threads,#page-metrics,#page-dashboard,.act-drawer{--act-bd:color-mix(in srgb,currentColor 12%,transparent);--act-bg:color-mix(in srgb,currentColor 4%,transparent);--act-mut:color-mix(in srgb,currentColor 55%,transparent);--act-ok:#22c55e;--act-warn:#f59e0b;--act-err:#ef4444;--act-acc:#3b82f6}
+#page-threads,#page-metrics,#page-dashboard,#page-premium-dashboard,.act-drawer{--act-bd:color-mix(in srgb,currentColor 12%,transparent);--act-bg:color-mix(in srgb,currentColor 4%,transparent);--act-mut:color-mix(in srgb,currentColor 55%,transparent);--act-ok:#22c55e;--act-warn:#f59e0b;--act-err:#ef4444;--act-acc:#3b82f6}
 .act-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .act-controls{display:flex;gap:8px;align-items:center}
 .act-select,.act-input{background:var(--act-bg);border:1px solid var(--act-bd);color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;outline:none}

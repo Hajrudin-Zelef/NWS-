@@ -64,3 +64,8 @@ def test_dashboard_basic_contract():
     assert "function loadDashboardBasic" in js
     assert "dash-basic-root" in js
     assert "/admin/api/activity/overview?range=24h" in js
+
+
+def test_premium_dashboard_uses_activity_tokens():
+    css = (ROOT / "admin" / "premium.css").read_text(encoding="utf-8")
+    assert "#page-premium-dashboard" in css
