@@ -18,10 +18,19 @@ def test_static_models_are_in_catalog(monkeypatch):
     monkeypatch.setattr(model_catalog, "load", lambda: {"models": [], "fetched_at": 0})
     ids = {m["id"] for m in model_catalog.models(ensure_fresh=False)}
     assert "litellm:custom" in ids
-    assert "groq:llama-3.3-70b-versatile" in ids
-    assert "nim:meta/llama-3.1-70b-instruct" in ids
+    assert "litellm:mistral/mistral-large-latest" in ids
+    assert "groq:openai/gpt-oss-120b" in ids
+    assert "nim:nvidia/nemotron-3.5-bolt-e4b" in ids
     assert model_catalog.resolve("litellm:custom")["provider"] == "litellm"
-    assert model_catalog.resolve("groq:llama-3.3-70b-versatile")["provider"] == "groq"
+    assert model_catalog.resolve("groq:openai/gpt-oss-120b")["provider"] == "groq"
+    assert model_catalog.resolve("nim:nvidia/nemotron-3.5-bolt-e4b")["provider"] == "nim"
+
+
+def test_native_provider_endpoints():
+    from core.models import PROVIDER_CONFIG
+
+    assert PROVIDER_CONFIG["groq"]["base_url"] == "https://api.groq.com/openai/v1"
+    assert PROVIDER_CONFIG["nim"]["base_url"] == "https://integrate.api.nvidia.com/v1"
 
 
 def test_litellm_model_uses_provider_key(monkeypatch):

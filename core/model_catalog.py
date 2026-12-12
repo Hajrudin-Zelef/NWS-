@@ -37,49 +37,43 @@ DEFAULT_PROVIDER = "go"
 MAX_OUTPUT_PRICE = 1.20  # $/1M : au-dela, le modele est ecarte du catalogue
 
 # Modeles hors catalogue OpenCode (routage natif ou LiteLLM).
+def _static(model_id: str, name: str, provider: str, tier: str = "eco",
+            context: int = 128_000, reason: str = "") -> dict:
+    return {
+        "id": model_id,
+        "name": name,
+        "provider": provider,
+        "tier": tier,
+        "context": context,
+        "input_price": 0.0,
+        "output_price": 0.0,
+        "tools": True,
+        "available": True,
+        "reason": reason,
+        "reasoning": False,
+        "reasoning_mode": None,
+    }
+
+
 STATIC_MODELS: list[dict] = [
-    {
-        "id": "litellm:custom",
-        "name": "LiteLLM (modele personnalise)",
-        "provider": "litellm",
-        "tier": "standard",
-        "context": 128_000,
-        "input_price": 0.0,
-        "output_price": 0.0,
-        "tools": True,
-        "available": True,
-        "reason": "",
-        "reasoning": False,
-        "reasoning_mode": None,
-    },
-    {
-        "id": "groq:llama-3.3-70b-versatile",
-        "name": "Groq - Llama 3.3 70B",
-        "provider": "groq",
-        "tier": "eco",
-        "context": 131_072,
-        "input_price": 0.0,
-        "output_price": 0.0,
-        "tools": True,
-        "available": True,
-        "reason": "",
-        "reasoning": False,
-        "reasoning_mode": None,
-    },
-    {
-        "id": "nim:meta/llama-3.1-70b-instruct",
-        "name": "NVIDIA NIM - Llama 3.1 70B",
-        "provider": "nim",
-        "tier": "eco",
-        "context": 128_000,
-        "input_price": 0.0,
-        "output_price": 0.0,
-        "tools": True,
-        "available": True,
-        "reason": "",
-        "reasoning": False,
-        "reasoning_mode": None,
-    },
+    _static("litellm:custom", "LiteLLM (modele personnalise)", "litellm", "standard"),
+    # Mistral via LiteLLM
+    _static("litellm:mistral/mistral-large-latest", "Mistral Large 4", "litellm", "standard", 1_000_000),
+    _static("litellm:mistral/mistral-small-latest", "Mistral Small 4", "litellm", "eco"),
+    _static("litellm:mistral/codestral-latest", "Codestral", "litellm", "standard", 256_000),
+    _static("litellm:mistral/devstral-latest", "Devstral", "litellm", "standard"),
+    # Groq
+    _static("groq:openai/gpt-oss-120b", "Groq - GPT-OSS 120B", "groq", "eco", 131_072),
+    _static("groq:openai/gpt-oss-20b", "Groq - GPT-OSS 20B", "groq", "eco", 131_072),
+    _static("groq:qwen/qwen3.8-27b", "Groq - Qwen 3.8 27B (preview)", "groq", "eco", 131_072, "preview"),
+    # NVIDIA NIM — free endpoint, modeles legers
+    _static("nim:nvidia/nemotron-3.5-bolt-e4b", "NIM - Nemotron 3.5 Bolt E4B", "nim", "eco"),
+    _static("nim:nvidia/nemotron-3.5-lightning-30b-a3b", "NIM - Nemotron 3.5 Lightning 30B", "nim", "eco"),
+    _static("nim:openai/gpt-oss-20b", "NIM - GPT-OSS 20B", "nim", "eco"),
+    _static("nim:google/gemma-4-31b-it", "NIM - Gemma 4 31B", "nim", "eco"),
+    _static("nim:meta/muse-glimmer-30b", "NIM - Muse Glimmer 30B", "nim", "eco"),
+    _static("nim:poolside/laguna-xs-2.1", "NIM - Laguna XS 2.1 (code)", "nim", "eco"),
+    _static("nim:minimaxai/minimax-m3.1-flash", "NIM - MiniMax M3.1 Flash", "nim", "eco"),
 ]
 
 

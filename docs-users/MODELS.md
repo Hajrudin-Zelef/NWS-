@@ -99,13 +99,39 @@ Un timeout déclenche le modèle suivant ou le fallback.
 
 ## 8. LiteLLM et providers externes
 
-Trois modèles statiques sont proposés dans **Modèles** :
+Modèles statiques proposés dans **Modèles** :
 
-| ID | Provider | Usage |
-|---|---|---|
-| `groq:llama-3.3-70b-versatile` | Groq | natif, gratuit |
-| `nim:meta/llama-3.1-70b-instruct` | NVIDIA NIM | natif, gratuit |
-| `litellm:custom` | LiteLLM | modèle défini par `LITELLM_MODEL` |
+### Groq (natif, gratuit)
+- `groq:openai/gpt-oss-120b` — le plus capable
+- `groq:openai/gpt-oss-20b` — le plus rapide
+- `groq:qwen/qwen3.8-27b` — code (preview)
+
+> Ne pas utiliser `llama-3.3-70b-versatile` ni `llama-3.1-8b-instant` :
+> retirés pour les comptes free/dev depuis le 16/08/2026.
+
+### NVIDIA NIM (natif, free endpoint)
+- `nim:nvidia/nemotron-3.5-bolt-e4b` — rapide par défaut
+- `nim:nvidia/nemotron-3.5-lightning-30b-a3b` — plus de qualité, reste rapide
+- `nim:openai/gpt-oss-20b`
+- `nim:google/gemma-4-31b-it`
+- `nim:meta/muse-glimmer-30b`
+- `nim:poolside/laguna-xs-2.1` — code léger
+- `nim:minimaxai/minimax-m3.1-flash`
+
+> Les modèles vision `meta/llama-3.2-11b-vision-instruct` et `90b-vision` ne
+> sont pas proposés (disponibilité hébergée non confirmée).
+
+### Mistral via LiteLLM
+- `litellm:mistral/mistral-large-latest` — flagship, 1M de contexte
+- `litellm:mistral/mistral-small-latest` — rapide et économique
+- `litellm:mistral/codestral-latest` — code
+- `litellm:mistral/devstral-latest` — agentique code
+
+> Éviter `mistral-medium-latest` (déprécié).
+
+### Autres providers LiteLLM
+- `litellm:custom` — modèle défini par `LITELLM_MODEL`
+  (`anthropic/...`, `openai/...`, `xai/...`, `dashscope/...`, etc.)
 
 Pour un provider LiteLLM :
 1. Renseigner sa clé dans **Clés API** (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`,

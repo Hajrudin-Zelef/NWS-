@@ -40,8 +40,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   `object-fit: contain`), avec logos FreeLLMAPI et LiteLLM fournis.
 - LLM : routage **LiteLLM** pour les providers externes (`LITELLM_MODEL` +
   clé provider, endpoint custom) sur le **chat et DeepSearch** ; **Groq** et
-  **Nim** natifs. Les clés enregistrées via l’UI sont relues depuis
-  `settings.json` après redémarrage.
+  **Nim** natifs. Catalogue 2026 : Groq GPT-OSS 120B/20B, NIM Nemotron 3.5
+  Bolt/Lightning, Mistral Large/Small/Codestral/Devstral. Les clés enregistrées
+  via l’UI sont relues depuis `settings.json` après redémarrage.
 - RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
   l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes
