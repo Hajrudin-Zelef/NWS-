@@ -732,3 +732,8 @@ body.premium-mode #clients-premium-upsell{display:none}
 .client-premium-form input,.client-premium-form select{background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:12px;padding:7px 8px}
 .client-premium-form select[multiple]{min-height:110px}
 @media (max-width:640px){.client-premium-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.client-premium-grid{grid-template-columns:1fr}.client-premium-form{grid-template-columns:1fr}}
+
+/* ── Paramètres : sections Premium ── */
+body:not(.premium-mode) .settings-sidebar-item[data-premium-only],
+body:not(.premium-mode) .settings-section[data-premium-only]{display:none !important}
+body.premium-mode #settings-premium-upsell{display:none}

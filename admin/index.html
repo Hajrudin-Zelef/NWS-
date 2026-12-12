@@ -18,7 +18,7 @@
     <title>WebSearch Agent — Administration</title>
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261212a">
-    <link rel="stylesheet" href="/admin/premium.css?v=20261212g">
+    <link rel="stylesheet" href="/admin/premium.css?v=20261212h">
     <link rel="stylesheet" href="/admin/premium-ui.css?v=5">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=7">
@@ -203,6 +203,9 @@
                 </button>
             </nav>
             <div class="premium-nav premium-nav-bottom">
+                <button type="button" class="premium-nav-item" onclick="openSettingsModal()">
+                    <i data-lucide="settings"></i><span>Paramètres</span>
+                </button>
                 <button type="button" class="premium-nav-item" data-premium-page="license" onclick="premiumNavigate('license')">
                     <i data-lucide="key-round"></i><span>Licence</span>
                 </button>
@@ -1692,7 +1695,7 @@
                             <button class="settings-sidebar-item" data-settings="appearance" data-group="Application">
                                 <i data-lucide="palette"></i> Apparence
                             </button>
-                            <button class="settings-sidebar-item" data-settings="ai" data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="ai" data-premium-only data-group="Application">
                                 <i data-lucide="sparkles"></i> IA
                             </button>
                             <button class="settings-sidebar-item" data-settings="account" data-group="Compte">
@@ -1701,16 +1704,16 @@
                             <button class="settings-sidebar-item" data-settings="security" data-group="Compte">
                                 <i data-lucide="shield"></i> Securite
                             </button>
-                            <button class="settings-sidebar-item" data-settings="integrations" data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="integrations" data-premium-only data-group="Application">
                                 <i data-lucide="plug"></i> Applications
                             </button>
-                            <button class="settings-sidebar-item" data-settings="plugins" data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="plugins" data-premium-only data-group="Application">
                                 <i data-lucide="blocks"></i> Plugins
                             </button>
-                            <button class="settings-sidebar-item" data-settings="developer" data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="developer" data-premium-only data-group="Application">
                                 <i data-lucide="code"></i> Developpeur
                             </button>
-                            <button class="settings-sidebar-item" data-settings="data" data-group="Compte">
+                            <button class="settings-sidebar-item" data-settings="data" data-premium-only data-group="Compte">
                                 <i data-lucide="database"></i> Donnees
                             </button>
                             <div class="settings-sidebar-divider"></div>
@@ -1772,6 +1775,33 @@
                                         <option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option>
                                     </select>
                                 </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Assistant</div>
+                                        <div class="settings-card-desc">Nom utilisé par l'agent</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Nom de l'assistant</label>
+                                    <input id="set-ai-name" type="text" class="settings-form-input" placeholder="WebSearch Agent">
+                                    <div class="settings-form-hint">Comment l'assistant s'auto-identifie</div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card" id="settings-premium-upsell">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title"><i data-lucide="star"></i> Fonctions Premium</div>
+                                        <div class="settings-card-desc">IA avancée, intégrations, plugins, développeur et données</div>
+                                    </div>
+                                </div>
+                                <p class="settings-form-hint">Ces sections sont disponibles avec une licence Premium.</p>
+                                <button type="button" class="btn btn-premium" onclick="closeSettingsModal(); openPremium('license')">
+                                    <i data-lucide="star"></i> Découvrir Premium
+                                </button>
                             </div>
                         </div>
 
@@ -1845,18 +1875,13 @@
                         </div>
 
                         <!-- ═══ AI ═══ -->
-                        <div class="settings-section" id="settings-ai">
+                        <div class="settings-section" data-premium-only id="settings-ai">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
                                         <div class="settings-card-title">Assistant IA</div>
                                         <div class="settings-card-desc">Configurez le comportement de l'agent</div>
                                     </div>
-                                </div>
-                                <div class="settings-form-group">
-                                    <label class="settings-form-label">Nom de l'assistant</label>
-                                    <input id="set-ai-name" type="text" class="settings-form-input" placeholder="WebSearch Agent">
-                                    <div class="settings-form-hint">Comment l'assistant s'auto-identifie</div>
                                 </div>
                                 <div class="settings-form-group">
                                     <label class="settings-form-label">System Prompt</label>
@@ -2019,42 +2044,7 @@
                         </div>
 
                         <!-- ═══ Applications ═══ -->
-                        <div class="settings-section" id="settings-integrations">
-                            <div class="settings-card">
-                                <div class="settings-card-header">
-                                    <div>
-                                        <div class="settings-card-title">Ajouter une application</div>
-                                        <div class="settings-card-desc">Creez une cle API pour une app externe</div>
-                                    </div>
-                                </div>
-                                <div class="settings-form-group">
-                                    <label class="settings-form-label">Nom de l'application</label>
-                                    <input id="new-app-name" type="text" class="settings-form-input" placeholder="Mon application">
-                                </div>
-                                <div class="settings-form-group">
-                                    <label class="settings-form-label">Description</label>
-                                    <input id="new-app-desc" type="text" class="settings-form-input" placeholder="Optionnel">
-                                </div>
-                                <button class="btn-save-settings" style="margin-top:var(--sp-3)" onclick="createApp()">
-                                    <i data-lucide="plus"></i> Creer et obtenir la cle API
-                                </button>
-                            </div>
-
-                            <div class="settings-card">
-                                <div class="settings-card-header">
-                                    <div>
-                                        <div class="settings-card-title">Clients API</div>
-                                        <div class="settings-card-desc">Applications externees connectees a votre agent</div>
-                                    </div>
-                                </div>
-                                <div id="api-clients-list">
-                                    <div class="plugin-card">
-                                        <div class="plugin-icon"><i data-lucide="loader"></i></div>
-                                        <div class="plugin-info"><div class="plugin-name">Chargement...</div></div>
-                                    </div>
-                                </div>
-                            </div>
-
+                        <div class="settings-section" data-premium-only id="settings-integrations">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2080,7 +2070,7 @@
                         </div>
 
                         <!-- ═══ Plugins ═══ -->
-                        <div class="settings-section" id="settings-plugins">
+                        <div class="settings-section" data-premium-only id="settings-plugins">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2239,7 +2229,7 @@
                         </div>
 
                         <!-- ═══ Developer ═══ -->
-                        <div class="settings-section" id="settings-developer">
+                        <div class="settings-section" data-premium-only id="settings-developer">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2260,7 +2250,7 @@
                         </div>
 
                         <!-- ═══ Data ═══ -->
-                        <div class="settings-section" id="settings-data">
+                        <div class="settings-section" data-premium-only id="settings-data">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2420,7 +2410,7 @@
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
     <script src="/admin/js/appearance.js"></script>
-    <script src="/admin/js/settings.js?v=20261209a"></script>
+    <script src="/admin/js/settings.js?v=20261212a"></script>
     <script src="/admin/js/clients.js?v=20261212b"></script>
     <script src="/admin/js/clients-premium.js?v=1"></script>
     <script src="/admin/js/metrics.js?v=6"></script>

@@ -51,6 +51,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   l'**export/audit**.
 - Métriques et Services : déplacés dans **⭐ Premium** (pages, sidebar et liens
   croisés) ; les liens du dashboard gratuit ouvrent Premium.
+- Paramètres : gratuit = général/apparence/compte/sécurité/danger (dont le nom
+  de l'assistant) ; Premium = IA, intégrations (webhooks), plugins, développeur
+  et données. Les clients API sont retirés de Paramètres (module Apps).
 - API admin : `/admin/sources` expose `counts`, `last_seen`, `canary`,
   `priority` et `pool_base` pour la vue Premium.
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,

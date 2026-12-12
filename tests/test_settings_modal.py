@@ -70,3 +70,22 @@ def test_mobile_menu_has_groups_and_back_button():
     for name in ("renderSettingsMenu", "settingsSelect", "settingsBackToMenu"):
         assert f"function {name}" in js
     assert "mobile-detail" in js
+
+
+def test_settings_free_premium_split():
+    html = _html()
+    general = html.split('id="settings-general"')[1].split('id="settings-appearance"')[0]
+    ai = html.split('id="settings-ai"')[1].split('id="settings-integrations"')[0]
+    assert 'id="set-ai-name"' in general
+    assert 'id="set-ai-name"' not in ai
+    assert 'id="settings-premium-upsell"' in html
+    for section in ("ai", "integrations", "plugins", "developer", "data"):
+        assert f'data-settings="{section}" data-premium-only' in html
+        assert f'data-premium-only id="settings-{section}"' in html
+    assert 'id="new-app-name"' not in html
+    assert 'id="api-clients-list"' not in html
+    assert 'id="set-webhook-url"' in html
+    assert 'onclick="openSettingsModal()"' in html
+    css = _css()
+    assert "body:not(.premium-mode) .settings-section[data-premium-only]" in css
+    assert "body.premium-mode #settings-premium-upsell" in css

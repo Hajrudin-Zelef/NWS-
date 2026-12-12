@@ -164,7 +164,6 @@ async function loadSettings() {
     loadSecurity();
     loadPlugins();
     loadDeveloper();
-    loadApiClientsList();
 }
 
 async function loadAccount() {
@@ -491,111 +490,6 @@ async function saveDeveloper() {
         });
         toast('Parametres developpeur sauvegardes', 'success');
     } catch (e) { toast(e.message || 'Erreur', 'error'); }
-}
-
-async function loadApiClientsList() {
-    try {
-        const data = await api('/admin/clients');
-        const list = document.getElementById('api-clients-list');
-        if (!list) return;
-        if (!data.clients || data.clients.length === 0) {
-            list.innerHTML = '<div style="color:var(--text-muted);padding:var(--sp-4);text-align:center">Aucun client API configure</div>';
-            return;
-        }
-        list.innerHTML = data.clients.map(c => `
-            <div class="plugin-card">
-                <div class="plugin-icon"><i data-lucide="key"></i></div>
-                <div class="plugin-info">
-                    <div class="plugin-name">${escapeHtml(c.name)}</div>
-                    <div class="plugin-desc" style="font-family:var(--font-mono);font-size:var(--text-xs)">${c.api_key ? c.api_key.substring(0,8) + '...' + c.api_key.substring(c.api_key.length-4) : '••••••••'}</div>
-                </div>
-                <label class="toggle">
-                    <input type="checkbox" ${c.active ? 'checked' : ''} onchange="toggleClient('${c.id}', this.checked)">
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-        `).join('');
-        initIcons();
-    } catch (e) { console.error('[settings.js]', e); }
-}
-
-async function toggleClient(clientId, active) {
-    try {
-        if (active) {
-            await api(`/admin/clients/${clientId}/activate`, { method: 'POST' });
-        } else {
-            await api(`/admin/clients/${clientId}/deactivate`, { method: 'POST' });
-        }
-        toast(`Client ${active ? 'active' : 'desactive'}`, 'success');
-        loadApiClientsList();
-    } catch (e) { toast('Erreur', 'error'); }
-}
-
-async function createApp() {
-    const name = $('#new-app-name')?.value?.trim();
-    const desc = $('#new-app-desc')?.value?.trim() || '';
-    if (!name) { toast('Entrez un nom', 'error'); return; }
-    try {
-        const client = await api('/admin/clients', {
-            method: 'POST',
-            body: JSON.stringify({ name, description: desc }),
-        });
-        toast('Application creee', 'success');
-        $('#new-app-name').value = '';
-        $('#new-app-desc').value = '';
-        showApiKeyCard(client.name, client.api_key, client.client_secret);
-        loadApiClientsList();
-    } catch (e) { toast('Erreur', 'error'); }
-}
-
-function showApiKeyCard(name, key, secret) {
-    const existing = document.getElementById('new-apikey-card');
-    if (existing) existing.remove();
-    const card = document.createElement('div');
-    card.id = 'new-apikey-card';
-    card.className = 'settings-card';
-    card.style.borderColor = 'var(--success)';
-    card.innerHTML = `
-        <div class="settings-card-header">
-            <div>
-                <div class="settings-card-title" style="color:var(--success)">Credentials crees pour "${escapeHtml(name)}"</div>
-                <div class="settings-card-desc">Copiez-les maintenant, ils ne seront plus visibles !</div>
-            </div>
-        </div>
-        <div style="margin-bottom:var(--sp-3)">
-            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--sp-1);text-transform:uppercase;letter-spacing:0.05em">API Key</div>
-            <div style="display:flex;gap:var(--sp-2);align-items:center">
-                <input type="text" class="settings-form-input" value="${key}" readonly style="font-family:var(--font-mono);font-size:var(--text-sm);flex:1" id="apikey-display">
-                <button class="btn-save-settings" onclick="copyToClipboard('apikey-display')" style="white-space:nowrap">
-                    <i data-lucide="copy"></i> Copier
-                </button>
-            </div>
-            <div class="settings-form-hint">Header: <code>X-API-Key</code> ou <code>Authorization: Bearer ws_...</code></div>
-        </div>
-        ${secret ? `
-        <div>
-            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--sp-1);text-transform:uppercase;letter-spacing:0.05em">Client Secret (OAuth2)</div>
-            <div style="display:flex;gap:var(--sp-2);align-items:center">
-                <input type="text" class="settings-form-input" value="${secret}" readonly style="font-family:var(--font-mono);font-size:var(--text-sm);flex:1" id="clientsecret-display">
-                <button class="btn-save-settings" onclick="copyToClipboard('clientsecret-display')" style="white-space:nowrap">
-                    <i data-lucide="copy"></i> Copier
-                </button>
-            </div>
-            <div class="settings-form-hint">Utilisez avec <code>POST /oauth/token</code> pour obtenir un JWT</div>
-        </div>
-        ` : ''}
-    `;
-    const list = document.getElementById('api-clients-list');
-    list.parentNode.insertBefore(card, list);
-    initIcons();
-}
-
-function copyToClipboard(elementId) {
-    const input = document.getElementById(elementId);
-    if (input) {
-        navigator.clipboard.writeText(input.value);
-        toast('Copie !', 'success');
-    }
 }
 
 async function exportData() {

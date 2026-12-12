@@ -37,7 +37,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Logs | `logs.js` + `logs-basic.js` | Diagnostic (gratuit) / live, facettes, détail, inférence (Premium) |
 | Service (Premium) | `service.js` | Statut, redémarrage, arrêt, cache |
 | Métriques (Premium) | `metrics.js` + `observability.js` | Live, sources, budget, lenteurs, alertes |
-| Paramètres | `settings.js` | Général, apparence, IA, compte, sécurité, plugins, développeur, données, danger |
+| Paramètres | `settings.js` | Général/apparence/compte/sécurité (gratuit) + IA/intégrations/plugins/développeur/données (Premium) |
 | Documentation | `docs.html` | Documentation publique intégrée |
 
 La navigation est gérée par `admin/js/init.js`. Le chargement des modules est différé par page.
@@ -352,14 +352,27 @@ au rafraîchissement du navigateur.
 - Les paramètres affichent un rappel premium ; l'enrichissement corpus d'un client
   est refusé sans licence.
 
-### Paramètres
+### Paramètres (gratuit)
 
-- Sections sans rechargement.
-- 2FA avec secret TOTP affiché à l'activation.
-- Sessions actives.
-- Export des conversations.
-- Anonymisation des IP.
-- Zone danger.
+- **Général** : nom complet, nom d'affichage, langue, fuseau horaire et
+  **nom de l'assistant**.
+- **Apparence** : thème, taille de police, animations, largeur des messages.
+- **Compte** : mot de passe, sessions actives.
+- **Sécurité** : 2FA avec secret TOTP affiché à l'activation.
+- **Danger** : déconnexion globale, réinitialisation des préférences.
+- Les sections Premium sont masquées, avec une carte d'upsell.
+
+### Paramètres Premium
+
+- **IA** : system prompt, style de réponse, vitesse de recherche, marqueurs de
+  refus.
+- **Intégrations** : webhooks (les clients API sont gérés dans **Apps**).
+- **Plugins** : sources de recherche, modules métier.
+- **Développeur** : niveau de log.
+- **Données** : anonymisation IP, rétention, export, suppression de
+  l'historique.
+- Le **nom de l'assistant** reste dans **Général**, donc disponible dans les
+  deux versions.
 
 ---
 
