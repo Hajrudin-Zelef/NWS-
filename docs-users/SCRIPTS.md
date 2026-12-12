@@ -11,8 +11,19 @@
 | `scripts/gen_docs.py` | Génère un Markdown par fichier source |
 | `scripts/gen_api_docs.py` | Génère OpenAPI et la liste des endpoints |
 | `scripts/gen_config_docs.py` | Génère la référence de configuration |
+| `scripts/refresh_docs.sh` | Régénère docs privés + config + API et vérifie (à chaque push) |
 
 Commandes :
+
+```bash
+./scripts/refresh_docs.sh
+```
+
+`refresh_docs.sh` enchaîne `gen_docs.py --write`, `gen_config_docs.py`,
+`gen_api_docs.py` et `gen_docs.py --check`. À lancer **avant chaque commit/push**
+pour garder `docs/` (privé, gitignoré) à jour.
+
+Les générateurs peuvent aussi être lancés seuls :
 
 ```bash
 ./venv/bin/python scripts/gen_docs.py --write
