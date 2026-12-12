@@ -14,6 +14,10 @@ Le corpus est une base documentaire locale indexée pour la recherche plein text
 
 La base n'est jamais écrite. Toute modification passe par l'overlay.
 
+**Parcours** : synchronisation/overlay → index FTS5 → `/rag/search` (ou
+enrichissement de `/search`) → chunks classés. L'accès `/rag` est **premium**
+(licence d'instance) ; le corpus fourni est un **add-on payant** séparé.
+
 ---
 
 ## 2. Résolution d'un fichier
@@ -264,6 +268,9 @@ Le dossier `corpus/` (`CORPUS_DIR` par défaut) est **ignoré par git et par
 Docker** (`/corpus/` dans `.gitignore` et `.dockerignore`) : ne le commitez
 jamais et ne le copiez pas dans l'image. L'index et l'overlay
 (`data/corpus.sqlite`, `data/corpus-overlay/`) sont aussi exclus via `data/`.
+
+L'accès `/rag` est **premium** : une licence d'instance `nws-prem-…` est requise
+en plus de la clé client. Sans licence, `/rag/*` renvoie `402 Premium requis`.
 
 ### Mode Échelle
 

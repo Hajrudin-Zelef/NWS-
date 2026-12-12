@@ -59,6 +59,10 @@ curl -s -X POST http://127.0.0.1:4500/rag/search \
   -d '{"query":"installation","limit":3}'
 ```
 
+> **Premium** : `/rag` et `/deepsearch` exigent une **licence d'instance**
+> `nws-prem-…`. Sans licence, la requête renvoie `402 Premium requis`.
+> Activation : `POST /premium/license/activate` (session admin).
+
 ---
 
 ## 5. Vérifier les sources
@@ -67,6 +71,10 @@ curl -s -X POST http://127.0.0.1:4500/rag/search \
 2. Vérifier le groupe actif et le plafond payant.
 3. Tester une source avec **Tester** (appel réel).
 4. Désactiver une source si nécessaire.
+
+> Gratuit par défaut : **SearXNG** + Wikipédia/News/Research/Datasets. Les
+> providers payants (Tavily, Exa, Brave, Querit, LangSearch, You.com, Parallel,
+> Oxylabs) exigent une clé. DuckDuckGo et SerpApi ne sont pas disponibles.
 
 ---
 
@@ -77,6 +85,9 @@ Le corpus **n'est pas inclus** par défaut. Deux options :
 - **votre corpus** : copier/monter vos fichiers dans `CORPUS_DIR` ;
 - **corpus fourni** (add-on payant) : récupérer l'artefact privé, puis
   `python scripts/corpus_sync.py --repo <depot> --corpus <base> --apply`.
+
+> L'accès `/rag` est **premium** : une licence d'instance est requise en plus
+> de la clé client.
 
 L'index se construit au premier accès (`ensure_index`). Vérifier :
 

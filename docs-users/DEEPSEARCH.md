@@ -14,9 +14,12 @@ Contrairement au chat, il utilise **plusieurs sources** et un pipeline de synth�
 
 ## 2. Accès
 
-- `POST /deepsearch` : clé client avec scope `read` **et** plan autorisant le deepsearch.
-- `POST /admin/api/deepsearch/run` : session admin.
-- Plans : `standard` et `unlimited` ; `basic` est refusé en `403`.
+- **Licence d'instance premium obligatoire** : sans licence `nws-prem-…` active,
+  `POST /deepsearch` (et l'appel admin) → **`402 Premium requis`**.
+- `POST /deepsearch` : clé client avec scope `read`, **plan** autorisant le
+  deepsearch **et** licence premium.
+- `POST /admin/api/deepsearch/run` : session admin **et** licence premium.
+- Plans : `standard` et `unlimited` ; `basic` est refusé en `403` (même avec licence).
 - Budget épuisé : `402`.
 - Concurrence saturée : `429` avec `Retry-After: 2`.
 

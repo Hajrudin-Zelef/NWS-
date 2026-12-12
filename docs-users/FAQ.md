@@ -48,6 +48,40 @@ Dans `data/` : bases SQLite, settings, logs, overlay corpus. Voir [DATA_MODEL](.
 
 ---
 
+## Premium
+
+### Pourquoi `/rag` ou `/deepsearch` renvoie `402` ?
+
+Ces fonctions sont **premium** : il faut une **licence d'instance** `nws-prem-…`
+active, en plus de l'authentification. Sans licence, le cœur gratuit reste
+utilisable.
+
+### Comment activer le premium ?
+
+1. Recevoir la clé `nws-prem-…` de l'éditeur.
+2. Configurer `NWS_PREMIUM_PUBLIC_KEY` (clé **publique**, non secrète).
+3. `POST /premium/license/activate` avec `{"key": "nws-prem-…"}` (session admin).
+4. Vérifier `GET /premium/license/status` → `licensed: true`.
+
+### DuckDuckGo ou SerpApi sont-ils disponibles ?
+
+Non. Le gratuit repose sur **SearXNG** et les sources sans clé (Wikipédia, News
+RSS, Research, Datasets). Les providers payants sont Tavily, Exa, Brave, Querit,
+LangSearch, You.com, Parallel et Oxylabs.
+
+### Le search natif d'OpenAI/Anthropic est-il utilisé ?
+
+Non. L'application utilise ses propres sources via *function-calling*. Les clés
+OpenAI/Anthropic/DeepSeek/OpenRouter servent aux **modèles**, pas à activer un
+search natif du fournisseur.
+
+### Le corpus est-il inclus ?
+
+Non. Le corpus fourni est un **add-on payant**, livré hors dépôt et hors image.
+Voir [CORPUS](./CORPUS.md).
+
+---
+
 ## API
 
 ### Quelle authentification choisir ?

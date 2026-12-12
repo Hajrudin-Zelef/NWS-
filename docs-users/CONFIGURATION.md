@@ -102,6 +102,14 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 
 `PROVIDER`, `OPENROUTER_API_KEY`, `OPENCODE_API_KEY`, `DEEPSEEK_API_KEY`, `LITELLM_URL`, `LITELLM_API_KEY`, `LLM_MONTHLY_BUDGET_USD`, `LLM_BUDGET_PATH`, `MODELS_CACHE_PATH`.
 
+### Premium (licence d'instance)
+
+| Variable | Effet |
+|---|---|
+| `NWS_PREMIUM_PUBLIC_KEY` | Clé publique Ed25519 (DER/SPKI base64) pour vérifier la licence `nws-prem-…`. Non secrète. Sans elle, le premium reste désactivé. |
+| `NWS_PREMIUM_URL` | URL du service `nws-premium`. Si définie, `/rag/*` et `/deepsearch` sont **proxifiés** ; sinon les routes locales sont utilisées. |
+| `NWS_PREMIUM_JWT_SECRET` | Secret partagé pour le JWT court `X-NWS-Entitlement` entre l'app et le service premium. |
+
 ---
 
 ## 4. Ce qui est écrit et par qui
@@ -190,3 +198,19 @@ Le backend est choisi par variables d'environnement, sans changement de code.
 - Le **corpus fourni** (add-on payant) nécessite une licence et un accès privé ;
   il n'est jamais inclus dans le dépôt ni l'image.
 - L'index corpus est un fichier **SQLite** (artefact), même en mode Échelle.
+
+---
+
+## Premium
+
+- **Activation** : `POST /premium/license/activate` (session admin) avec
+  `{"key":"nws-prem-…"}`.
+- **Statut** : `GET /premium/license/status`.
+- **Révocation locale** : `POST /premium/license/revoke`.
+- **Entitlements** : `GET /entitlements` → `{premium, licensed, features, expires}`.
+- La **clé privée** ne quitte jamais le poste de l'éditeur ; seule la **clé
+  publique** est configurée sur l'instance.
+- Sans licence : `/rag/*` et `/deepsearch` → `402` ; enrichissement corpus de
+  `/search` forcé `off`.
+- **Service séparé** : `docker-compose.premium.yml` (image privée `nws-premium`,
+  hors dépôt). Voir [DEPLOYMENT](./DEPLOYMENT.md).

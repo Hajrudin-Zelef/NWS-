@@ -72,14 +72,18 @@ Un scope manquant renvoie `403 {"detail":"Scope insuffisant."}`.
 
 ## 3. Endpoints publics
 
-| Méthode | Chemin | Auth | Plan |
+| Méthode | Chemin | Auth | Accès |
 |---|---|---|---|
 | `POST` | `/chat` | `write` ou anonyme | Modèle autorisé |
 | `GET` | `/search` | `read` ou anonyme | — |
-| `POST` | `/rag/search` | `read` | — |
-| `GET` | `/rag/status` | `read` | — |
-| `GET` | `/rag/corpora` | `read` | — |
-| `POST` | `/deepsearch` | `read` + deepsearch | `standard`/`unlimited` |
+| `POST` | `/rag/search` | `read` | **Premium** |
+| `GET` | `/rag/status` | `read` | **Premium** |
+| `GET` | `/rag/corpora` | `read` | **Premium** |
+| `POST` | `/deepsearch` | `read` + deepsearch | **Premium** + `standard`/`unlimited` |
+| `GET` | `/premium/license/status` | session admin | — |
+| `POST` | `/premium/license/activate` | session admin | — |
+| `POST` | `/premium/license/revoke` | session admin | — |
+| `GET` | `/entitlements` | public | — |
 | `GET` | `/datasets` | `read` en production | — |
 | `GET` | `/threads` | `read` en production | — |
 | `GET` | `/threads/{id}` | `read` en production | — |
@@ -94,6 +98,11 @@ Un scope manquant renvoie `403 {"detail":"Scope insuffisant."}`.
 | `GET` | `/guides/file/{nom}.md` | public | document Markdown |
 | `POST` | `/feedback` | `read` ou session admin | — |
 | `GET` | `/c/{token}` | jeton signé | — |
+
+**Premium** = une **licence d'instance** `nws-prem-…` active, vérifiée hors-ligne
+(Ed25519), en plus des contrôles de scope/plan. Sans licence : `/rag/*` et
+`/deepsearch` renvoient **`402 Premium requis`**. Le corpus fourni par l'éditeur
+est un add-on payant séparé.
 
 ---
 
@@ -203,6 +212,8 @@ Voir [RAG_API](./RAG_API.md).
 
 Réponse : `corpusVersion`, `covered`, `quality`, `bm25Top`, `hits`, `query`, `entities`.
 
+Statuts : `200`, `401`, `402` (licence premium), `403` (scope).
+
 ---
 
 ## 7. `POST /deepsearch`
@@ -222,7 +233,7 @@ Voir [DEEPSEARCH](./DEEPSEARCH.md).
 Réponse : `answer`, `sources`, `coverage`, `fallback`, `model`, `usage`, `budget`,
 `request_id` (à conserver pour le feedback).
 
-Statuts : `200`, `401`, `402` (budget), `403` (plan), `429`.
+Statuts : `200`, `401`, `402` (budget **ou licence premium**), `403` (plan), `429`.
 
 ---
 
@@ -284,7 +295,7 @@ Index public des endpoints, sans authentification.
 | `400` | `{"detail":"..."}` | Requête invalide |
 | `401` | `{"detail":"Non authentifie."}` | Credential absent/invalide |
 | `403` | `{"detail":"Scope insuffisant."}` | Scope manquant |
-| `402` | `{"detail":"..."}` | Budget LLM épuisé |
+| `402` | `{"detail":"..."}` | Budget LLM épuisé **ou licence premium absente** |
 | `404` | `{"detail":"..."}` | Ressource inconnue |
 | `409` | `{"detail":"..."}` | Conflit de version corpus |
 | `413` | `{"error":"Request body too large."}` | Corps > 10 Ko |

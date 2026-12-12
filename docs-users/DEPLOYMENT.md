@@ -104,6 +104,26 @@ docker compose down
 
 Les données sont des montages de l'hôte (`DATA_HOST_DIR`, défaut `./data` ; corpus via `CORPUS_HOST_DIR`) : `docker compose down` ne les supprime pas. `down -v` ne touche que les volumes nommés (SearXNG, certbot).
 
+### Mode premium (optionnel)
+
+Le premium (`/rag`, `/deepsearch`) s'appuie sur un service **`nws-premium`**
+séparé, livré comme **image privée** (hors dépôt). Overlay Compose :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.premium.yml up -d
+```
+
+Prérequis dans `.env` :
+
+```dotenv
+NWS_PREMIUM_PUBLIC_KEY=<clé publique Ed25519 DER/SPKI base64>
+NWS_PREMIUM_JWT_SECRET=<secret partagé>
+```
+
+Le service partage `/app/data` (licence, settings) et monte le corpus en lecture
+seule. Sans licence active, `/rag` et `/deepsearch` renvoient `402`. L'image
+`nws-premium` n'est pas dans le dépôt public.
+
 ### Bind mounts de développement
 
 Le fichier `docker-compose.override.yml` monte :

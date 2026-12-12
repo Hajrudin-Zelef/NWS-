@@ -6,6 +6,15 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### Premium
+
+- Licence d'instance `nws-prem-…` (Ed25519, payload v3) : `/rag/*` et
+  `/deepsearch` renvoient `402` sans licence ; enrichissement corpus forcé `off`.
+- Endpoints `GET /premium/license/status`, `POST /premium/license/activate`,
+  `POST /premium/license/revoke`, `GET /entitlements`.
+- Service `nws-premium` séparé (image privée) + proxy `/rag`/`/deepsearch` +
+  `docker-compose.premium.yml`.
+
 ### Build & distribution
 
 - Docker : `PIP_INDEX_URL` en `--build-arg` (défaut PyPI, miroir possible).

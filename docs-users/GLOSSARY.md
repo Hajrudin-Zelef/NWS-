@@ -56,11 +56,18 @@
 
 ## L
 
+**Licence d'instance** — Autorisation premium signée (`nws-prem-…`) liée à
+l'installation, vérifiée hors-ligne ; débloque `/rag` et `/deepsearch`.
+
 **LLM** — Grand modèle de langage utilisé pour le raisonnement et la synthèse.
 
 ## M
 
 **MoE** — Mixture of Experts ; ici, routage par intention et sélection de sources.
+
+## N
+
+**nws-prem-** — Préfixe des clés de licence premium NWS (payload v3 signé Ed25519).
 
 ## O
 
@@ -71,6 +78,9 @@
 ## P
 
 **Plan** — Niveau d'accès d'un client : `basic`, `standard`, `unlimited`.
+
+**Premium** — Fonctions payantes de l'instance (`/rag`, `/deepsearch`,
+enrichissement corpus), activées par une licence d'instance.
 
 **Prompt système** — Instructions permanentes données au modèle.
 

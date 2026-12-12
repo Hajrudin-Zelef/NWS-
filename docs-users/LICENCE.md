@@ -19,6 +19,14 @@ Sont interdits sans autorisation écrite préalable :
 - la publication du code source ou d'une version modifiée ;
 - le retrait des mentions de copyright et de licence.
 
+## Modules premium
+
+Certaines fonctions (`/rag`, `/deepsearch`) et le **corpus fourni** sont des
+modules **premium** soumis à une licence d'instance distincte. Leur activation
+exige une clé `nws-prem-…` valide. Toute activation sans licence, tout
+contournement du contrôle de licence, toute copie ou redistribution de
+l'artefact premium (module ou corpus) est interdit.
+
 ## Composants tiers
 
 Le logiciel s'appuie sur des paquets open source. Leurs licences restent la

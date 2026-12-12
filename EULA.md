@@ -20,7 +20,10 @@ infrastructure.
 Le Client ne peut pas :
 - revendre, redistribuer ou mettre à disposition le Logiciel à un tiers ;
 - publier le code source ou une version dérivée ;
-- retirer les mentions de copyright ou de licence.
+- retirer les mentions de copyright ou de licence ;
+- activer les modules **premium** (`/rag`, `/deepsearch`) sans licence valide,
+  ou contourner leur contrôle de licence ;
+- copier ou redistribuer l'artefact premium (module `nws-premium` ou corpus).
 
 ## 4. Services tiers et clés API
 

@@ -18,6 +18,22 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 
 ---
 
+## Gratuit / Premium
+
+| Fonction | Gratuit | Premium |
+|---|---|---|
+| `/search` (SearXNG + sources sans clé) | ✅ | ✅ |
+| `/chat` (clé LLM côté serveur) | ✅ | ✅ |
+| `/rag/*` (corpus) | ❌ `402` | ✅ |
+| `/deepsearch` (corpus + web) | ❌ `402` | ✅ |
+| Enrichissement corpus de `/search` | ❌ | ✅ |
+
+**Premium** = une **licence d'instance** `nws-prem-…` active (compte premium),
+en plus du plan du client. Voir [CONFIGURATION](./CONFIGURATION.md#premium) et
+[DEEPSEARCH](./DEEPSEARCH.md).
+
+---
+
 ## Démarrage rapide
 
 ### Docker
@@ -108,6 +124,10 @@ Guide complet : [INSTALL](./INSTALL.md).
 | Datasets | Données | non | data |
 
 Les modules GitHub et YouTube existent encore mais ne sont plus routés.
+
+DuckDuckGo et SerpApi ne sont **pas** disponibles. Le search natif des
+fournisseurs LLM (OpenAI/Anthropic/DeepSeek/OpenRouter) n'est **pas** utilisé :
+l'application s'appuie sur ces sources via son propre *function-calling*.
 
 ---
 

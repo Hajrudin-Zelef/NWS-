@@ -27,6 +27,16 @@ Le registre contient **14 sources** sélectionnables. Les modules `github` et `y
 
 Les quotas sont des valeurs de registre, pas une facturation réelle. Le coût déclaré (`free`/`paid`) sert au routage et à l'administration.
 
+**Gratuit par défaut** : SearXNG et les sources sans clé (Wikipédia, News RSS,
+Research, Datasets). Les providers payants (Tavily, Exa, Brave, Querit,
+LangSearch, You.com, Parallel, Oxylabs) nécessitent une **clé** et sont soumis
+au plafond quotidien.
+
+**Non disponibles dans cette version** : DuckDuckGo, SerpApi, Perplexity, YaCy…
+(voir §7). Le **search natif** des fournisseurs LLM (OpenAI, Anthropic, DeepSeek,
+OpenRouter) **n'est pas utilisé** : l'application s'appuie sur les sources
+ci-dessus via son propre *function-calling*.
+
 ---
 
 ## 2. Groupes
@@ -140,7 +150,8 @@ Les éléments suivants ne sont **pas** des sources actives :
 
 - GitHub (module conservé, non routé) ;
 - YouTube (module conservé, non routé) ;
-- Perplexity, DuckDuckGo, YaCy, Firecrawl, Just Scrape, Bright Data, Agent Reach.
+- Perplexity, DuckDuckGo, **SerpApi**, YaCy, Firecrawl, Just Scrape, Bright Data,
+  Agent Reach.
 
 Le prompt système peut encore mentionner d'anciennes sources : c'est un reliquat documentaire, pas une capacité disponible.
 

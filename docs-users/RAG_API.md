@@ -4,6 +4,13 @@
 
 ---
 
+**En bref.** Le corpus est un ensemble de fichiers indexé en **SQLite FTS5**.
+La recherche renvoie des *chunks* classés (`hits`) avec `covered`/`quality` ;
+l'application cliente injecte les extraits dans son prompt. Le retrieval est
+**fail-open** : une erreur interne renvoie un résultat vide, pas une `500`.
+
+---
+
 ## 1. Endpoints
 
 | Méthode | Chemin | Auth | Description |
@@ -14,6 +21,13 @@
 | `GET` | `/c/{token}` | jeton signé | Contenu public d'un chunk |
 
 L'authentification est **obligatoire** sur `/rag/*`. Le retrieval est **fail-open** : une erreur interne renvoie `200` avec un résultat vide, pas une `500`.
+
+### Accès premium
+
+`/rag/*` exige une **licence d'instance premium** `nws-prem-…` active, en plus
+de la clé client et du scope `read`. Sans licence : **`402 Premium requis`**.
+Le corpus fourni par l'éditeur est un **add-on payant** livré hors dépôt/image
+(voir [CORPUS](./CORPUS.md)).
 
 ---
 

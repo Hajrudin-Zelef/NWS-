@@ -68,6 +68,21 @@ Un scope manquant produit `403 {"detail":"Scope insuffisant."}`.
 - Changer de plan réaligne le rate limit.
 - Le tier `free` reste toujours autorisé, mais les modèles gratuits peuvent être indisponibles hors OpenCode.
 
+### Licence d'instance premium
+
+Les fonctions **premium** (`/rag/*`, `/deepsearch`, enrichissement corpus de
+`/search`) exigent une **licence d'instance** `nws-prem-…` active, vérifiée
+hors-ligne (Ed25519), **en plus** du plan du client :
+
+- sans licence : `/rag/*` et `/deepsearch` → **`402 Premium requis`** ; les modes
+  d'enrichissement `corpus`/`deep` sont **forcés `off`** ;
+- avec licence : `/deepsearch` exige toujours un plan `standard`/`unlimited` ;
+  `/rag/*` exige une clé client avec le scope `read`.
+
+La clé privée de signature reste chez l'éditeur ; seule la clé publique est
+configurée sur l'instance (`NWS_PREMIUM_PUBLIC_KEY`). Voir
+[CONFIGURATION](./CONFIGURATION.md) et [DEEPSEARCH](./DEEPSEARCH.md).
+
 ---
 
 ## 5. Rate limiting
@@ -128,6 +143,9 @@ Le mode d'enrichissement d'un client contrôle l'usage du corpus dans `/search` 
 | `deep` | Enrichissement corpus plus large |
 
 Le réglage est stocké par client et appliqué dans la route `/search`.
+
+> Sans licence d'instance premium, les modes `corpus` et `deep` sont ignorés et
+> le mode effectif est `off`.
 
 ---
 

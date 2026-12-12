@@ -110,6 +110,11 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 - Doublons et déduplication.
 - Réindexation avec chronomètre.
 
+> **Licence** : Corpus et Deepsearch sont **premium**. Sans licence d'instance
+> active, les routes renvoient `402`. Activation :
+> `POST /premium/license/activate` (session admin) ; statut :
+> `GET /premium/license/status`.
+
 ### Paramètres
 
 - Sections sans rechargement.

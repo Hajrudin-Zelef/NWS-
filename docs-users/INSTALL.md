@@ -156,6 +156,11 @@ python scripts/corpus_sync.py --repo <depot> --corpus <base> --apply
 
 L'index se construit au premier accès. Voir [CORPUS](./CORPUS.md).
 
+> **Premium** : `/rag` et `/deepsearch` exigent une **licence d'instance**.
+> Configurer `NWS_PREMIUM_PUBLIC_KEY` (clé publique, non secrète), puis activer
+> la licence (`POST /premium/license/activate`, session admin). Sans licence,
+> les routes renvoient `402`.
+
 ---
 
 ## 6. Vérifications
