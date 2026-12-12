@@ -1,7 +1,7 @@
 // Activité gratuite — santé opérationnelle sur 24 h.
 // L'Activité Premium (activity.js) garde explorer, tendances, coûts, détail et export.
 
-const ACTB = { timer: null, data: null };
+const ACTB = { timer: null, data: null, offset: 0, limit: 10 };
 
 function actbEsc(v) {
     return typeof escapeHtml === 'function' ? escapeHtml(String(v ?? '')) : String(v ?? '');
@@ -36,7 +36,18 @@ function actbPill(status) {
 
 function activityBasicFilter() {
     clearTimeout(ACTB.timer);
+    ACTB.offset = 0;
     ACTB.timer = setTimeout(() => loadActivityBasic(), 250);
+}
+
+function activityBasicStatus() {
+    ACTB.offset = 0;
+    loadActivityBasic();
+}
+
+function activityBasicPage(dir) {
+    ACTB.offset = Math.max(0, ACTB.offset + dir * ACTB.limit);
+    loadActivityBasic();
 }
 
 async function loadActivityBasic() {
@@ -46,7 +57,9 @@ async function loadActivityBasic() {
 
     const status = document.getElementById('actb-status')?.value || '';
     const q = (document.getElementById('actb-search')?.value || '').trim();
-    const logParams = new URLSearchParams({ range: '24h', limit: '50', ai: '0' });
+    const logParams = new URLSearchParams({
+        range: '24h', limit: String(ACTB.limit), offset: String(ACTB.offset), ai: '0',
+    });
     if (status) logParams.set('status', status);
     if (q) logParams.set('q', q);
 
@@ -118,10 +131,13 @@ function renderActivityBasic() {
     }
 
     const rows = Array.isArray(calls?.items) ? calls.items : [];
+    const total = Number(calls?.total || rows.length);
     if (!rows.length) {
         body.innerHTML = '<div class="act-empty">Aucun appel sur la période.</div>';
         return;
     }
+    const from = ACTB.offset + 1;
+    const to = Math.min(ACTB.offset + ACTB.limit, total);
     body.innerHTML = `<div class="act-wrap"><table class="act-table">
         <thead><tr><th>Heure</th><th>Statut</th><th>Route</th><th>Application</th><th>Durée</th></tr></thead>
         <tbody>${rows.map((r) => `
@@ -133,5 +149,11 @@ function renderActivityBasic() {
                 <td>${actbMs(r.duration_ms)}</td>
             </tr>`).join('')}</tbody>
     </table></div>
-    <div class="act-pager"><span>${actbN(rows.length)} / ${actbN(calls?.total || rows.length)} appels</span></div>`;
+    <div class="act-pager">
+        <span>${from}–${to} sur ${actbN(total)}</span>
+        <span>
+            <button class="btn btn-sm btn-secondary" ${ACTB.offset <= 0 ? 'disabled' : ''} onclick="activityBasicPage(-1)">Précédent</button>
+            <button class="btn btn-sm btn-secondary" ${to >= total ? 'disabled' : ''} onclick="activityBasicPage(1)">Suivant</button>
+        </span>
+    </div>`;
 }

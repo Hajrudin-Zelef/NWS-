@@ -57,7 +57,7 @@ catégories, la plage temporelle, le détail, le mode Inférence et l'export.
 Fichier : `data/api_calls.db`.
 
 Dans l'admin, **Activité** (gratuit) montre la santé opérationnelle sur **24 h**
-et les **50 derniers appels** ; **Activité Premium** ajoute tokens/coût, top
+et les **derniers appels paginés par 10** ; **Activité Premium** ajoute tokens/coût, top
 modèles/apps/IP/routes, explorer, tendances, appels lents, journal complet avec
 facettes, détail et export.
 

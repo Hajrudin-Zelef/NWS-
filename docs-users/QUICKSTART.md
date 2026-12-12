@@ -115,7 +115,7 @@ Alternative API : `POST /premium/license/activate` (session admin).
 ## 8. Observer
 
 - **Dashboard** : santé opérationnelle (gratuit), analytique LLM (Premium).
-- **Activité** : 50 derniers appels (gratuit), analyse complète (Premium).
+- **Activité** : appels paginés par 10 (gratuit), analyse complète (Premium).
 - **Métriques** : live, sources, budget, alertes.
 - **Logs** : diagnostic (gratuit), live/facettes/détail (Premium).
 

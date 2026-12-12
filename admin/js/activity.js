@@ -2,7 +2,7 @@
 const ACT = {
     tab: 'overview', range: '24h',
     ex: { metric: 'requests', group: 'model', top: 8 },
-    lg: { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 50, sort: 'ts', dir: 'desc' },
+    lg: { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 10, sort: 'ts', dir: 'desc' },
     facets: {}, ai: 0, auto: null, ids: [], cur: null,
 };
 const ACT_COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316', '#eab308', '#6366f1'];
@@ -177,7 +177,7 @@ async function actExplore() {
 /* ── Logs ── */
 function actGoLogs(kind, v) {
     if (!v || v === '—') return;
-    ACT.lg = { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 50, sort: ACT.lg.sort, dir: ACT.lg.dir };
+    ACT.lg = { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 10, sort: ACT.lg.sort, dir: ACT.lg.dir };
     if (kind === 'route') ACT.lg.q = v; else ACT.lg[kind] = v;
     actTab('logs');
 }

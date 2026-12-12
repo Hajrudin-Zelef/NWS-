@@ -79,6 +79,12 @@ def test_premium_dashboard_uses_activity_tokens():
     assert "#page-premium-dashboard" in css
 
 
+def test_premium_activity_uses_activity_tokens():
+    css = (ROOT / "admin" / "premium.css").read_text(encoding="utf-8")
+    tokens = next(line for line in css.splitlines() if "--act-bd:" in line)
+    assert "#page-premium-activity" in tokens
+
+
 def test_premium_mode_persists_across_refresh():
     js = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
     assert "nws.premiumMode" in js
@@ -101,6 +107,13 @@ def test_activity_basic_contract():
     assert "/admin/api/activity/overview?range=24h" in js
     assert "/admin/api/activity/logs" in js
     assert "/admin/api/activity/export" not in js
+    assert "activityBasicPage" in js
+    assert "limit: 10" in js
+
+
+def test_activity_journal_paginates_by_10():
+    js = (ROOT / "admin" / "js" / "activity.js").read_text(encoding="utf-8")
+    assert "limit: 10" in js
 
 
 def test_logs_basic_contract():

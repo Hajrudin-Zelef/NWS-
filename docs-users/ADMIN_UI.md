@@ -100,7 +100,7 @@ au rafraîchissement du navigateur.
 - Fenêtre fixe de **24 h**.
 - KPI : requêtes, taux d'erreur, latence p50/p95.
 - Graphe succès / erreurs et dernières erreurs.
-- **50 derniers appels** : filtre Tous/Erreurs, recherche route/app, refresh manuel.
+- **Derniers appels paginés par 10** : filtre Tous/Erreurs, recherche route/app, refresh manuel.
 
 ### Activité Premium
 
@@ -108,7 +108,7 @@ au rafraîchissement du navigateur.
   top modèles/apps/IP/routes.
 - Onglets **Explorer**, **Tendances**, **Appels lents**, **Journal des appels**,
   **Feedback**.
-- Journal complet : facettes modèle/app/IP, tri, pagination, **drawer**
+- Journal complet : facettes modèle/app/IP, tri, pagination 10/page, **drawer**
   (request_id, waterfall, logs serveur), **export CSV/JSON**.
 - Plage 1 h → 30 j, filtre appels IA, auto-refresh 10 s.
 - Badge des erreurs récentes dans le menu.
@@ -119,7 +119,7 @@ au rafraîchissement du navigateur.
 | KPI requêtes / erreurs / p50 / p95 | ✅ | ✅ |
 | Graphe succès / erreurs | ✅ | ✅ |
 | Dernières erreurs | ✅ | ✅ |
-| 50 derniers appels (statut, recherche) | ✅ | ✅ |
+| Derniers appels paginés par 10 (statut, recherche) | ✅ | ✅ |
 | Tokens / coût / cache hit | ❌ | ✅ |
 | Top modèles/apps/IP/routes | ❌ | ✅ |
 | Explorer / Tendances / Appels lents | ❌ | ✅ |
