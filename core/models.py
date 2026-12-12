@@ -39,6 +39,10 @@ PROVIDER_CONFIG: dict[str, dict[str, str]] = {
         "base_url": "https://integrate.api.nvidia.com/v1",
         "api_key_env": "NIM_API_KEY",
     },
+    "cetas": {
+        "base_url": "",
+        "api_key_env": "FREELLM_API_KEY",
+    },
 }
 
 _FAST_PATH_TOOL_TIMEOUT = 5.0
@@ -235,8 +239,13 @@ def _get_client(model: str, timeout: float = 30.0, provider: str = None) -> Open
         api_key = get_secret(provider_cfg["api_key_env"])
         if not api_key:
             raise RuntimeError(f"Variable {provider_cfg['api_key_env']} non definie.")
+        base_url = provider_cfg["base_url"]
+        if provider == "cetas":
+            base_url = os.getenv("CETAS_URL", "").strip()
+            if not base_url:
+                raise RuntimeError("CETAS_URL non definie.")
         client = OpenAI(
-            base_url=provider_cfg["base_url"],
+            base_url=base_url,
             api_key=api_key,
             timeout=timeout,
             max_retries=0,
@@ -262,8 +271,13 @@ def _get_async_client(model: str, timeout: float = 30.0, provider: str = None) -
         api_key = get_secret(provider_cfg["api_key_env"])
         if not api_key:
             raise RuntimeError(f"Variable {provider_cfg['api_key_env']} non definie.")
+        base_url = provider_cfg["base_url"]
+        if provider == "cetas":
+            base_url = os.getenv("CETAS_URL", "").strip()
+            if not base_url:
+                raise RuntimeError("CETAS_URL non definie.")
         client = AsyncOpenAI(
-            base_url=provider_cfg["base_url"],
+            base_url=base_url,
             api_key=api_key,
             timeout=timeout,
             max_retries=0,

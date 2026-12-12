@@ -115,6 +115,9 @@ Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
   provider (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, etc.).
 - **Endpoint custom** : `CUSTOM_LLM_URL` + `CUSTOM_LLM_MODEL` +
   `CUSTOM_LLM_API_KEY`, routé en OpenAI-compatible.
+- **Cetas / FreeLLMAPI** : gateway OpenAI-compatible, URL dans `CETAS_URL`,
+  clé `FREELLM_API_KEY`, modèle `cetas:auto` (`auto`). Endpoints exposés :
+  `/chat/completions`, `/responses`, `/messages` (Anthropic) et `/embeddings`.
 - `LITELLM_URL`/`LITELLM_API_KEY` restent utilisés pour un **proxy LiteLLM**
   (alias de modèle sans préfixe) et pour la traduction cross-lingue.
 - Les valeurs masquées (`abcd***`, `***`, `...`) ne sont **jamais**

@@ -46,6 +46,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   des modèles EOL `gpt-oss-20b`, `gemma-4-31b-it`, `muse-glimmer-30b` (410).
 - Clés API : les valeurs masquées (`abcd***`) ne sont plus réenregistrées par
   erreur lors d’un clic sur Sauvegarder.
+- LLM : provider **Cetas / FreeLLMAPI** (`CETAS_URL`, modèle `cetas:auto`,
+  clé `FREELLM_API_KEY`).
 - RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
   l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes

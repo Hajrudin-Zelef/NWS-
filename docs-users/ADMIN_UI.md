@@ -262,8 +262,8 @@ au rafraîchissement du navigateur.
 
 ### Clés API Premium
 
-- Ajoute **FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok,
-  Qwen, Xiaomi Mimo**, endpoint custom et **LiteLLM** (`URL`, clé et
+- Ajoute **FreeLLMAPI / Cetas, Mistral, OpenCode Go/Zen, Anthropic, OpenAI,
+  Grok, Qwen, Xiaomi Mimo**, endpoint custom et **LiteLLM** (`URL`, clé et
   `LITELLM_MODEL`).
 - **OpenCode Go** est annoté « via LiteLLM (en-tête) ».
 - **Groq** et **Nim** sont natifs (sans LiteLLM).

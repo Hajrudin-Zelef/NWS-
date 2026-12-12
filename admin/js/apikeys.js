@@ -13,7 +13,7 @@ const API_KEY_FIELDS = [
     { id: 'DEEPSEEK_API_KEY', group: 'llm', tier: 'free', label: 'DeepSeek', icon: 'brain', color: 'primary', sub: 'API DeepSeek', placeholder: 'sk-...' },
     { id: 'GROQ_API_KEY', group: 'llm', tier: 'free', label: 'Groq', icon: 'zap', color: 'warning', sub: 'Inférence rapide', placeholder: 'gsk_...' },
     // LLM — Premium
-    { id: 'FREELLM_API_KEY', group: 'llm', tier: 'premium', label: 'FreeLLMAPI', icon: 'sparkles', color: 'secondary', sub: 'Passerelle FreeLLMAPI', placeholder: '...' },
+    { id: 'FREELLM_API_KEY', group: 'llm', tier: 'premium', label: 'FreeLLMAPI / Cetas', icon: 'sparkles', color: 'secondary', sub: 'Gateway Cetas (URL via CETAS_URL)', placeholder: '...' },
     { id: 'MISTRAL_API_KEY', group: 'llm', tier: 'premium', label: 'Mistral', icon: 'wind', color: 'warning', sub: 'API Mistral', placeholder: '...' },
     { id: 'OPENCODE_API_KEY', group: 'llm', tier: 'premium', label: 'OpenCode Go / Zen', icon: 'terminal', color: 'primary', sub: 'Go via LiteLLM (en-tête)', placeholder: 'sk-opencode-...' },
     { id: 'ANTHROPIC_API_KEY', group: 'llm', tier: 'premium', label: 'Anthropic', icon: 'brain', color: 'warning', sub: 'Claude', placeholder: 'sk-ant-...' },
@@ -30,6 +30,7 @@ const API_KEY_FIELDS = [
     { id: 'OXYLABS_API_KEY', group: 'web', tier: 'free', label: 'Oxylabs', icon: 'search', color: 'warning', sub: 'Recherche structuree', placeholder: '...' },
     { id: 'FIRECRAWL_API_KEY', group: 'web', tier: 'free', label: 'Firecrawl', icon: 'flame', color: 'warning', sub: 'Recherche + extraction', placeholder: 'fc-...' },
     // Passerelle / custom — Premium
+    { id: 'CETAS_URL', group: 'gateway', tier: 'premium', label: 'Cetas URL', icon: 'route', color: 'secondary', sub: 'Gateway Cetas OpenAI-compatible', placeholder: 'https://votre-gateway/v1', type: 'text' },
     { id: 'LITELLM_URL', group: 'gateway', tier: 'premium', label: 'LiteLLM URL', icon: 'route', color: 'warning', sub: 'Passerelle OpenAI-compatible', placeholder: 'http://127.0.0.1:4000/v1', type: 'text' },
     { id: 'LITELLM_API_KEY', group: 'gateway', tier: 'premium', label: 'LiteLLM API Key', icon: 'key', color: 'warning', sub: 'Clé de la passerelle', placeholder: 'sk-litellm-...' },
     { id: 'LITELLM_MODEL', group: 'gateway', tier: 'premium', label: 'LiteLLM modele', icon: 'cpu', color: 'warning', sub: 'ex. mistral/mistral-large-latest', placeholder: 'mistral/mistral-large-latest', type: 'text' },
@@ -63,6 +64,7 @@ const PROVIDER_LOGOS = {
     XAI_API_KEY: '/admin/img/providers/llm/grok.png',
     QWEN_API_KEY: '/admin/img/providers/llm/qwen.svg',
     MIMO_API_KEY: '/admin/img/providers/llm/xiaomi-mimo.svg',
+    CETAS_URL: '/admin/img/providers/llm/freellmapi.svg',
     LITELLM_URL: '/admin/img/providers/a-part/litellm.svg',
     LITELLM_API_KEY: '/admin/img/providers/a-part/litellm.svg',
     LITELLM_MODEL: '/admin/img/providers/a-part/litellm.svg',

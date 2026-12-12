@@ -127,6 +127,14 @@ Modèles statiques proposés dans **Modèles** :
 
 > Éviter `mistral-medium-latest` (déprécié).
 
+### Cetas / FreeLLMAPI (natif)
+- `cetas:auto` — gateway OpenAI-compatible (`CETAS_URL`), modèle `auto`,
+  clé `FREELLM_API_KEY`.
+- Endpoints gateway : `/chat/completions`, `/responses`, `/messages`
+  (Anthropic), `/embeddings`.
+- Si un modèle précis est requis, utiliser `litellm:custom` ou
+  `CUSTOM_LLM_URL`/`CUSTOM_LLM_MODEL`.
+
 ### Autres providers LiteLLM
 - `litellm:custom` — modèle défini par `LITELLM_MODEL`
   (`anthropic/...`, `openai/...`, `xai/...`, `dashscope/...`, etc.)

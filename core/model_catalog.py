@@ -71,6 +71,8 @@ STATIC_MODELS: list[dict] = [
     _static("nim:nvidia/nemotron-3.5-lightning-30b-a3b", "NIM - Nemotron 3.5 Lightning 30B", "nim", "eco"),
     _static("nim:poolside/laguna-xs-2.1", "NIM - Laguna XS 2.1 (code)", "nim", "eco"),
     _static("nim:minimaxai/minimax-m3.1-flash", "NIM - MiniMax M3.1 Flash", "nim", "eco"),
+    # Cetas / FreeLLMAPI gateway (OpenAI-compatible)
+    _static("cetas:auto", "Cetas / FreeLLMAPI (auto)", "cetas", "eco"),
 ]
 
 
