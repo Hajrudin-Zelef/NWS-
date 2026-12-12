@@ -49,6 +49,34 @@ const API_KEY_FIELDS = [
     { id: 'BOSSZHIPIN_COOKIES_FILE', group: 'agent-reach', tier: 'premium', label: 'Bosszhipin', icon: 'briefcase', color: 'success', sub: 'Cookies navigateur', placeholder: '~/.agent-reach/bosszhipin_cookies.txt' },
 ];
 
+const PROVIDER_LOGOS = {
+    NIM_API_KEY: '/admin/img/providers/llm/nim.svg',
+    OPENROUTER_API_KEY: '/admin/img/providers/llm/openrouter.svg',
+    DEEPSEEK_API_KEY: '/admin/img/providers/llm/deepseek.svg',
+    GROQ_API_KEY: '/admin/img/providers/llm/groq.png',
+    MISTRAL_API_KEY: '/admin/img/providers/llm/mistral.svg',
+    OPENCODE_API_KEY: '/admin/img/providers/llm/opencode-go.png',
+    ANTHROPIC_API_KEY: '/admin/img/providers/llm/anthropic.svg',
+    OPENAI_API_KEY: '/admin/img/providers/llm/openai.png',
+    XAI_API_KEY: '/admin/img/providers/llm/grok.png',
+    QWEN_API_KEY: '/admin/img/providers/llm/qwen.svg',
+    MIMO_API_KEY: '/admin/img/providers/llm/xiaomi-mimo.svg',
+    LITELLM_URL: '/admin/img/providers/a-part/litellm.png',
+    LITELLM_API_KEY: '/admin/img/providers/a-part/litellm.png',
+    CUSTOM_LLM_URL: '/admin/img/providers/llm/endpoint-custom.svg',
+    CUSTOM_LLM_MODEL: '/admin/img/providers/llm/endpoint-custom.svg',
+    CUSTOM_LLM_API_KEY: '/admin/img/providers/llm/endpoint-custom.svg',
+    TAVILY_API_KEY: '/admin/img/providers/web-search/tavily.png',
+    BRAVE_API_KEY: '/admin/img/providers/web-search/brave.svg',
+    EXA_API_KEY: '/admin/img/providers/web-search/exa.png',
+    YOUCOM_API_KEY: '/admin/img/providers/web-search/you-com.png',
+    PARALLEL_API_KEY: '/admin/img/providers/web-search/parallel.png',
+    OXYLABS_API_KEY: '/admin/img/providers/web-search/oxylabs.png',
+    FIRECRAWL_API_KEY: '/admin/img/providers/web-search/firecrawl.png',
+    SEARXNG_URL: '/admin/img/providers/a-part/searxng.svg',
+    SEARXNG_API_KEY: '/admin/img/providers/a-part/searxng.svg',
+};
+
 function buildProviderFields(field) {
     const isPassword = field.type !== 'text';
     const eyeBtn = isPassword
@@ -77,9 +105,14 @@ function buildProviderFields(field) {
 
 function buildProviderItem(field) {
     const fields = buildProviderFields(field);
+    const logo = PROVIDER_LOGOS[field.id] || '';
+    const iconClass = logo ? 'has-logo' : (field.color || 'success');
+    const iconHtml = logo
+        ? '<img class="apikeys-provider-logo" src="' + logo + '" alt="" loading="lazy">'
+        : '<i data-lucide="' + (field.icon || 'key') + '"></i>';
     return '<details class="apikeys-provider">' +
         '<summary>' +
-            '<div class="apikeys-field-icon ' + (field.color || 'success') + '"><i data-lucide="' + (field.icon || 'key') + '"></i></div>' +
+            '<div class="apikeys-field-icon ' + iconClass + '">' + iconHtml + '</div>' +
             '<div class="apikeys-field-meta">' +
                 '<div class="apikeys-field-name">' + field.label + '</div>' +
                 '<div class="apikeys-field-sub">' + (field.sub || '') + '</div>' +

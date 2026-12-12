@@ -234,7 +234,8 @@ async function premiumSourcesLoad() {
             <div class="toggle-row">
                 <div class="toggle-info">
                     <div class="toggle-name">
-                        ${escapeHtml(source.name)}
+                        ${typeof SOURCE_LOGOS !== 'undefined' && SOURCE_LOGOS[source.name] ? `<img class="source-logo" src="${SOURCE_LOGOS[source.name]}" alt="" loading="lazy">` : ''}
+                        <span class="toggle-name-text">${escapeHtml(source.name)}</span>
                         ${typeof sourceBadges === 'function' ? sourceBadges(source) : ''}
                     </div>
                     <div class="toggle-desc">${escapeHtml(source.description || '')}</div>

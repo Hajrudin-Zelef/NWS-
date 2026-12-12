@@ -1,0 +1,55 @@
+# PROVIDER_LOGOS — Logos fournisseurs
+
+Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
+`admin/img/providers/`.
+
+## LLM
+
+| Fournisseur | Fichier | Note |
+|---|---|---|
+| Nim | `llm/nim.svg` | Simple Icons « NVIDIA » |
+| OpenRouter | `llm/openrouter.svg` | Simple Icons |
+| DeepSeek | `llm/deepseek.svg` | Simple Icons |
+| Groq | `llm/groq.png` | apple-touch-icon groq.com |
+| FreeLLMAPI | — | **logo manquant**, fallback icône |
+| Mistral | `llm/mistral.svg` | Simple Icons |
+| OpenCode Go | `llm/opencode-go.png` | apple-touch-icon opencode.ai |
+| OpenCode Zen | `llm/opencode-zen.png` | même marque que Go |
+| Anthropic | `llm/anthropic.svg` | Simple Icons |
+| OpenAI | `llm/openai.png` | apple-touch-icon openai.com |
+| Grok | `llm/grok.png` | favicon x.ai |
+| Qwen | `llm/qwen.svg` | Simple Icons |
+| Xiaomi Mimo | `llm/xiaomi-mimo.svg` | logo Xiaomi (pas de marque MiMo distincte) |
+| Endpoint custom | `llm/endpoint-custom.svg` | placeholder générique |
+
+## Recherche web
+
+| Fournisseur | Fichier |
+|---|---|
+| Tavily | `web-search/tavily.png` |
+| Brave | `web-search/brave.svg` |
+| Exa | `web-search/exa.png` |
+| You.com | `web-search/you-com.png` |
+| Parallel | `web-search/parallel.png` |
+| Oxylabs | `web-search/oxylabs.png` |
+| Firecrawl | `web-search/firecrawl.png` |
+
+## À part
+
+| Élément | Fichier |
+|---|---|
+| SearXNG | `a-part/searxng.svg` |
+| LiteLLM | `a-part/litellm.png` |
+
+## Intégration UI
+
+- Tuile fixe **32×32** dans les clés API, **18×18** dans le formulaire gratuit
+  et les sources.
+- `object-fit: contain` + `overflow: hidden` : aucun débordement, pas de
+  déformation.
+- Fond clair `#f4f4f5` + bordure fine pour garder les logos noirs lisibles en
+  thème sombre.
+- **FreeLLMAPI** utilise le fallback icône (logo officiel non fourni).
+
+Sources : Simple Icons (CC0) et icônes officielles des sites concernés. Les
+marques restent la propriété de leurs détenteurs.

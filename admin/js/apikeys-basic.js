@@ -15,9 +15,13 @@ function apikeysBasicFields() {
 
 function apikeysBasicFieldHtml(field) {
     const isPassword = field.type !== 'text';
+    const logo = (typeof PROVIDER_LOGOS !== 'undefined' && PROVIDER_LOGOS[field.id]) || '';
+    const logoHtml = logo
+        ? `<img class="apikeys-basic-logo" src="${logo}" alt="" loading="lazy">`
+        : '';
     return `
         <div class="apikeys-field">
-            <label class="apikeys-label" for="basic-key-${field.id}">${field.id}</label>
+            <label class="apikeys-label apikeys-label-logo" for="basic-key-${field.id}">${logoHtml}<span>${field.id}</span></label>
             <div class="apikeys-input-row-inline">
                 <div class="apikeys-input-wrap">
                     <i data-lucide="${isPassword ? 'lock' : 'link'}"></i>

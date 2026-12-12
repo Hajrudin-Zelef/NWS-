@@ -1,3 +1,14 @@
+const SOURCE_LOGOS = {
+    tavily: '/admin/img/providers/web-search/tavily.png',
+    brave: '/admin/img/providers/web-search/brave.svg',
+    exa: '/admin/img/providers/web-search/exa.png',
+    youcom: '/admin/img/providers/web-search/you-com.png',
+    parallel: '/admin/img/providers/web-search/parallel.png',
+    oxylabs: '/admin/img/providers/web-search/oxylabs.png',
+    firecrawl: '/admin/img/providers/web-search/firecrawl.png',
+    searxng: '/admin/img/providers/a-part/searxng.svg',
+};
+
 function sourceBadges(s) {
     var badges = s.requires_key
         ? '<span class="badge badge-warning">Cle requise</span>'
@@ -47,7 +58,8 @@ async function loadSources() {
             <div class="toggle-row">
                 <div class="toggle-info">
                     <div class="toggle-name">
-                        ${escapeHtml(s.name)}
+                        ${SOURCE_LOGOS[s.name] ? `<img class="source-logo" src="${SOURCE_LOGOS[s.name]}" alt="" loading="lazy">` : ''}
+                        <span class="toggle-name-text">${escapeHtml(s.name)}</span>
                         ${sourceBadges(s)}
                     </div>
                     <div class="toggle-desc">${escapeHtml(s.description)}</div>

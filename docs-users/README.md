@@ -98,6 +98,7 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
 | [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
 | [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |
+| [PROVIDER_LOGOS](./PROVIDER_LOGOS.md) | Logos et icônes des fournisseurs |
 | [SOURCE_HEALTH](./SOURCE_HEALTH.md) | Santé, circuit, télémétrie |
 | [DATASETS](./DATASETS.md) | Datasets et flux RSS |
 | [CORPUS](./CORPUS.md) | Base documentaire et index FTS5 |
