@@ -61,8 +61,9 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 ### Vues des listes (Miniatures / Détail / Liste)
 
 Les principales listes proposent un sélecteur de vue dans leur en-tête :
-**Activité** (gratuit et Premium), **Logs** (gratuit et Premium), **Sources**,
-**Apps**, **Corpus** (vue d'ensemble), **RAG** et **Sources payantes**.
+**Activité** (gratuit et Premium), **Logs** (gratuit et Premium), **journal du
+Dashboard Premium**, **Sources**, **Apps**, **Corpus** (vue d'ensemble), **RAG**
+et **Sources payantes**.
 
 - **Miniatures** : grille compacte, champs essentiels (2 colonnes sur tablette/
   desktop, **1 colonne sur mobile** pour rester lisible).
