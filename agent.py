@@ -732,9 +732,17 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
         from core import model_catalog
 
         meta = model_catalog.resolve(model_override)
-        forced_client = _forced_client_for(meta, session)
-        models = [{"model": meta["id"], "timeout": 30.0, "tier": tier,
-                   "provider": meta.get("provider")}]
+        try:
+            forced_client = _forced_client_for(meta, session)
+            models = [{"model": meta["id"], "timeout": 30.0, "tier": tier,
+                       "provider": meta.get("provider")}]
+        except Exception as exc:
+            logger.warning(
+                "[%s] modele %s indisponible (%s), repli sur le pool",
+                request_id, meta.get("id"), exc,
+            )
+            forced_client = None
+            models = _pick_random_models(count=speed_config["model_count"], tier=tier)
     else:
         models = _pick_random_models(count=speed_config["model_count"], tier=tier)
     logger.info("[%s] Tier %d sélectionné, %d modèles à essayer (vitesse: %s)", request_id, tier, len(models), _get_setting("ai", "search_speed", "normal"))
@@ -849,9 +857,17 @@ async def run_agent_stream(user_message: str, thread_id: str | None = None, requ
         from core import model_catalog
 
         meta = model_catalog.resolve(model_override)
-        forced_client = _forced_client_for(meta, session)
-        models = [{"model": meta["id"], "timeout": 30.0,
-                   "provider": meta.get("provider")}]
+        try:
+            forced_client = _forced_client_for(meta, session)
+            models = [{"model": meta["id"], "timeout": 30.0,
+                       "provider": meta.get("provider")}]
+        except Exception as exc:
+            logger.warning(
+                "[%s] modele %s indisponible (%s), repli sur le pool",
+                request_id, meta.get("id"), exc,
+            )
+            forced_client = None
+            models = _pick_random_models(count=speed_config["model_count"], tier=tier)
     else:
         models = _pick_random_models(count=speed_config["model_count"], tier=tier)
 

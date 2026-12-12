@@ -191,19 +191,23 @@ def load() -> dict:
         return _fallback_payload()
 
 
+def _merge_static(items: list[dict]) -> list[dict]:
+    merged = {item["id"]: item for item in items}
+    for item in STATIC_MODELS:
+        merged.setdefault(item["id"], item)
+    return list(merged.values())
+
+
 def models(ensure_fresh: bool = True) -> list[dict]:
     payload = load()
     if ensure_fresh and time.time() - payload.get("fetched_at", 0) > TTL:
         if payload.get("fallback") and not get_secret("OPENCODE_API_KEY"):
-            return payload.get("models", [])
+            return _merge_static(payload.get("models", []))
         try:
             payload = refresh()
         except Exception as exc:
             logger.warning("rafraichissement catalogue echoue, cache conserve: %s", exc)
-    merged = {item["id"]: item for item in payload.get("models", [])}
-    for item in STATIC_MODELS:
-        merged.setdefault(item["id"], item)
-    return list(merged.values())
+    return _merge_static(payload.get("models", []))
 
 
 def find(model_id: str, provider: str | None = None) -> dict | None:

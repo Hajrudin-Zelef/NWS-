@@ -26,6 +26,15 @@ def test_static_models_are_in_catalog(monkeypatch):
     assert model_catalog.resolve("nim:nvidia/nemotron-3.5-bolt-e4b")["provider"] == "nim"
 
 
+def test_find_static_model_without_opencode_key(monkeypatch):
+    monkeypatch.setattr(model_catalog, "load", lambda: {"models": [], "fetched_at": 0, "fallback": True})
+    monkeypatch.setattr(model_catalog, "get_secret", lambda key: "")
+    found = model_catalog.find("litellm:mistral/mistral-large-latest")
+    assert found is not None
+    assert found["tools"] is True
+    assert found["available"] is True
+
+
 def test_native_provider_endpoints():
     from core.models import PROVIDER_CONFIG
 
