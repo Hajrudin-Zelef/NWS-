@@ -19,7 +19,10 @@ Contexte : NWS est un fork **auto-hébergé** de WebSearch Agent (**Python 3.13 
    # alembic upgrade head si le schéma change
    ```
    Sorties vues, jamais affirmées.
-   **À chaque commit/push** : `./scripts/refresh_docs.sh`, puis brain + `SCALING.md`/`docs/PLAN` à jour.
+   **À chaque commit/push** : `./scripts/refresh_docs.sh`, puis mettre à jour le
+   **brain**, le **README**, `SCALING.md`, `docs/` (privé), `docs-users/`
+   (public), et `AGENTS.md`/autres docs **si impactés**. Pas de doublon, pas
+   d'info inutile : seulement le durable et l'important.
 
 - **Interdit** de coder, chercher, éditer ou générer un document avant les étapes 1–3.
 - **Aucun skill adapté ?** L'annoncer en une phrase (`Aucun skill — je réponds directement.`) puis travailler.
@@ -70,8 +73,8 @@ Contexte : NWS est un fork **auto-hébergé** de WebSearch Agent (**Python 3.13 
 - **Audit** : `improve-codebase-architecture` → `code-review` → `security-audit` si sécu. Aucun correctif sans feu vert utilisateur.
 - **Livraison** : `writing-plans` → `subagent-driven-development` → `code-review` → `verification-before-completion` → `finishing-a-development-branch` → **Mémoire**.
 
-- **Porte NWS** (fin de chaîne, non négociable) : `pytest` complet vert, `gen_docs --check` vert, migrations Alembic à jour, docs modifiées, **brain + `SCALING.md` à jour**, aucun secret. **`git push` ne déploie pas.**
-- **Mémoire** (fin de chaîne, pas de skill dédié) : consigner le durable dans le **brain** (mémoire durable de l'agent, hors dépôt) **et** `SCALING.md §18` (journal/décisions), les plans dans `docs/PLAN/`, la doc publique dans `docs-users/` ; régénérer `docs/` (`gen_docs.py`). **Après toute implémentation importante : brain + `SCALING.md` à jour, puis commit + push.** Jamais de secret.
+- **Porte NWS** (fin de chaîne, non négociable) : `pytest` complet vert, `gen_docs --check` vert, migrations Alembic à jour, **règle push appliquée** (docs à jour), aucun secret. **`git push` ne déploie pas.**
+- **Mémoire** (fin de chaîne, pas de skill dédié) : consigner le durable dans le **brain** (hors dépôt) et `SCALING.md §18` (journal/décisions) ; plans dans `docs/PLAN/` ; doc publique dans `docs-users/` ; puis appliquer la **règle push**. Jamais de secret.
 
 ## 3. Règles (non négociables)
 
@@ -85,7 +88,7 @@ Contexte : NWS est un fork **auto-hébergé** de WebSearch Agent (**Python 3.13 
 - **Dépôt client** : NWS est distribué aux clients → **aucun identifiant d'infra** (hôte, conteneur, IP/sous-réseau, chemin ou email perso) dans un fichier suivi, un commit ou l'historique. Les motifs à bannir sont dans `.publish-deny` (local, non versionné).
 - **Jamais commités** : `.agents/`, `data/`, `venv/`, `__pycache__/`, `*.bak*`, `.env`, bases locales.
 - **Prod** : `docker compose up -d --build` ou `systemctl restart` ; Alembic s'applique au démarrage ; un build seul ne déploie pas.
-- **Après une implémentation importante** : mettre à jour le **brain** + `SCALING.md`, puis commit + push (le push ne déploie pas).
+- **Après une implémentation importante** : appliquer la **règle push** (voir §0), puis commit + push (le push ne déploie pas).
 - **Migrations** : tout changement de modèle → `alembic revision --autogenerate` ; une base existante sans `alembic_version` est adoptée par `stamp head` (automatique au démarrage).
 - **Corpus** : base **read-only** + overlay ; synchronisation `scripts/corpus_sync.py` ; ne jamais committer de corpus.
 - **UI** : chaînes en français ; l'UI admin est en JS vanilla (pas de framework).

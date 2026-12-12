@@ -525,3 +525,9 @@ Basculer en **Échelle** si l'un de ces seuils est atteint :
 - [ ] **Add-on corpus** : packaging (artefact privé signé + procédure de livraison).
 - [ ] ⚠️ **Restaurer la machine de test** et **redimensionner l'instance PostgreSQL**
   après les tests.
+
+### Documentation (règle, 2026-12-12)
+
+- Règle unique centralisée dans `AGENTS.md §0` : à chaque push,
+  `refresh_docs.sh` + brain, README, `SCALING.md`, `docs/`, `docs-users/`, docs
+  impactés. Pas de doublon, seulement le durable et l'important.
