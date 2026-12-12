@@ -112,14 +112,12 @@ Modèles statiques proposés dans **Modèles** :
 ### NVIDIA NIM (natif, free endpoint)
 - `nim:nvidia/nemotron-3.5-bolt-e4b` — rapide par défaut
 - `nim:nvidia/nemotron-3.5-lightning-30b-a3b` — plus de qualité, reste rapide
-- `nim:openai/gpt-oss-20b`
-- `nim:google/gemma-4-31b-it`
-- `nim:meta/muse-glimmer-30b`
 - `nim:poolside/laguna-xs-2.1` — code léger
 - `nim:minimaxai/minimax-m3.1-flash`
 
-> Les modèles vision `meta/llama-3.2-11b-vision-instruct` et `90b-vision` ne
-> sont pas proposés (disponibilité hébergée non confirmée).
+> Testé le 2026-12-12 : `openai/gpt-oss-20b`, `google/gemma-4-31b-it` et
+> `meta/muse-glimmer-30b` sont **EOL (410)** sur NIM et retirés du catalogue.
+> Les modèles vision ne sont pas proposés.
 
 ### Mistral via LiteLLM
 - `litellm:mistral/mistral-large-latest` — flagship, 1M de contexte

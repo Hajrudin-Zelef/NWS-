@@ -69,9 +69,6 @@ STATIC_MODELS: list[dict] = [
     # NVIDIA NIM — free endpoint, modeles legers
     _static("nim:nvidia/nemotron-3.5-bolt-e4b", "NIM - Nemotron 3.5 Bolt E4B", "nim", "eco"),
     _static("nim:nvidia/nemotron-3.5-lightning-30b-a3b", "NIM - Nemotron 3.5 Lightning 30B", "nim", "eco"),
-    _static("nim:openai/gpt-oss-20b", "NIM - GPT-OSS 20B", "nim", "eco"),
-    _static("nim:google/gemma-4-31b-it", "NIM - Gemma 4 31B", "nim", "eco"),
-    _static("nim:meta/muse-glimmer-30b", "NIM - Muse Glimmer 30B", "nim", "eco"),
     _static("nim:poolside/laguna-xs-2.1", "NIM - Laguna XS 2.1 (code)", "nim", "eco"),
     _static("nim:minimaxai/minimax-m3.1-flash", "NIM - MiniMax M3.1 Flash", "nim", "eco"),
 ]
