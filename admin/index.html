@@ -87,8 +87,8 @@
                         <span class="badge badge-danger nav-badge" id="act-err-badge" hidden title="Erreurs serveur récentes" style="margin-left:4px">0</span>
                     </div>
                     <div class="nav-item" data-page="deepsearch">
-                        <i data-lucide="telescope"></i>
-                        <span>Deepsearch</span>
+                        <i data-lucide="search"></i>
+                        <span>Recherche</span>
                     </div>
                     <div class="nav-item" data-page="corpus">
                         <i data-lucide="library"></i>
@@ -322,11 +322,79 @@
                 </div>
             </div>
 
-            <!-- ═══ Deepsearch ═══ -->
-            <div class="page premium-page" id="page-deepsearch">
+            <!-- ═══ Recherche web (gratuit) ═══ -->
+            <div class="page" id="page-deepsearch">
                 <div class="page-header">
-                    <h2 class="page-title">Deepsearch</h2>
-                    <p class="page-subtitle">Corpus + web + synthese citee, avec le modele de votre choix</p>
+                    <h2 class="page-title">Recherche web</h2>
+                    <p class="page-subtitle">Recherche multi-sources gratuite — résultats web, sans synthèse LLM</p>
+                </div>
+
+                <div class="card-static">
+                    <form id="srch-form" onsubmit="searchBasicRun(event)">
+                        <div class="ds-field">
+                            <label class="ds-label" for="srch-q">Question</label>
+                            <input id="srch-q" class="ds-input" type="search" maxlength="500" placeholder="Rechercher sur le web…" autocomplete="off">
+                        </div>
+                        <div class="ds-controls-grid">
+                            <div class="ds-field">
+                                <label class="ds-label" for="srch-limit">Résultats</label>
+                                <select id="srch-limit" class="ds-select">
+                                    <option value="5">5</option>
+                                    <option value="10" selected>10</option>
+                                    <option value="20">20</option>
+                                </select>
+                            </div>
+                            <div class="ds-field">
+                                <label class="ds-label" for="srch-range">Période</label>
+                                <select id="srch-range" class="ds-select">
+                                    <option value="">Toutes dates</option>
+                                    <option value="day">24 h</option>
+                                    <option value="week">7 jours</option>
+                                    <option value="month">30 jours</option>
+                                    <option value="year">1 an</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+                            <button id="srch-run" class="btn btn-primary" type="submit"><i data-lucide="search"></i> Rechercher</button>
+                        </div>
+                        <div id="srch-error" class="ds-meta" style="color:var(--danger)"></div>
+                    </form>
+                </div>
+
+                <div id="srch-meta" class="ds-meta" style="margin:12px 0"></div>
+
+                <div id="srch-loading" class="card-static ds-loading" style="display:none">
+                    <div class="skeleton skeleton-text wide"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text short"></div>
+                </div>
+
+                <div id="srch-empty" class="card-static ds-empty">
+                    <div class="ds-empty-icon"><i data-lucide="search"></i></div>
+                    <h3>Recherche web gratuite</h3>
+                    <p>Les résultats proviennent des sources web sans clé. Pour le corpus et une réponse citée, utilisez DeepSearch Premium.</p>
+                </div>
+
+                <div id="srch-results" class="ds-sources-list"></div>
+
+                <div class="card-static" style="margin-top:16px">
+                    <div class="card-header" style="margin-bottom:8px">
+                        <div class="card-title"><i data-lucide="star"></i> DeepSearch Premium</div>
+                        <span class="badge badge-warning">Premium</span>
+                    </div>
+                    <p class="ds-meta">Corpus interne + web, réponse citée, Fast/Deep, choix du modèle, historique, coûts et export.</p>
+                    <button class="btn btn-primary" type="button" onclick="openPremium('deepsearch')" style="margin-top:8px">
+                        <i data-lucide="telescope"></i> Ouvrir DeepSearch
+                    </button>
+                </div>
+            </div>
+
+            <!-- ═══ DeepSearch (Premium) ═══ -->
+            <div class="page premium-page" id="page-premium-deepsearch">
+                <div class="page-header">
+                    <h2 class="page-title">DeepSearch Premium</h2>
+                    <p class="page-subtitle">Corpus + web + réponse citée, avec le modèle de votre choix</p>
                 </div>
 
                 <div class="ds-tabs">
@@ -2187,9 +2255,10 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
-    <script src="/admin/js/premium.js?v=7"></script>
+    <script src="/admin/js/search-basic.js?v=1"></script>
+    <script src="/admin/js/premium.js?v=8"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212d"></script>
+    <script src="/admin/js/init.js?v=20261212e"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

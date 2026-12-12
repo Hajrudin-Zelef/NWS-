@@ -26,7 +26,8 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Dashboard | `dashboard.js` + `dashboard-basic.js` | Santé opérationnelle (gratuit) / analytique LLM (Premium) |
 | Clés API | `apikeys.js` | Coffre de clés, pools, révélation |
 | Sources | `sources.js` | Groupes, test réel, activation, plafond |
-| Deepsearch | `deepsearch.js` | Interroger, historique, modèles, usage, aide |
+| Recherche | `search-basic.js` | Recherche web gratuite (résultats, sans LLM) |
+| DeepSearch | `deepsearch.js` | Premium : corpus + web, réponse citée, historique, modèles, usage, aide |
 | Corpus | `corpus.js` + `corpus/*` | Vue d'ensemble, collections, explorateur, recherche, santé |
 | Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence |
 | Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
@@ -176,6 +177,33 @@ au rafraîchissement du navigateur.
 | Mode Inférence (tokens, coût, latence) | ❌ | ✅ |
 | Export JSONL | ❌ | ✅ |
 | Effacer la vue locale | ✅ | ✅ |
+
+### Recherche web (gratuit)
+
+- Entrée **Recherche** dans la navigation principale.
+- Recherche multi-sources via `/search` : résultats (titre, URL, extrait, source).
+- Nombre de résultats (5/10/20) et période (24 h → 1 an).
+- Pas de corpus, de synthèse LLM, d'historique, d'export ni de feedback.
+- Carte d'upsell vers **DeepSearch Premium**.
+
+### DeepSearch Premium
+
+- Entrée **DeepSearch** dans la sidebar Premium.
+- Corpus + web, **réponse citée**, Fast/Deep, choix du modèle, sources max,
+  corpus max, période.
+- **Historique**, **catalogue des modèles**, **usage/coûts**, **export
+  `.md`/`.json`**, **feedback**.
+- `/deepsearch` reste protégé par licence (`402` sans licence).
+
+| Bloc | Gratuit (Recherche) | Premium (DeepSearch) |
+|---|---|---|
+| Recherche web + résultats | ✅ | ✅ |
+| Nombre de résultats / période | ✅ | ✅ |
+| Corpus interne | ❌ | ✅ |
+| Réponse citée LLM | ❌ | ✅ |
+| Fast/Deep + modèle + limites | ❌ | ✅ |
+| Historique / modèles / usage | ❌ | ✅ |
+| Export / feedback | ❌ | ✅ |
 
 ### Métriques
 

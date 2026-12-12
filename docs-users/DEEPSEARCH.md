@@ -10,10 +10,16 @@ Le deepsearch combine plusieurs sources web et, si disponible, le corpus documen
 
 Contrairement au chat, il utilise **plusieurs sources** et un pipeline de synthèse dédié.
 
+La **recherche web simple** est gratuite : page **Recherche** de l'admin, via
+`GET /search` (résultats web, sans LLM). Le **deepsearch** (corpus + synthèse
+citée) est **Premium**.
+
 ---
 
 ## 2. Accès
 
+- **Recherche web gratuite** : page **Recherche** de l'admin → `GET /search`.
+  Résultats web (titre, URL, extrait), sans corpus ni synthèse LLM.
 - **Licence d'instance premium obligatoire** : sans licence `nws-prem-…` active,
   `POST /deepsearch` (et l'appel admin) → **`402 Premium requis`**.
 - `POST /deepsearch` : clé client avec scope `read`, **plan** autorisant le

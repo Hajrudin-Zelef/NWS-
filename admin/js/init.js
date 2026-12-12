@@ -34,7 +34,7 @@ function initNavigation() {
         item.addEventListener('click', () => {
             const page = item.dataset.page;
             if (!page) return; // lien non-nav (ex: Documentation)
-            if ((page === 'deepsearch' || page === 'corpus')
+            if (page === 'corpus'
                 && typeof premiumIsLicensed === 'function' && !premiumIsLicensed()) {
                 if (typeof openPremium === 'function') openPremium('license');
                 if (window.innerWidth <= 768) closeSidebar();
@@ -57,7 +57,7 @@ function initNavigation() {
             }
             if (page === 'threads') loadActivityBasic();
             if (page === 'corpus') loadCorpus();
-            if (page === 'deepsearch' && typeof dsInit === 'function') dsInit();
+            if (page === 'deepsearch' && typeof searchBasicInit === 'function') searchBasicInit();
             if (page === 'logs') loadLogsBasic();
             if (page === 'metrics') { startMetricsPolling(); if (typeof obInit === 'function') obInit(); }
             if (page === 'clients') loadClients();

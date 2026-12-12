@@ -25,7 +25,9 @@ def test_admin_index_has_premium_entry_and_pages():
     assert "dashboard-basic.js" in html
     assert "logs-basic.js" in html
     assert "activity-basic.js" in html
-    assert 'class="page premium-page" id="page-deepsearch"' in html
+    assert "search-basic.js" in html
+    assert 'class="page" id="page-deepsearch"' in html
+    assert 'class="page premium-page" id="page-premium-deepsearch"' in html
     assert 'class="page premium-page" id="page-corpus"' in html
     assert 'class="page premium-page" id="page-models"' in html
     assert 'class="page premium-page" id="page-apikeys"' in html
@@ -145,3 +147,11 @@ def test_logs_basic_contract():
     assert "function loadLogsBasic" in js
     assert "logs-basic-output" in js
     assert "/admin/logs/v2" in js
+
+
+def test_search_basic_contract():
+    js = (ROOT / "admin" / "js" / "search-basic.js").read_text(encoding="utf-8")
+    assert "function searchBasicRun" in js
+    assert "srch-results" in js
+    assert "/search?" in js
+    assert "/deepsearch" not in js

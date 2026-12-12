@@ -24,6 +24,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 - Activité : version gratuite (24 h, KPI requêtes/erreurs/latence, succès/erreurs,
   derniers appels paginés par 10) et **Activité Premium** (tokens/coût, top, explorer,
   tendances, appels lents, journal complet, détail, export, feedback).
+- Recherche : page admin gratuite (`/search`, résultats web) ; **DeepSearch**
+  (corpus + réponse citée, historique, modèles, usage, export) reste Premium.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes
   (Activité, Logs, Sources, Apps, Corpus, RAG, Sources payantes) ; choix mémorisé
   par panneau ; **Derniers appels** en miniatures (2 colonnes sur tablette/

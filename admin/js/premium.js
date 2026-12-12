@@ -5,7 +5,7 @@ const PREMIUM_PAGE_IDS = {
     dashboard: 'page-premium-dashboard',
     logs: 'page-premium-logs',
     activity: 'page-premium-activity',
-    deepsearch: 'page-deepsearch',
+    deepsearch: 'page-premium-deepsearch',
     corpus: 'page-corpus',
     rag: 'page-rag',
     sources: 'page-premium-sources',
@@ -70,7 +70,7 @@ function applyPremiumState() {
     const locked = !premiumIsLicensed();
     document.body.classList.toggle('premium-locked', locked);
 
-    $$('.nav-item[data-page="deepsearch"], .nav-item[data-page="corpus"]').forEach((item) => {
+    $$('.nav-item[data-page="corpus"]').forEach((item) => {
         item.classList.toggle('premium-locked', locked);
         let badge = item.querySelector('.premium-lock');
         if (locked && !badge) {

@@ -114,6 +114,8 @@ Alternative API : `POST /premium/license/activate` (session admin).
 
 ## 8. Observer
 
+- **Recherche** : recherche web gratuite (résultats).
+- **DeepSearch** : corpus + réponse citée (Premium).
 - **Dashboard** : santé opérationnelle (gratuit), analytique LLM (Premium).
 - **Activité** : appels paginés par 10 (gratuit), analyse complète (Premium).
 - **Métriques** : live, sources, budget, alertes.

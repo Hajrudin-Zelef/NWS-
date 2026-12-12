@@ -23,6 +23,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Fonction | Gratuit | Premium |
 |---|---|---|
 | `/search` (SearXNG + sources sans clé) | ✅ | ✅ |
+| Recherche web — page admin (résultats) | ✅ | ✅ |
+| DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
 | `/chat` (clé LLM côté serveur) | ✅ | ✅ |
 | Dashboard — santé opérationnelle | ✅ | ✅ |
 | Dashboard — analytique LLM (tokens, coût, modèles, tendances) | ❌ | ✅ |
