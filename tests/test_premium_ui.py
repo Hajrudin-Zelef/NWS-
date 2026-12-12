@@ -69,3 +69,11 @@ def test_dashboard_basic_contract():
 def test_premium_dashboard_uses_activity_tokens():
     css = (ROOT / "admin" / "premium.css").read_text(encoding="utf-8")
     assert "#page-premium-dashboard" in css
+
+
+def test_premium_mode_persists_across_refresh():
+    js = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
+    assert "nws.premiumMode" in js
+    assert "nws.premiumPage" in js
+    assert "sessionStorage" in js
+    assert "premiumClearStored" in js

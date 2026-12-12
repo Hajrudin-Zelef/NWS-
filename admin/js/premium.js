@@ -15,6 +15,27 @@ const PREMIUM_PAGE_IDS = {
 let premiumState = { licensed: false, features: [], expires: null };
 let _premiumMainPage = 'dashboard';
 
+const PREMIUM_MODE_KEY = 'nws.premiumMode';
+const PREMIUM_PAGE_KEY = 'nws.premiumPage';
+
+function premiumStore(page) {
+    try {
+        sessionStorage.setItem(PREMIUM_MODE_KEY, '1');
+        sessionStorage.setItem(PREMIUM_PAGE_KEY, page);
+    } catch (e) {
+        // sessionStorage indisponible (mode privé strict) : on continue sans persistance.
+    }
+}
+
+function premiumClearStored() {
+    try {
+        sessionStorage.removeItem(PREMIUM_MODE_KEY);
+        sessionStorage.removeItem(PREMIUM_PAGE_KEY);
+    } catch (e) {
+        // rien à faire
+    }
+}
+
 function premiumIsLicensed() {
     return Boolean(premiumState && premiumState.licensed);
 }
@@ -70,6 +91,7 @@ function premiumNavigate(page) {
     if (!pageId) return;
 
     document.body.classList.add('premium-mode');
+    premiumStore(page);
     $$('.page').forEach((p) => p.classList.remove('active'));
     const pageEl = document.getElementById(pageId);
     if (pageEl) pageEl.classList.add('active');
@@ -99,12 +121,13 @@ function openPremium(page) {
         _premiumMainPage = active?.dataset.page || 'dashboard';
     }
     document.body.classList.add('premium-mode');
-    premiumNavigate(page || (premiumIsLicensed() ? 'deepsearch' : 'license'));
+    premiumNavigate(page || (premiumIsLicensed() ? 'dashboard' : 'license'));
     if (window.innerWidth <= 768 && typeof closeSidebar === 'function') closeSidebar();
 }
 
 function exitPremiumMode() {
     document.body.classList.remove('premium-mode');
+    premiumClearStored();
     $$('.premium-nav-item').forEach((item) => item.classList.remove('active'));
     const back = premiumIsLicensed() ? _premiumMainPage : 'dashboard';
     if (typeof navigate === 'function') navigate(back);
@@ -302,5 +325,21 @@ async function ragSearch(event) {
     }
 }
 
-// Initialisation : état de licence + verrouillage visuel.
-premiumRefreshState();
+// Initialisation : état de licence + restauration du mode Premium après refresh.
+premiumRefreshState().then(() => {
+    let stored = null;
+    let page = 'dashboard';
+    try {
+        stored = sessionStorage.getItem(PREMIUM_MODE_KEY);
+        page = sessionStorage.getItem(PREMIUM_PAGE_KEY) || 'dashboard';
+    } catch (e) {
+        stored = null;
+    }
+    if (!premiumIsLicensed()) {
+        premiumClearStored();
+        return;
+    }
+    if (stored === '1') {
+        openPremium(page);
+    }
+});
