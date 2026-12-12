@@ -12,6 +12,8 @@ import logging
 import re
 
 from core import chunk_links, model_catalog
+from core.litellm_client import client_for as litellm_client_for
+from core.models import _get_async_client
 from core.opencode import client_for, reasoning_kwargs, session_id
 from core.secrets import get_secret
 from sources import corpus
@@ -178,11 +180,16 @@ async def synthesize(question: str, sources: list[dict], model_id: str | None = 
         return {"answer": "", "model": None, "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0},
                 "fallback": False}
     meta = model_catalog.resolve(model_id)
-    if not get_secret("OPENCODE_API_KEY"):
-        return {"answer": _extractive(question, sources), "model": None,
-                "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0}, "fallback": True}
     try:
-        client = client_for(meta["id"], 45.0, session_id(client_id, thread_key))
+        provider = meta.get("provider")
+        if provider in ("go", "zen"):
+            if not get_secret("OPENCODE_API_KEY"):
+                raise RuntimeError("OPENCODE_API_KEY absente")
+            client = client_for(f"{provider}:{meta['id']}", 45.0, session_id(client_id, thread_key))
+        elif provider == "litellm":
+            client = litellm_client_for(meta["id"], 45.0)
+        else:
+            client = _get_async_client(meta["id"], timeout=45.0, provider=provider)
         text = ""
         finish = None
         for budget in (2500, 4000):

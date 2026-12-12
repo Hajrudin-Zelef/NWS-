@@ -36,6 +36,52 @@ DEFAULT_MODEL = "deepseek-v4.1-flash"
 DEFAULT_PROVIDER = "go"
 MAX_OUTPUT_PRICE = 1.20  # $/1M : au-dela, le modele est ecarte du catalogue
 
+# Modeles hors catalogue OpenCode (routage natif ou LiteLLM).
+STATIC_MODELS: list[dict] = [
+    {
+        "id": "litellm:custom",
+        "name": "LiteLLM (modele personnalise)",
+        "provider": "litellm",
+        "tier": "standard",
+        "context": 128_000,
+        "input_price": 0.0,
+        "output_price": 0.0,
+        "tools": True,
+        "available": True,
+        "reason": "",
+        "reasoning": False,
+        "reasoning_mode": None,
+    },
+    {
+        "id": "groq:llama-3.3-70b-versatile",
+        "name": "Groq - Llama 3.3 70B",
+        "provider": "groq",
+        "tier": "eco",
+        "context": 131_072,
+        "input_price": 0.0,
+        "output_price": 0.0,
+        "tools": True,
+        "available": True,
+        "reason": "",
+        "reasoning": False,
+        "reasoning_mode": None,
+    },
+    {
+        "id": "nim:meta/llama-3.1-70b-instruct",
+        "name": "NVIDIA NIM - Llama 3.1 70B",
+        "provider": "nim",
+        "tier": "eco",
+        "context": 128_000,
+        "input_price": 0.0,
+        "output_price": 0.0,
+        "tools": True,
+        "available": True,
+        "reason": "",
+        "reasoning": False,
+        "reasoning_mode": None,
+    },
+]
+
 
 def _price(model: dict) -> tuple[float, float]:
     text = (model.get("cost") or {}).get("text") or {}
@@ -160,7 +206,10 @@ def models(ensure_fresh: bool = True) -> list[dict]:
             payload = refresh()
         except Exception as exc:
             logger.warning("rafraichissement catalogue echoue, cache conserve: %s", exc)
-    return payload.get("models", [])
+    merged = {item["id"]: item for item in payload.get("models", [])}
+    for item in STATIC_MODELS:
+        merged.setdefault(item["id"], item)
+    return list(merged.values())
 
 
 def find(model_id: str, provider: str | None = None) -> dict | None:

@@ -11,6 +11,7 @@ import time
 
 from openai import AsyncOpenAI, OpenAI
 
+from core.secrets import get_secret
 from core.settings import _get_setting
 
 logger = logging.getLogger("websearch-agent.models")
@@ -29,6 +30,14 @@ PROVIDER_CONFIG: dict[str, dict[str, str]] = {
     "deepseek": {
         "base_url": "https://api.deepseek.com/v1",
         "api_key_env": "DEEPSEEK_API_KEY",
+    },
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key_env": "GROQ_API_KEY",
+    },
+    "nim": {
+        "base_url": "https://integrate.api.nvidia.com/v1",
+        "api_key_env": "NIM_API_KEY",
     },
 }
 
@@ -223,7 +232,7 @@ def _get_client(model: str, timeout: float = 30.0, provider: str = None) -> Open
             if now - created_at < _CLIENT_TTL:
                 return client
         provider_cfg = PROVIDER_CONFIG.get(provider, PROVIDER_CONFIG[PROVIDER])
-        api_key = os.getenv(provider_cfg["api_key_env"])
+        api_key = get_secret(provider_cfg["api_key_env"])
         if not api_key:
             raise RuntimeError(f"Variable {provider_cfg['api_key_env']} non definie.")
         client = OpenAI(
@@ -250,7 +259,7 @@ def _get_async_client(model: str, timeout: float = 30.0, provider: str = None) -
             if now - created_at < _CLIENT_TTL:
                 return client
         provider_cfg = PROVIDER_CONFIG.get(provider, PROVIDER_CONFIG[PROVIDER])
-        api_key = os.getenv(provider_cfg["api_key_env"])
+        api_key = get_secret(provider_cfg["api_key_env"])
         if not api_key:
             raise RuntimeError(f"Variable {provider_cfg['api_key_env']} non definie.")
         client = AsyncOpenAI(

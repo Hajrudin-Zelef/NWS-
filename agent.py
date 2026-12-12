@@ -56,6 +56,21 @@ load_dotenv()
 
 logger = logging.getLogger("websearch-agent")
 
+
+def _forced_client_for(meta: dict, session: str | None):
+    """Client impose par un modele explicite (OpenCode, LiteLLM ou natif)."""
+    provider = meta.get("provider")
+    if provider in ("go", "zen"):
+        from core.opencode import client_for
+
+        return client_for(f"{provider}:{meta['id']}", 30.0, session)
+    if provider == "litellm":
+        from core.litellm_client import client_for
+
+        return client_for(meta["id"], 30.0)
+    return _get_async_client(meta["id"], timeout=30.0, provider=provider)
+
+
 # Sources vues pendant l'execution des outils (par requete).
 _LAST_SOURCES = contextvars.ContextVar("last_sources", default=None)
 
@@ -715,12 +730,11 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
     forced_client = None
     if model_override:
         from core import model_catalog
-        from core.opencode import client_for
 
         meta = model_catalog.resolve(model_override)
-        forced_client = client_for(meta["id"], 30.0, session)
+        forced_client = _forced_client_for(meta, session)
         models = [{"model": meta["id"], "timeout": 30.0, "tier": tier,
-                   "provider": f"opencode-{meta.get('provider', 'go')}"}]
+                   "provider": meta.get("provider")}]
     else:
         models = _pick_random_models(count=speed_config["model_count"], tier=tier)
     logger.info("[%s] Tier %d sélectionné, %d modèles à essayer (vitesse: %s)", request_id, tier, len(models), _get_setting("ai", "search_speed", "normal"))
@@ -833,12 +847,11 @@ async def run_agent_stream(user_message: str, thread_id: str | None = None, requ
     forced_client = None
     if model_override:
         from core import model_catalog
-        from core.opencode import client_for
 
         meta = model_catalog.resolve(model_override)
-        forced_client = client_for(meta["id"], 30.0, session)
+        forced_client = _forced_client_for(meta, session)
         models = [{"model": meta["id"], "timeout": 30.0,
-                   "provider": f"opencode-{meta.get('provider', 'go')}"}]
+                   "provider": meta.get("provider")}]
     else:
         models = _pick_random_models(count=speed_config["model_count"], tier=tier)
 

@@ -38,6 +38,10 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 - Search : ajout de la source **Firecrawl** (`FIRECRAWL_API_KEY`).
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,
   `object-fit: contain`), avec logos FreeLLMAPI et LiteLLM fournis.
+- LLM : routage **LiteLLM** pour les providers externes (`LITELLM_MODEL` +
+  clé provider, endpoint custom) sur le **chat et DeepSearch** ; **Groq** et
+  **Nim** natifs. Les clés enregistrées via l’UI sont relues depuis
+  `settings.json` après redémarrage.
 - RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
   l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes

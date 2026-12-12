@@ -32,6 +32,7 @@ const API_KEY_FIELDS = [
     // Passerelle / custom — Premium
     { id: 'LITELLM_URL', group: 'gateway', tier: 'premium', label: 'LiteLLM URL', icon: 'route', color: 'warning', sub: 'Passerelle OpenAI-compatible', placeholder: 'http://127.0.0.1:4000/v1', type: 'text' },
     { id: 'LITELLM_API_KEY', group: 'gateway', tier: 'premium', label: 'LiteLLM API Key', icon: 'key', color: 'warning', sub: 'Clé de la passerelle', placeholder: 'sk-litellm-...' },
+    { id: 'LITELLM_MODEL', group: 'gateway', tier: 'premium', label: 'LiteLLM modele', icon: 'cpu', color: 'warning', sub: 'ex. mistral/mistral-large-latest', placeholder: 'mistral/mistral-large-latest', type: 'text' },
     { id: 'CUSTOM_LLM_URL', group: 'gateway', tier: 'premium', label: 'Custom endpoint URL', icon: 'link', color: 'secondary', sub: 'OpenAI-compatible', placeholder: 'https://.../v1', type: 'text' },
     { id: 'CUSTOM_LLM_MODEL', group: 'gateway', tier: 'premium', label: 'Custom modele', icon: 'cpu', color: 'secondary', sub: 'Nom du modele', placeholder: 'mon-modele', type: 'text' },
     { id: 'CUSTOM_LLM_API_KEY', group: 'gateway', tier: 'premium', label: 'Custom API Key', icon: 'key', color: 'secondary', sub: 'Clé de l’endpoint', placeholder: 'sk-...' },
@@ -64,6 +65,7 @@ const PROVIDER_LOGOS = {
     MIMO_API_KEY: '/admin/img/providers/llm/xiaomi-mimo.svg',
     LITELLM_URL: '/admin/img/providers/a-part/litellm.svg',
     LITELLM_API_KEY: '/admin/img/providers/a-part/litellm.svg',
+    LITELLM_MODEL: '/admin/img/providers/a-part/litellm.svg',
     CUSTOM_LLM_URL: '/admin/img/providers/llm/endpoint-custom.svg',
     CUSTOM_LLM_MODEL: '/admin/img/providers/llm/endpoint-custom.svg',
     CUSTOM_LLM_API_KEY: '/admin/img/providers/llm/endpoint-custom.svg',

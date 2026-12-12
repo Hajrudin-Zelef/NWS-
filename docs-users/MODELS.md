@@ -97,7 +97,30 @@ Un timeout déclenche le modèle suivant ou le fallback.
 
 ---
 
-## 8. Diagnostic
+## 8. LiteLLM et providers externes
+
+Trois modèles statiques sont proposés dans **Modèles** :
+
+| ID | Provider | Usage |
+|---|---|---|
+| `groq:llama-3.3-70b-versatile` | Groq | natif, gratuit |
+| `nim:meta/llama-3.1-70b-instruct` | NVIDIA NIM | natif, gratuit |
+| `litellm:custom` | LiteLLM | modèle défini par `LITELLM_MODEL` |
+
+Pour un provider LiteLLM :
+1. Renseigner sa clé dans **Clés API** (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`,
+   `OPENAI_API_KEY`, `XAI_API_KEY`, `QWEN_API_KEY`, etc.).
+2. Renseigner `LITELLM_MODEL` avec le nom LiteLLM du modèle
+   (`mistral/mistral-large-latest`, `anthropic/...`, `openai/...`, etc.).
+3. Choisir **LiteLLM (modèle personnalisé)** dans **Modèles**.
+
+Pour un endpoint custom : `CUSTOM_LLM_URL` + `CUSTOM_LLM_MODEL` +
+`CUSTOM_LLM_API_KEY`. Le client utilise le SDK LiteLLM installé, sans proxy
+obligatoire ; un proxy reste possible via `LITELLM_URL` + alias de modèle.
+
+Le routage s’applique au **chat** et à la **synthèse DeepSearch**.
+
+## 9. Diagnostic
 
 - **Aucun modèle disponible** : vérifier la clé `OPENCODE_API_KEY` ou `OPENROUTER_API_KEY`, puis le catalogue.
 - **Modèle refusé par le plan** : changer de plan ou choisir un tier autorisé.

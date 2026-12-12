@@ -105,9 +105,18 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
 `GROQ_API_KEY`, `FREELLM_API_KEY`, `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `XAI_API_KEY`, `QWEN_API_KEY`, `MIMO_API_KEY` et
-`CUSTOM_LLM_URL`/`CUSTOM_LLM_MODEL`/`CUSTOM_LLM_API_KEY`. Le routage effectif
-des providers non natifs passe par **LiteLLM** (`LITELLM_URL` +
-`LITELLM_API_KEY`).
+`CUSTOM_LLM_URL`/`CUSTOM_LLM_MODEL`/`CUSTOM_LLM_API_KEY`.
+
+- **Natifs** : OpenRouter, DeepSeek, OpenCode Go/Zen, **Groq**, **Nim**.
+- **LiteLLM** : renseigner `LITELLM_MODEL` (ex. `mistral/mistral-large-latest`,
+  `anthropic/claude-3-5-sonnet-20241022`, `openai/gpt-4o-mini`,
+  `xai/grok-2-latest`, `dashscope/qwen-max`) puis choisir
+  **LiteLLM (modèle personnalisé)** dans **Modèles**. LiteLLM lit la clé du
+  provider (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, etc.).
+- **Endpoint custom** : `CUSTOM_LLM_URL` + `CUSTOM_LLM_MODEL` +
+  `CUSTOM_LLM_API_KEY`, routé en OpenAI-compatible.
+- `LITELLM_URL`/`LITELLM_API_KEY` restent utilisés pour un **proxy LiteLLM**
+  (alias de modèle sans préfixe) et pour la traduction cross-lingue.
 
 ### Premium (licence d'instance)
 
