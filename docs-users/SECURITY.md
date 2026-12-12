@@ -23,7 +23,7 @@ Les frontières importantes sont : l'entrée HTTP, l'exécution d'outils et de r
 
 | Mode | Usage | Vérification |
 |---|---|---|
-| Cookie `admin_session` | Interface et API admin | Session opaque en mémoire, 24 h |
+| Cookie `admin_session` | Interface et API admin | Session opaque (mémoire en Simple, Redis en Échelle), 24 h |
 | Clé API `ws_...` | Intégrations serveur | Hash SHA-256 en base |
 | OAuth2 JWT | Intégrations avec rotation | HS256, `iss=websearch-agent`, 1 h |
 | Anonyme | Compatibilité | Limité par IP, désactivable |
@@ -40,12 +40,13 @@ Les scopes effectifs sont lus en base à chaque requête, pas dans le JWT. Un cl
 ### Sessions admin
 
 - Cookie `HttpOnly`, `SameSite=Strict`, `Secure` en production (`ADMIN_COOKIE_SECURE=false` uniquement pour un HTTP direct local).
-- Session en mémoire : un redémarrage déconnecte les admins.
+- En Simple, un redémarrage déconnecte les admins ; en Échelle, les sessions sont dans Redis.
 - 2FA TOTP optionnelle ; si `ADMIN_TOTP_SECRET` est absent, la 2FA n'est pas exigée.
 - Anti-brute-force : 5 tentatives de connexion par 5 minutes et par IP.
 - CSRF : toute mutation admin (`POST`, `PUT`, `DELETE`) exige `X-CSRF-Token`, renouvelé après succès.
 
-> L'application n'est pas conçue pour plusieurs workers Uvicorn : sessions, CSRF et rate limit sont en mémoire. Utiliser un seul worker, ou déporter ces états avant de scaler.
+> **Simple** : un seul worker (sessions, CSRF et rate limit en mémoire).
+> **Échelle** : PostgreSQL + Redis, plusieurs workers/instances pris en charge.
 
 ---
 

@@ -270,9 +270,8 @@ Réponse : `query`, `count`, `datasets` (titre, URL, snippet, catégorie).
   "db": "ok",
   "version": "1.0.0",
   "commit": "ffddb0b",
-  "sources_active": 14,
-  "sources_total": 14,
-  "sources_total": 14
+  "sources_active": 15,
+  "sources_total": 15
 }
 ```
 

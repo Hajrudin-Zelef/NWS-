@@ -3,10 +3,11 @@ Tests unitaires pour core/events.py.
 """
 
 import asyncio
+import json
 import os
 import sys
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -56,7 +57,7 @@ class TestFireWebhook(unittest.TestCase):
         mock_response.__aexit__ = AsyncMock(return_value=False)
 
         mock_session = AsyncMock()
-        mock_session.post.return_value = mock_response
+        mock_session.post = MagicMock(return_value=mock_response)
         mock_session.__aenter__ = AsyncMock(return_value=mock_session)
         mock_session.__aexit__ = AsyncMock(return_value=False)
         mock_session_cls.return_value = mock_session
@@ -66,7 +67,7 @@ class TestFireWebhook(unittest.TestCase):
         mock_session.post.assert_called_once()
         call_args = mock_session.post.call_args
         self.assertEqual(call_args[0][0], "https://example.com/hook")
-        payload = call_args[1]["json"]
+        payload = json.loads(call_args[1]["data"])
         self.assertEqual(payload["event"], "chat.completed")
         self.assertEqual(payload["data"]["request_id"], "abc123")
         self.assertIn("timestamp", payload)
@@ -93,7 +94,7 @@ class TestFireWebhook(unittest.TestCase):
         mock_response.__aexit__ = AsyncMock(return_value=False)
 
         mock_session = AsyncMock()
-        mock_session.post.return_value = mock_response
+        mock_session.post = MagicMock(return_value=mock_response)
         mock_session.__aenter__ = AsyncMock(return_value=mock_session)
         mock_session.__aexit__ = AsyncMock(return_value=False)
         mock_session_cls.return_value = mock_session

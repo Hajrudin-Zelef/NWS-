@@ -65,13 +65,14 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 |---|---|
 | `ENVIRONMENT` | `development` ou `production` |
 | `HOST`, `PORT` | Écoute du serveur (défaut `127.0.0.1:4500`) |
-| `CORS_ORIGINS` | Origines autorisées ; vide ou `*` = toutes, sans credentials |
+| `CORS_ORIGINS` | Origines autorisées ; vide = aucune CORS en production, `*` en développement |
 | `ENABLE_HSTS` | Ajoute HSTS en production |
-| `PUBLIC_DOCS` | Expose `/docs`, `/redoc`, `/openapi.json` (défaut `true`) |
+| `PUBLIC_DOCS` | Expose `/docs`, `/redoc`, `/openapi.json` (défaut `true` en développement, `false` en production) |
 | `ADMIN_ALLOW_DOCS` | Autorise `/admin/docs` en production (session requise) ; sinon redirection vers `/guides` |
 | `ADMIN_COOKIE_SECURE` | Cookie admin `Secure` ; défaut `true` en production, `false` pour un HTTP direct sans TLS |
 | `GIT_COMMIT` | Commit de build exposé par `/health` |
-| `PUBLIC_API_ANONYMOUS` | Autorise `/chat` et `/search` sans clé |
+| `PUBLIC_API_ANONYMOUS` | Autorise `/chat` et `/search` sans clé (défaut `true` en développement, `false` en production) |
+| `WEBHOOK_SECRET` | Secret HMAC des webhooks (`X-NWS-Signature`) |
 | `MAX_CONCURRENT_LLM` | Plafond global de concurrence |
 | `CONCURRENCY_WAIT_SECONDS` | Attente avant `429` |
 
@@ -109,8 +110,8 @@ Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
 
 - **Natifs** : OpenRouter, DeepSeek, OpenCode Go/Zen, **Groq**, **Nim**.
 - **LiteLLM** : renseigner `LITELLM_MODEL` (ex. `mistral/mistral-large-latest`,
-  `anthropic/claude-3-5-sonnet-20241022`, `openai/gpt-4o-mini`,
-  `xai/grok-2-latest`, `dashscope/qwen-max`) puis choisir
+  `anthropic/<modele>`, `openai/<modele>`,
+  `xai/<modele>`, `dashscope/<modele>`) puis choisir
   **LiteLLM (modèle personnalisé)** dans **Modèles**. LiteLLM lit la clé du
   provider (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, etc.).
 - **Endpoint custom** : `CUSTOM_LLM_URL` + `CUSTOM_LLM_MODEL` +

@@ -2,8 +2,7 @@
 # ============================================================================
 # WebSearch Agent - Installation Automatique
 # ============================================================================
-# Usage: curl -fsSL https://raw.githubusercontent.com/Hajrudin-Zelef/websearch_agent/main/install.sh | bash
-# Ou:    ./install.sh
+# Usage: ./install.sh (depuis l'archive de release ou le dépôt fourni par l'éditeur)
 # ============================================================================
 
 set -e
@@ -17,7 +16,7 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 # Configuration
-REPO_URL="https://github.com/Hajrudin-Zelef/NWS-.git"
+REPO_URL="${NWS_REPO_URL:-}"
 INSTALL_DIR="$HOME/websearch_agent"
 SERVICE_NAME="websearch-agent"
 
@@ -178,6 +177,10 @@ clone_repo() {
         fi
     fi
 
+    if [ -z "$REPO_URL" ]; then
+        log_error "Dépôt non fourni. Décompressez l'archive de release ou définissez NWS_REPO_URL."
+        exit 1
+    fi
     log_info "Clonage du depot..."
     git clone "$REPO_URL" "$INSTALL_DIR"
     cd "$INSTALL_DIR"

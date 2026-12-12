@@ -17,7 +17,7 @@
 ## 2. Installation Docker
 
 ```bash
-git clone https://github.com/<votre-org>/NWS.git
+tar xzf nws-<version>.tar.gz
 cd NWS
 ./install.sh
 ```
@@ -41,14 +41,13 @@ curl http://127.0.0.1:4500/health
 docker compose -f docker-compose.yml logs -f websearch-agent
 ```
 
-Le fichier `docker-compose.override.yml` est chargé automatiquement en développement : le code est monté en bind et `./data` est la source de vérité. Un simple redémarrage suffit pour du Python ; un rebuild n'est nécessaire qu'après un changement de `requirements.txt` ou du `Dockerfile`.
 
 ---
 
 ## 3. Installation manuelle
 
 ```bash
-git clone https://github.com/<votre-org>/NWS.git
+tar xzf nws-<version>.tar.gz
 cd NWS
 python3 -m venv venv
 source venv/bin/activate
@@ -130,7 +129,7 @@ Optionnelle mais recommandée.
 ### Sources
 
 ```dotenv
-SEARXNG_URL=http://localhost:8080
+SEARXNG_URL=http://searxng:8080
 TAVILY_API_KEY=...
 BRAVE_API_KEY=...
 ```
@@ -199,7 +198,7 @@ curl -s http://127.0.0.1:4500/openapi.json
 ```bash
 git pull
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.lock.txt
 sudo systemctl restart websearch-agent
 ```
 
@@ -207,14 +206,6 @@ ou :
 
 ```bash
 docker compose up -d --build
-```
-
-Après un changement de code, régénérer la documentation :
-
-```bash
-./venv/bin/python scripts/gen_docs.py --write
-./venv/bin/python scripts/gen_api_docs.py
-./venv/bin/python scripts/gen_config_docs.py
 ```
 
 ---

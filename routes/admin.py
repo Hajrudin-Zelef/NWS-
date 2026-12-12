@@ -1067,8 +1067,8 @@ async def update_rate_limit(client_id: str, request: Request):
     from clients import update_client_rate_limit
     body = await request.json()
     rate_limit = body.get("rate_limit")
-    if not isinstance(rate_limit, int) or rate_limit < 1:
-        raise HTTPException(status_code=400, detail="rate_limit doit etre un entier positif.")
+    if not isinstance(rate_limit, int) or rate_limit < 0:
+        raise HTTPException(status_code=400, detail="rate_limit doit etre 0 (illimite) ou un entier positif.")
     try:
         client = update_client_rate_limit(client_id, rate_limit)
     except ValueError as e:

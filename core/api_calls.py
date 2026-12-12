@@ -410,6 +410,13 @@ def record_http(scope, request_id: str, ctx: dict, status: int, duration_ms: flo
         "error": error,
         "extra": _extra_payload(meta, llm),
     }
+    if route == "/chat" and row.get("cost"):
+        try:
+            from core import llm_budget
+
+            llm_budget.record(row["cost"])
+        except Exception:
+            logger.debug("budget LLM non debite", exc_info=True)
     _pool.submit(_insert, row)
     _pool.submit(_insert_spans, request_id, ctx.get("spans") or [], row["ts"] - duration_ms / 1000.0)
 

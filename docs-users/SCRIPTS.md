@@ -1,41 +1,10 @@
 # SCRIPTS — Scripts d'exploitation et de maintenance
 
-> Voir aussi : [DEPLOYMENT](./DEPLOYMENT.md), [CORPUS_ADMIN](./CORPUS_ADMIN.md), [TESTING](./TESTING.md)
+> Voir aussi : [DEPLOYMENT](./DEPLOYMENT.md), [CORPUS_ADMIN](./CORPUS_ADMIN.md)
 
 ---
 
-## 1. Documentation
-
-| Script | Rôle |
-|---|---|
-| `scripts/gen_docs.py` | Génère un Markdown par fichier source |
-| `scripts/gen_api_docs.py` | Génère OpenAPI et la liste des endpoints |
-| `scripts/gen_config_docs.py` | Génère la référence de configuration |
-| `scripts/refresh_docs.sh` | Régénère docs privés + config + API et vérifie (à chaque push) |
-
-Commandes :
-
-```bash
-./scripts/refresh_docs.sh
-```
-
-`refresh_docs.sh` enchaîne `gen_docs.py --write`, `gen_config_docs.py`,
-`gen_api_docs.py` et `gen_docs.py --check`. À lancer **avant chaque commit/push**
-pour garder `docs/` (privé, gitignoré) à jour.
-
-Les générateurs peuvent aussi être lancés seuls :
-
-```bash
-./venv/bin/python scripts/gen_docs.py --write
-./venv/bin/python scripts/gen_api_docs.py
-./venv/bin/python scripts/gen_config_docs.py
-```
-
-`gen_docs.py` accepte `--check` pour vérifier sans écrire.
-
----
-
-## 2. Sources
+## 1. Sources
 
 ```bash
 ./venv/bin/python scripts/check_sources.py --live
@@ -47,7 +16,7 @@ Les générateurs peuvent aussi être lancés seuls :
 
 ---
 
-## 3. Corpus
+## 2. Corpus
 
 ```bash
 ./venv/bin/python sources/corpus.py
@@ -61,7 +30,7 @@ Les générateurs peuvent aussi être lancés seuls :
 
 ---
 
-## 4. Datasets
+## 3. Datasets
 
 ```bash
 ./venv/bin/python scripts/build_datasets_index.py
@@ -71,7 +40,7 @@ Réécrit `sources/datasets_index.json` à partir des annuaires publics.
 
 ---
 
-## 5. Configuration
+## 4. Configuration
 
 | Script | Rôle |
 |---|---|
@@ -83,7 +52,7 @@ Ces scripts modifient des fichiers : les exécuter après sauvegarde et vérifie
 
 ---
 
-## 6. Import de collecte
+## 5. Import de collecte
 
 ```bash
 ./scripts/import-collect.sh
@@ -93,7 +62,7 @@ Importe une collecte dans le corpus. Vérifier les chemins et les permissions av
 
 ---
 
-## 7. Exploitation
+## 6. Exploitation
 
 | Script | Rôle |
 |---|---|
@@ -117,7 +86,7 @@ Importe une collecte dans le corpus. Vérifier les chemins et les permissions av
 
 ---
 
-## 8. Bonnes pratiques
+## 7. Bonnes pratiques
 
 1. Lire l'aide (`--help`) avant un script destructif.
 2. Sauvegarder `data/` et `data/corpus-overlay/`.

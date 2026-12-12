@@ -2,6 +2,9 @@
 
 > Voir aussi : [API](./API.md), [CLIENTS_PLANS](./CLIENTS_PLANS.md), [SECURITY](./SECURITY.md)
 
+> **Important** : ce mécanisme est un échange de jetons JWT maison, pas
+> OAuth2 standard. Les bibliothèques OAuth2 génériques ne sont pas compatibles.
+
 ---
 
 ## 1. Vue d'ensemble
@@ -146,7 +149,7 @@ La réponse contient un cookie `admin_session` et un `csrf_token`.
 - `SameSite=Strict`
 - `Secure` en production
 - TTL 24 h
-- stockage en mémoire
+- stockage Redis en Échelle, mémoire en Simple
 
 ### CSRF
 

@@ -63,6 +63,10 @@ Le groupe `payant` est **prioritaire dès qu'au moins une source payante est uti
 
 `route_multi` peut retourner jusqu'à trois sources pour le deepsearch, en évitant les doublons d'encyclopédie.
 
+> **Choix assumé** : une source par requête en chat et `/search` pour maîtriser
+> la latence et le coût. Le deepsearch croise déjà plusieurs sources. Une
+> sélection de 2-3 sources selon le plan est à l'étude.
+
 ### Rotation équitable pondérée
 
 - Poids = `max(1, (priorité - 50) // 5)`.

@@ -11,7 +11,8 @@ L'application peut envoyer des notifications HTTP après certains événements.
 Configuration :
 
 - `developer.webhooks_enabled` : active l'envoi ;
-- `developer.webhook_url` : URL cible.
+- `developer.webhook_url` : URL cible ;
+- `WEBHOOK_SECRET` (ou `developer.webhook_secret`) : secret HMAC partagé.
 
 Les webhooks sont **désactivés par défaut**.
 
@@ -33,7 +34,7 @@ Les webhooks sont **désactivés par défaut**.
 ```json
 {
   "event": "chat.completed",
-  "timestamp": "2026-01-01T12:00:00Z",
+  "timestamp": 1767268800.0,
   "data": {
     "thread_id": "...",
     "model": "...",
@@ -54,6 +55,11 @@ Le contenu exact dépend de l'événement. Aucun prompt complet ni secret n'est 
 - Les redirections sont limitées et revalidées.
 - Timeout court (5 s).
 - Maximum 3 redirections.
+- **Signature HMAC** : si un secret est configuré, les en-têtes
+  `X-NWS-Signature: sha256=<hmac>` et `X-NWS-Timestamp` sont ajoutés.
+  La signature couvre `<timestamp>.<body>`.
+- **Retries** : 3 tentatives maximum sur erreur réseau ou réponse `5xx`
+  (backoff 0,5 s / 1 s).
 - Le récepteur doit répondre rapidement en `2xx`.
 
 Un webhook qui échoue ne bloque pas la requête principale.
@@ -73,6 +79,7 @@ Un webhook qui échoue ne bloque pas la requête principale.
 ## 6. Bonnes pratiques
 
 - Utiliser HTTPS.
+- Vérifier la signature HMAC et l'horodatage.
 - Valider `User-Agent` et la source si nécessaire.
 - Répondre `200` immédiatement, puis traiter en asynchrone.
 - Prévoir des retries côté récepteur.

@@ -1,6 +1,6 @@
 # DATA_MODEL — Schémas et fichiers de données
 
-> Voir aussi : [ARCHITECTURE](./ARCHITECTURE.md), [PRIVACY](./PRIVACY.md), [OBSERVABILITY](./OBSERVABILITY.md)
+> Voir aussi : [PRIVACY](./PRIVACY.md), [OBSERVABILITY](./OBSERVABILITY.md)
 
 ---
 

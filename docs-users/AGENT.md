@@ -1,6 +1,6 @@
 # AGENT — Boucle de raisonnement et exécution
 
-> Voir aussi : [ARCHITECTURE](./ARCHITECTURE.md), [SEARCH_SOURCES](./SEARCH_SOURCES.md), [MODELS](./MODELS.md), [API](./API.md)
+> Voir aussi : [SEARCH_SOURCES](./SEARCH_SOURCES.md), [MODELS](./MODELS.md), [API](./API.md)
 
 ---
 

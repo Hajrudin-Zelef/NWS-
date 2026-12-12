@@ -8,7 +8,7 @@
 
 | Mode | Écoute | Services |
 |---|---|---|
-| Docker Compose | `0.0.0.0:4500` | Agent, SearXNG, Nginx |
+| Docker Compose | `0.0.0.0:4500` | Agent, SearXNG (Nginx optionnel) |
 | Systemd + Uvicorn | `127.0.0.1:4500` | Agent, reverse proxy externe |
 | Manuel | `127.0.0.1:4500` | Agent seul |
 
@@ -79,7 +79,7 @@ exclut `**/__pycache__/`, `/corpus/` et les artefacts de données.
 ### Mettre à jour
 
 ```bash
-git pull --ff-only
+# Récupérez la nouvelle release (archive ou dépôt privé fourni), puis :
 ./scripts/upgrade.sh      # sauvegarde + migrations + health
 ```
 
@@ -92,8 +92,8 @@ et rollback automatique si `/health` échoue. En cas d'incident :
 ```bash
 docker compose -f docker-compose.yml logs -f websearch-agent
 docker compose -f docker-compose.yml logs -f searxng
-docker compose -f docker-compose.yml logs -f nginx
-python3 scripts/support-bundle.sh   # diagnostic à transmettre au support
+# docker compose -f docker-compose.yml logs -f nginx  # si Nginx est utilisé
+bash scripts/support-bundle.sh   # diagnostic à transmettre au support
 ```
 
 ### Arrêter
@@ -121,23 +121,7 @@ NWS_PREMIUM_JWT_SECRET=<secret partagé>
 ```
 
 Le service partage `/app/data` (licence, settings) et monte le corpus en lecture
-seule. Sans licence active, `/rag` et `/deepsearch` renvoient `402`. L'image
-Le service Premium n'est pas dans le dépôt public.
-
-### Bind mounts de développement
-
-Le fichier `docker-compose.override.yml` monte :
-
-- `./data` ;
-- `core/`, `sources/`, `routes/`, `migrations/`, `admin/` ;
-- `server.py`, `agent.py`, `clients.py`, `threads.py` ;
-- le corpus en lecture seule.
-
-Un redémarrage suffit pour du Python. Un rebuild est requis pour les dépendances.
-Les scripts `install.sh`, `scripts/deploy.sh` et `scripts/upgrade.sh` utilisent
-`-f docker-compose.yml` : l'override de développement est ignoré.
-
----
+seule. Sans licence active, `/rag` et `/deepsearch` renvoient `402`.
 
 ## 3. Systemd
 
@@ -190,51 +174,15 @@ Ne pas faire confiance à `X-Forwarded-For` si l'application est joignable direc
 
 ---
 
-## 4bis. Publier une version
-
-1. Mettre à jour `VERSION` et `CHANGELOG.md`.
-2. Construire et archiver :
-
-```bash
-./scripts/release.sh 1.1.0
-```
-
-Le script refuse un dépôt sale, construit `websearch-agent:1.1.0`, produit
-`dist/websearch-agent-1.1.0.tar.gz` et `dist/SHA256SUMS`.
-
-3. Étiqueter et pousser : `git tag -a v1.1.0 -m "Release 1.1.0"` puis
-   `git push origin v1.1.0`.
-4. Pour installer une version étiquetée :
-   `VERSION=1.1.0 docker compose -f docker-compose.yml -f docker-compose.release.yml up -d`.
-5. Pour distribuer l'image, la pousser vers votre registre (GHCR, Docker Hub…).
-   `./scripts/release.sh 1.1.0 --dry-run` vérifie sans rien construire.
-
----
-
 ## 5. Mise à jour
 
 ```bash
-# 1. Sauvegarder
-./backup.sh
-
-# 2. Récupérer le code
-git pull
-
-# 3. Dépendances
-source venv/bin/activate
-pip install -r requirements.txt
-
-# 4. Redémarrer
-sudo systemctl restart websearch-agent
+./scripts/upgrade.sh
 ```
 
-Après un changement de code :
-
-```bash
-./venv/bin/python scripts/gen_docs.py --write
-./venv/bin/python scripts/gen_api_docs.py
-./venv/bin/python scripts/gen_config_docs.py
-```
+Le script sauvegarde, construit la nouvelle image, applique les migrations,
+redémarre et vérifie `/health`. Pour un déploiement systemd, mettez à jour
+l'environnement puis `sudo systemctl restart websearch-agent`.
 
 ---
 
@@ -300,23 +248,7 @@ Après un changement de code :
 
 ---
 
-## 9. CI/CD
-
-Deux workflows existent :
-
-- `tests.yml` : lint, tests, `gitleaks` ;
-- `deploy.yml` : tests puis déploiement SSH.
-
-Limites actuelles :
-
-- `tests.yml` utilise `unittest discover`, qui ne collecte pas la majorité des tests pytest ;
-- `deploy.yml` ne bloque pas le déploiement en cas d'échec des tests.
-
-En local, toujours lancer pytest avant de déployer.
-
----
-
-## 10. Diagnostic post-déploiement
+## 9. Diagnostic post-déploiement
 
 ```bash
 curl -s http://127.0.0.1:4500/health

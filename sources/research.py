@@ -23,7 +23,7 @@ def _get_session() -> requests.Session:
     if _session is None:
         _session = requests.Session()
         _session.headers.update({
-            "User-Agent": "websearch-agent/1.0 (https://github.com/Hajrudin-Zelef/NWS-)",
+            "User-Agent": "websearch-agent/1.0",
             "Accept": "application/json",
         })
     return _session

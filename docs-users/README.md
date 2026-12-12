@@ -66,8 +66,8 @@ Dans l'admin, l'entrée **⭐ Premium** (haut de la sidebar) ouvre le module ple
 ### Docker
 
 ```bash
-git clone https://github.com/<votre-org>/NWS.git
-cd websearch_agent
+tar xzf nws-<version>.tar.gz
+cd NWS
 ./install.sh
 curl http://127.0.0.1:4500/health
 ```
@@ -100,11 +100,10 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [DEPLOYMENT](./DEPLOYMENT.md) | Déploiement, mise à jour, sauvegarde |
 | [CONFIGURATION](./CONFIGURATION.md) | Sources de configuration et précédence |
 | [SECURITY](./SECURITY.md) | Modèle de menaces et durcissement |
-| [ARCHITECTURE](./ARCHITECTURE.md) | Architecture, flux, modules |
 | [AGENT](./AGENT.md) | Boucle agent, outils, streaming |
 | [MODELS](./MODELS.md) | Fournisseurs, catalogue, budgets |
 | [API](./API.md) | Guide d'intégration et exemples |
-| [OAUTH](./OAUTH.md) | Authentification OAuth2, scopes, jetons |
+| [OAUTH](./OAUTH.md) | Jetons JWT (OAuth2-like), scopes |
 | [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
 | [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
 | [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |
@@ -123,8 +122,6 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [MIGRATIONS](./MIGRATIONS.md) | Migrations et sauvegarde |
 | [WEBHOOKS](./WEBHOOKS.md) | Événements sortants |
 | [SCRIPTS](./SCRIPTS.md) | Scripts d'exploitation |
-| [TESTING](./TESTING.md) | Suite de tests et garanties |
-| [CONTRIBUTING](./CONTRIBUTING.md) | Conventions de contribution |
 | [TROUBLESHOOT](./TROUBLESHOOT.md) | Guide de dépannage |
 | [FAQ](./FAQ.md) | Questions fréquentes |
 | [GLOSSAIRE](./GLOSSARY.md) | Termes du projet |
@@ -218,21 +215,6 @@ data/                Données runtime (non versionnées)
 
 ---
 
-## Tests
-
-```bash
-./venv/bin/python -m pytest -q -p no:cacheprovider
-```
-
-Voir [TESTING](./TESTING.md).
-
----
-
-## Licence et contribution
-
-Voir [CONTRIBUTING](./CONTRIBUTING.md). La documentation de ce dossier est publique : ne jamais y inclure de secret, de jeton, de mot de passe, d'URL interne ou de donnée personnelle.
-
----
 
 ## Licence
 

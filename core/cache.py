@@ -35,12 +35,12 @@ def _get_cache_max_size() -> int:
     return _get_setting("cache", "max_size", _CACHE_MAX_SIZE)
 
 
-def _cache_key(query: str, tools: list[str]) -> str:
-    return f"{query}|{'|'.join(tools)}"
+def _cache_key(query: str, tools: list[str], client_id: str = "") -> str:
+    return f"{client_id}|{query}|{'|'.join(tools)}"
 
 
-def _get_cached(query: str, tools: list[str]) -> str | None:
-    key = _cache_key(query, tools)
+def _get_cached(query: str, tools: list[str], client_id: str = "") -> str | None:
+    key = _cache_key(query, tools, client_id)
     if _redis_enabled():
         try:
             from infra.state import cache_get
@@ -74,8 +74,8 @@ def _get_cached(query: str, tools: list[str]) -> str | None:
     return None
 
 
-def _set_cached(query: str, tools: list[str], result: str):
-    key = _cache_key(query, tools)
+def _set_cached(query: str, tools: list[str], result: str, client_id: str = ""):
+    key = _cache_key(query, tools, client_id)
     if _redis_enabled():
         try:
             from infra.state import cache_set

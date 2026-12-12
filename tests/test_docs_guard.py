@@ -9,10 +9,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_every_script_is_listed_in_scripts_doc():
     doc = (ROOT / "docs-users" / "SCRIPTS.md").read_text(encoding="utf-8")
+    internal = {"gen_docs.py", "gen_api_docs.py", "gen_config_docs.py", "refresh_docs.sh"}
     missing = sorted(
         path.name
         for path in (ROOT / "scripts").iterdir()
-        if path.is_file() and path.suffix in (".py", ".sh") and path.name not in doc
+        if path.is_file() and path.suffix in (".py", ".sh")
+        and path.name not in doc and path.name not in internal
     )
     assert not missing, f"Scripts absents de SCRIPTS.md: {missing}"
 

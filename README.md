@@ -108,11 +108,10 @@ des quotas multipliés par le nombre de workers et des sessions perdues.
 ### 3.1 Docker Compose (Simple, recommandé)
 
 ```bash
-git clone https://github.com/<votre-org>/NWS.git
+# Depuis l'archive de release fournie par l'éditeur :
+tar xzf nws-<version>.tar.gz
 cd NWS
-cp .env.example .env
-# Éditez .env : clés des fournisseurs, mot de passe admin, etc.
-docker compose up -d
+./install.sh
 ```
 
 Vérification :
@@ -124,11 +123,11 @@ curl http://localhost:4500/health
 ### 3.2 Manuel (venv)
 
 ```bash
-git clone https://github.com/<votre-org>/NWS.git
+tar xzf nws-<version>.tar.gz
 cd NWS
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.lock.txt
 cp .env.example .env
 # Éditez .env
 uvicorn server:app --host 127.0.0.1 --port 4500 --loop uvloop --http httptools

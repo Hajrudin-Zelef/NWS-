@@ -386,7 +386,7 @@ En production, `/admin/docs` redirige vers `/guides` sauf si
 La page sert `admin/docs.html`. Elle présente :
 
 - une navigation par sections ;
-- un rendu Markdown des documents de `docs-users/` ;
+- un rendu Markdown des documents publics ;
 - une recherche sur les titres ;
 - des liens profonds par hash (`#doc=...`).
 

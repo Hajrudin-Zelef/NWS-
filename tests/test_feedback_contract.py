@@ -15,7 +15,7 @@ from routes import deepsearch as ds_module
 
 @pytest.fixture()
 def chat_client(monkeypatch):
-    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None):
+    async def fake_agent(message, thread_id=None, request_id="", model_override=None, session=None, client_id=None):
         return {"response": "Bonjour !", "metadata": {"model": "fake-model"}}
 
     monkeypatch.setattr(api_module, "run_agent_async", fake_agent)

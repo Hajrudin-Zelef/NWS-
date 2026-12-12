@@ -1,6 +1,6 @@
 # GLOSSAIRE — Termes du projet
 
-> Voir aussi : [ARCHITECTURE](./ARCHITECTURE.md), [SEARCH_SOURCES](./SEARCH_SOURCES.md), [CORPUS](./CORPUS.md)
+> Voir aussi : [SEARCH_SOURCES](./SEARCH_SOURCES.md), [CORPUS](./CORPUS.md)
 
 ---
 

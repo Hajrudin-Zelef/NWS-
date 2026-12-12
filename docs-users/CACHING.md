@@ -8,12 +8,12 @@
 
 | Cache | TTL | Taille | Clé | Portée |
 |---|---:|---:|---|---|
-| Réponses agent | 300 s | 200 | `query|outils` | `/chat` |
+| Réponses agent | 300 s | 200 | `client|query|outils` | `/chat` par client |
 | Recherche `/search` | 60 s | 1 000 | requête + paramètres + groupe + enrichissement | `/search` |
 | Résultat négatif `/search` | 2 s | — | requête | `/search` |
 | Catalogue de modèles | 6 h | — | fournisseur | Global |
 | Traduction cross-lingue | 24 h | 1 000 | texte + sens | RAG |
-| Deepsearch | 300 s | 500 | payload sans modèle | Deepsearch |
+| Deepsearch | 300 s | 500 | payload avec modèle | Deepsearch |
 | Settings | 30 s | — | fichier | Global |
 | Flux RSS | 10 min | par flux | URL du flux | Actualités |
 
@@ -23,7 +23,8 @@
 
 - TTL : 300 s.
 - Taille : 200 entrées.
-- Clé : requête + outils routés.
+- Clé : `client_id` + requête + outils routés.
+- **Isolation** : aucune réponse n'est partagée entre deux clients.
 - Un hit renvoie la réponse avec `cached: true`.
 - Le cache est vidé par `POST /admin/cache/clear`.
 

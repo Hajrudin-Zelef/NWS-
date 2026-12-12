@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from agent import run_agent_async
 from clients import log_request
-from core import model_catalog, plans
+from core import llm_budget, model_catalog, plans
 from core.events import fire_webhook
 from core.opencode import session_id as opencode_session
 from core.settings import _get_setting
@@ -139,7 +139,8 @@ def _search_cache_key(
 search_cache = SearchResponseCache(max_entries=1000, ttl_seconds=60)
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
-PUBLIC_API_ANONYMOUS = os.getenv("PUBLIC_API_ANONYMOUS", "true").lower() == "true"
+_DEFAULT_ANON = "false" if ENVIRONMENT == "production" else "true"
+PUBLIC_API_ANONYMOUS = os.getenv("PUBLIC_API_ANONYMOUS", _DEFAULT_ANON).lower() == "true"
 
 
 def _is_refusal(text: str) -> bool:
@@ -206,10 +207,13 @@ def _chat_stream(req, client, client_id: str, client_ip: str, thread_id: str, re
         model = "unknown"
         async with concurrency_slot(client, client_ip):
             try:
-                async for event in run_agent_stream(
-                    req.message, thread_id=thread_id, request_id=req_id,
-                    model_override=chosen_model, session=session,
-                ):
+                stream_kwargs = {
+                    "thread_id": thread_id, "request_id": req_id,
+                    "model_override": chosen_model, "session": session,
+                }
+                if client_id:
+                    stream_kwargs["client_id"] = client_id
+                async for event in run_agent_stream(req.message, **stream_kwargs):
                     kind = event.get("type")
                     if kind == "meta":
                         model = event.get("model", model)
@@ -273,7 +277,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
         if not rate_limit_ok:
             rate_limit_stats.record(f"client:{client_id}")
             logger.warning("[%s] Rate limit atteint pour client %s (limite: %d)", req_id, client_id, client_rate_limit)
-            raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.")
+            raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.", headers={"Retry-After": str(retry_after)})
         daily_cap = plans.effective_daily_cap(client)
         if daily_cap:
             from core import api_calls as _ac
@@ -283,6 +287,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
                 raise HTTPException(
                     status_code=429,
                     detail=f"Plafond quotidien atteint ({daily_cap} appels).",
+                    headers={"Retry-After": "3600"},
                 )
         request.state.client = client
     elif has_credentials:
@@ -298,7 +303,14 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
             if not rate_limit_ok:
                 rate_limit_stats.record(client_ip)
                 logger.warning("[%s] Rate limit atteint pour %s", req_id, client_ip)
-                raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.")
+                raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.", headers={"Retry-After": str(retry_after)})
+
+    if not llm_budget.can_spend():
+        snap = llm_budget.snapshot()
+        raise HTTPException(
+            status_code=402,
+            detail=f"Budget LLM mensuel atteint ({snap['spent_usd']}$ / {snap['cap_usd']}$).",
+        )
 
     logger.info("[%s] Requête reçue: %d chars", req_id, len(req.message[:100]))
 
@@ -335,13 +347,19 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     start = time.time()
     try:
         async with concurrency_slot(plan_client, client_ip):
-            result = await run_agent_async(
-                req.message, thread_id=thread_id, request_id=req_id,
-                model_override=chosen_model, session=session,
-            )
+            agent_kwargs = {
+                "thread_id": thread_id, "request_id": req_id,
+                "model_override": chosen_model, "session": session,
+            }
+            if client_id:
+                agent_kwargs["client_id"] = client_id
+            result = await run_agent_async(req.message, **agent_kwargs)
             if (result.get("metadata") or {}).get("error") == "all_models_failed":
                 logger.warning("[%s] modele %s indisponible, repli sur le pool", req_id, chosen_model)
-                result = await run_agent_async(req.message, thread_id=thread_id, request_id=req_id)
+                fallback_kwargs = {"thread_id": thread_id, "request_id": req_id}
+                if client_id:
+                    fallback_kwargs["client_id"] = client_id
+                result = await run_agent_async(req.message, **fallback_kwargs)
         answer = result["response"]
         agent_metadata = result["metadata"]
         refused = _is_refusal(answer)
@@ -418,7 +436,7 @@ async def list_datasets(
 
     rate_limit_ok, retry_after = _check_rate(client_ip)
     if not rate_limit_ok:
-        raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.")
+        raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.", headers={"Retry-After": str(retry_after)})
 
     logger.info("Datasets query: %.100s", query)
     try:
@@ -547,7 +565,7 @@ async def search(
         if not rate_limit_ok:
             rate_limit_stats.record(f"client:{client_id}")
             logger.warning("Rate limit atteint pour client %s (limite: %d)", client_id, client_rate_limit)
-            raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.")
+            raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.", headers={"Retry-After": str(retry_after)})
         daily_cap = plans.effective_daily_cap(client)
         if daily_cap:
             from core import api_calls as _ac
@@ -557,6 +575,7 @@ async def search(
                 raise HTTPException(
                     status_code=429,
                     detail=f"Plafond quotidien atteint ({daily_cap} appels).",
+                    headers={"Retry-After": "3600"},
                 )
     elif has_credentials:
         raise HTTPException(status_code=401, detail="Cle d'API ou token invalide.")
@@ -570,7 +589,7 @@ async def search(
             rate_limit_ok, retry_after = _check_rate(f"ip:{client_ip}")
             if not rate_limit_ok:
                 rate_limit_stats.record(client_ip)
-                raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.")
+                raise HTTPException(status_code=429, detail=f"Trop de requetes. Retry dans {retry_after}s.", headers={"Retry-After": str(retry_after)})
 
     logger.info("Search query (%d chars): %.100s", len(q), q)
 

@@ -18,7 +18,7 @@ sudo journalctl -u websearch-agent -n 200 --no-pager
 | Cause | Vérification |
 |---|---|
 | Port occupé | `ss -ltnp | grep 4500` |
-| Dépendance manquante | `pip install -r requirements.txt` |
+| Dépendance manquante | `pip install -r requirements.lock.txt` |
 | Migration 002 échouée | Logs `CRITICAL` au démarrage |
 | Mot de passe admin absent en production | `ENVIRONMENT=production` et `ADMIN_PASSWORD_HASH` |
 | Fichier de configuration illisible | Permissions de `data/settings.json` |
@@ -221,7 +221,7 @@ Un rebuild n'est nécessaire qu'après un changement de dépendances.
 
 ### Documentation publique
 
-`docs-users/` est public. Ne jamais y mettre :
+La documentation `/guides` est publique. Ne jamais y mettre :
 
 - clé, token, mot de passe ;
 - URL interne ;

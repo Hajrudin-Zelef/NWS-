@@ -364,11 +364,9 @@
             { section: "Démarrage", id: "install", title: "Installation", file: "INSTALL.md", icon: "download" },
             { section: "Démarrage", id: "deployment", title: "Déploiement", file: "DEPLOYMENT.md", icon: "server", badge: "Ops" },
             { section: "Démarrage", id: "configuration", title: "Configuration", file: "CONFIGURATION.md", icon: "sliders" },
-            { section: "Démarrage", id: "contributing", title: "Contribuer", file: "CONTRIBUTING.md", icon: "git-pull-request" },
             { section: "Démarrage", id: "glossary", title: "Glossaire", file: "GLOSSARY.md", icon: "book" },
             { section: "Démarrage", id: "licence", title: "Licence", file: "LICENCE.md", icon: "scale" },
 
-            { section: "Architecture", id: "architecture", title: "Vue d'ensemble", file: "ARCHITECTURE.md", icon: "layers" },
             { section: "Architecture", id: "agent", title: "Agent conversationnel", file: "AGENT.md", icon: "bot" },
             { section: "Architecture", id: "models", title: "Modèles LLM", file: "MODELS.md", icon: "cpu" },
             { section: "Architecture", id: "data-model", title: "Modèle de données", file: "DATA_MODEL.md", icon: "database" },
@@ -396,12 +394,58 @@
             { section: "Admin & opérations", id: "admin-ui", title: "Interface admin", file: "ADMIN_UI.md", icon: "layout-dashboard" },
             { section: "Admin & opérations", id: "observability", title: "Observabilité", file: "OBSERVABILITY.md", icon: "chart-line" },
             { section: "Admin & opérations", id: "scripts", title: "Scripts", file: "SCRIPTS.md", icon: "terminal" },
-            { section: "Admin & opérations", id: "testing", title: "Tests", file: "TESTING.md", icon: "flask-conical" },
             { section: "Admin & opérations", id: "faq", title: "FAQ", file: "FAQ.md", icon: "help-circle" },
             { section: "Admin & opérations", id: "troubleshoot", title: "Dépannage", file: "TROUBLESHOOT.md", icon: "wrench" }
         ];
 
         let currentDoc = null;
+        const DOC_BY_FILE = Object.fromEntries(DOC_MANIFEST.map((doc) => [doc.file.toLowerCase(), doc]));
+
+        function slugify(text) {
+            return String(text || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "");
+        }
+
+        function addHeadingIds(root) {
+            root.querySelectorAll("h1,h2,h3,h4").forEach((heading) => {
+                if (heading.id) return;
+                const slug = slugify(heading.textContent);
+                if (slug) heading.id = slug;
+            });
+        }
+
+        function rewriteDocLinks(root, currentId) {
+            root.querySelectorAll("a[href]").forEach((link) => {
+                const href = link.getAttribute("href");
+                if (!href || /^(https?:|mailto:|tel:)/i.test(href)) return;
+                if (href.startsWith("#doc=")) return;
+                if (href.startsWith("#")) {
+                    const anchor = href.slice(1);
+                    link.setAttribute("href", "#doc=" + encodeURIComponent(currentId) + "&a=" + encodeURIComponent(anchor));
+                    link.addEventListener("click", (event) => {
+                        event.preventDefault();
+                        loadDoc(currentId, true, anchor);
+                    });
+                    return;
+                }
+                const clean = href
+                    .replace(/^\.\//, "")
+                    .replace(/^\.\.\//, "")
+                    .replace(/^docs-users\//, "");
+                const [filePart, anchorPart] = clean.split("#");
+                const doc = DOC_BY_FILE[filePart.toLowerCase()];
+                if (!doc) return;
+                link.setAttribute("href", "#doc=" + encodeURIComponent(doc.id) + (anchorPart ? "&a=" + encodeURIComponent(anchorPart) : ""));
+                link.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    loadDoc(doc.id, true, anchorPart || null);
+                });
+            });
+        }
 
         function groupBySection() {
             const groups = [];
@@ -463,13 +507,14 @@
             window.scrollTo(0, 0);
         }
 
-        async function loadDoc(id, updateHash = true) {
+        async function loadDoc(id, updateHash = true, anchor = null) {
             const doc = DOC_MANIFEST.find((item) => item.id === id) || DOC_MANIFEST[0];
             currentDoc = doc;
             setActive(doc.id);
             setBreadcrumb(doc);
             if (updateHash) {
-                history.replaceState(null, "", "#doc=" + encodeURIComponent(doc.id));
+                const hash = "#doc=" + encodeURIComponent(doc.id) + (anchor ? "&a=" + encodeURIComponent(anchor) : "");
+                history.replaceState(null, "", hash);
             }
 
             const content = document.getElementById("doc-content");
@@ -501,6 +546,8 @@
                     content.innerHTML = `<pre>${escapeHtml(markdown)}</pre>`;
                 }
 
+                addHeadingIds(content);
+                rewriteDocLinks(content, doc.id);
                 content.querySelectorAll("a[href]").forEach((link) => {
                     const href = link.getAttribute("href");
                     if (href && /^https?:\/\//i.test(href)) {
@@ -509,7 +556,13 @@
                     }
                 });
 
-                scrollTop();
+                if (anchor) {
+                    const target = document.getElementById(anchor);
+                    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+                    else scrollTop();
+                } else {
+                    scrollTop();
+                }
                 closeSidebar();
             } catch (error) {
                 content.innerHTML = `<div class="doc-error">Impossible de charger <strong>${escapeHtml(doc.file)}</strong> (${escapeHtml(error.message)}).</div>`;
@@ -558,10 +611,15 @@
             return DOC_MANIFEST.some((doc) => doc.id === id) ? id : DOC_MANIFEST[0].id;
         }
 
-        window.addEventListener("hashchange", () => loadDoc(docFromHash(), false));
+        function anchorFromHash() {
+            const match = (window.location.hash || "").match(/(?:^#|&)a=([^&]+)/);
+            return match ? decodeURIComponent(match[1]) : null;
+        }
+
+        window.addEventListener("hashchange", () => loadDoc(docFromHash(), false, anchorFromHash()));
 
         renderNav();
-        loadDoc(docFromHash(), false);
+        loadDoc(docFromHash(), false, anchorFromHash());
     </script>
 </body>
 </html>

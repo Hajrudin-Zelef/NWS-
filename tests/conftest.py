@@ -25,6 +25,7 @@ os.environ["CORPUS_OVERLAY_DIR"] = os.path.join(_CORPUS_PROBE, "overlay")
 # Le journal des appels API ne doit jamais ecrire dans data/api_calls.db pendant
 # les tests : base jetable imposee (meme logique que le corpus ci-dessus).
 os.environ["API_CALLS_DB"] = os.path.join(_CORPUS_PROBE, "api_calls.db")
+os.environ["LLM_BUDGET_PATH"] = os.path.join(_CORPUS_PROBE, "llm_usage.json")
 os.environ["THREADS_DB_PATH"] = os.path.join(_CORPUS_PROBE, "threads.db")
 # Le journal de feedback ne doit jamais ecrire dans data/feedback.jsonl.
 os.environ["FEEDBACK_PATH"] = os.path.join(_CORPUS_PROBE, "feedback.jsonl")

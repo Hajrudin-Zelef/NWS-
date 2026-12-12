@@ -164,7 +164,7 @@ async function loadClientSecurity() {
                 <div class="client-premium-section-title">Quotas</div>
                 <div class="client-premium-form">
                     <label>Rate limit / min
-                        <input id="cp-rate-limit" type="number" min="1" max="10000" value="${client.rate_limit || 30}">
+                        <input id="cp-rate-limit" type="number" min="0" max="10000" value="${client.rate_limit || 30}">
                     </label>
                     <label>Concurrence
                         <input id="cp-concurrency" type="number" min="1" max="64" value="${client.concurrency ?? ''}" placeholder="plan">

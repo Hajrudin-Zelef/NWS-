@@ -56,7 +56,7 @@ class DeepSearchRequest(BaseModel):
 
 
 def _cache_key(payload: DeepSearchRequest) -> str:
-    raw = payload.model_dump_json(exclude={"model"})
+    raw = payload.model_dump_json()
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 

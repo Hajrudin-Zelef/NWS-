@@ -57,7 +57,8 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 ADMIN_ALLOW_DOCS = os.getenv("ADMIN_ALLOW_DOCS", "false").lower() == "true"
-PUBLIC_DOCS = os.getenv("PUBLIC_DOCS", "true").lower() == "true"
+_PUBLIC_DOCS_DEFAULT = "false" if ENVIRONMENT == "production" else "true"
+PUBLIC_DOCS = os.getenv("PUBLIC_DOCS", _PUBLIC_DOCS_DEFAULT).lower() == "true"
 _DOCS_PUBLIC = PUBLIC_DOCS or ADMIN_ALLOW_DOCS
 ADMIN_ALLOW_LOCAL_CORS = os.getenv("ADMIN_ALLOW_LOCAL_CORS", "false").lower() == "true"
 
@@ -130,7 +131,14 @@ app.add_middleware(GZipMiddleware, minimum_size=2048)
 # API publique : auth par en-tete (Authorization/X-API-Key), pas par cookie.
 # Donc `*` est sur et n'exige pas de credentials (interdit avec `*` par les navigateurs).
 _env_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
-if not _env_origins or "*" in _env_origins:
+if not _env_origins:
+    if ENVIRONMENT == "production":
+        _cors_origins = []
+        _cors_credentials = False
+    else:
+        _cors_origins = ["*"]
+        _cors_credentials = False
+elif "*" in _env_origins:
     _cors_origins = ["*"]
     _cors_credentials = False
 else:

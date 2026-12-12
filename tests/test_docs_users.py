@@ -62,3 +62,31 @@ def test_public_docs_do_not_contain_obvious_secrets():
                 hits.append(path.name)
                 break
     assert not hits, f"Secrets ou chemins internes probables: {hits}"
+
+
+def test_docs_page_rewrites_markdown_links():
+    html = DOCS_PAGE.read_text(encoding="utf-8")
+    assert "DOC_BY_FILE" in html
+    assert "function rewriteDocLinks" in html
+    assert "function addHeadingIds" in html
+    assert "&a=" in html
+
+
+def test_public_files_have_no_personal_github_urls():
+    paths = [
+        DOCS_DIR,
+        ROOT / "README.md",
+        ROOT / "install.sh",
+        ROOT / "EULA.md",
+        ROOT / "scripts" / "publish.sh",
+        ROOT / "sources" / "research.py",
+    ]
+    offenders = []
+    for path in paths:
+        files = path.rglob("*") if path.is_dir() else [path]
+        for file in files:
+            if not file.is_file() or file.suffix not in (".md", ".sh", ".py"):
+                continue
+            if "Hajrudin-Zelef" in file.read_text(encoding="utf-8", errors="replace"):
+                offenders.append(str(file.relative_to(ROOT)))
+    assert not offenders, offenders

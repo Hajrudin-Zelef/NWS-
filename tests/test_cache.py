@@ -70,6 +70,14 @@ class TestCache(unittest.TestCase):
         stats = _cache_stats()
         self.assertEqual(stats["size"], 2)
 
+    def test_cache_is_isolated_per_client(self):
+        """Deux clients ne partagent jamais la meme reponse."""
+        _set_cached("same query", ["tool"], "answer-a", client_id="client-a")
+        _set_cached("same query", ["tool"], "answer-b", client_id="client-b")
+        self.assertEqual(_get_cached("same query", ["tool"], client_id="client-a"), "answer-a")
+        self.assertEqual(_get_cached("same query", ["tool"], client_id="client-b"), "answer-b")
+        self.assertIsNone(_get_cached("same query", ["tool"], client_id="client-c"))
+
 
 if __name__ == "__main__":
     unittest.main()

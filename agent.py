@@ -520,13 +520,13 @@ _ALL_MODELS_FAILED = (
 _EMPTY_RESPONSE = ""
 
 
-def run_agent(user_message: str, request_id: str = "") -> str:
+def run_agent(user_message: str, request_id: str = "", client_id: str = "") -> str:
     """Version synchrone — selection aleatoire + fallback rapide."""
     route = route_query(user_message)
     routed_tools = route["tools"]
 
     # Cache check
-    cached = _get_cached(user_message, routed_tools)
+    cached = _get_cached(user_message, routed_tools, client_id)
     if cached:
         logger.info("[%s] Réponse depuis le cache", request_id)
         return cached
@@ -554,7 +554,7 @@ def run_agent(user_message: str, request_id: str = "") -> str:
         result = _try_model_sync(adjusted_info, list(messages), routed_tools, request_id, route["group"])
         if result is not None:
             logger.info("[%s] Modèle gagnant: %s (tier %s)", request_id, model_info["model"], model_info["tier"])
-            _set_cached(user_message, routed_tools, result)
+            _set_cached(user_message, routed_tools, result, client_id)
             return result
 
     logger.warning("[%s] Tous les modèles ont échoué", request_id)
@@ -688,7 +688,7 @@ async def _synthesize_async(client, model: str, messages: list[dict], timeout: f
         return None
 
 
-async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None) -> dict:
+async def run_agent_async(user_message: str, thread_id: str = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = "") -> dict:
     """Version async — fast path (1 appel LLM) + fallback agent complet (2 appels)."""
     _rt0 = time.time()
     route = route_query(user_message)
@@ -698,7 +698,7 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
     routed_tools = route["tools"]
 
     # Cache check
-    cached = _get_cached(user_message, routed_tools)
+    cached = _get_cached(user_message, routed_tools, client_id)
     if cached:
         logger.info("[%s] Réponse depuis le cache", request_id)
         return {"response": cached, "metadata": {"cached": True}}
@@ -754,7 +754,7 @@ async def run_agent_async(user_message: str, thread_id: str = None, request_id: 
         result = await _try_model_async(adjusted_info, list(messages), routed_tools, request_id, client=forced_client, group=route["group"])
         if result is not None:
             logger.info("[%s] Modèle gagnant: %s (tier %s)", request_id, model_info["model"], model_info["tier"])
-            _set_cached(user_message, routed_tools, result)
+            _set_cached(user_message, routed_tools, result, client_id)
             return {
                 "response": result,
                 "metadata": {
@@ -828,7 +828,7 @@ async def _stream_synthesis(client, model: str, messages: list[dict], timeout: f
             yield text
 
 
-async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None):
+async def run_agent_stream(user_message: str, thread_id: str | None = None, request_id: str = "", model_override: str | None = None, session: str | None = None, client_id: str = ""):
     """Genere la reponse en flux : events `meta`, `delta`, `done`, `error`."""
     _rt0 = time.time()
     route = route_query(user_message)
@@ -928,14 +928,14 @@ async def run_agent_stream(user_message: str, thread_id: str | None = None, requ
                     full += piece
                     yield {"type": "delta", "text": piece}
                 if full.strip():
-                    _set_cached(user_message, routed_tools, full)
+                    _set_cached(user_message, routed_tools, full, client_id)
                     yield {"type": "done", "response": full, "metadata": {"model": model, "cached": False}}
                     return
                 logger.warning("[%s] synthese vide pour %s", request_id, model)
 
             content = "".join(content_parts)
             if content:
-                _set_cached(user_message, routed_tools, content)
+                _set_cached(user_message, routed_tools, content, client_id)
                 yield {"type": "done", "response": content, "metadata": {"model": model, "cached": False}}
                 return
             logger.warning("[%s] flux vide pour %s", request_id, model)

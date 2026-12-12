@@ -19,6 +19,10 @@
 
 Le chat utilise `model_override` fourni par la route. Si aucun modèle n'est imposé, le pool historique peut être utilisé.
 
+> **OpenCode est un défaut d'installation, pas une obligation.** Les modèles
+> gratuits **Groq / NIM / Cetas** sont des providers indépendants. Le client
+> peut choisir un autre modèle ou provider.
+
 ---
 
 ## 2. OpenCode
@@ -27,14 +31,14 @@ Le chat utilise `model_override` fourni par la route. Si aucun modèle n'est imp
 - En-tête `x-opencode-session` pour la session.
 - Politique de raisonnement : effort `none`, `minimal` ou `low`.
 - Modèle par défaut : `deepseek-v4.1-flash` (provider `go`).
-- Les modèles gratuits sont marqués indisponibles hors OpenCode.
+- Les modèles du catalogue OpenCode marqués `free` peuvent être indisponibles hors OpenCode.
 - Les modèles dont le prix de sortie dépasse **1,20 $ / 1M tokens** sont écartés.
 
 ### Paliers
 
 | Palier | Condition indicative |
 |---|---|
-| `free` | Gratuit, souvent indisponible hors OpenCode |
+| `free` | Gratuit dans le catalogue OpenCode ; peut être indisponible hors OpenCode |
 | `eco` | Entrée ≤ 0,20 $ / 1M |
 | `standard` | Entrée ≤ 1,50 $ / 1M |
 | `high` | Au-delà |
@@ -66,7 +70,7 @@ Le pool est un mécanisme de repli : il ne doit pas être considéré comme le c
 | Fichier | `data/llm_usage.json` |
 | Réglage | `deepsearch.monthly_budget_usd` ou `LLM_MONTHLY_BUDGET_USD` |
 
-Le budget est vérifié et débité par le deepsearch. Le chat estime et journalise son coût, mais ne débite pas le fichier de budget dans l'implémentation actuelle.
+Le budget est vérifié et débité par le chat et le deepsearch.
 
 ---
 
@@ -173,8 +177,8 @@ Le routage s’applique au **chat** et à la **synthèse DeepSearch**.
 
 ## 9. Diagnostic
 
-- **Aucun modèle disponible** : vérifier la clé `OPENCODE_API_KEY` ou `OPENROUTER_API_KEY`, puis le catalogue.
+- **Aucun modèle disponible** : vérifier la clé du provider (`OPENCODE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `NIM_API_KEY`, `FREELLM_API_KEY`), puis le catalogue.
 - **Modèle refusé par le plan** : changer de plan ou choisir un tier autorisé.
 - **Réponse vide** : le modèle a répondu sans contenu ; une nouvelle tentative est faite.
 - **Coût anormal** : consulter **Métriques → Budget** et le journal d'appels.
-- **Modèle gratuit indisponible** : comportement attendu hors OpenCode.
+- **Modèle gratuit indisponible** : vérifier la clé du provider gratuit (Groq/NIM/Cetas) et le catalogue.

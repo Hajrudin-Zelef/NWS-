@@ -7,9 +7,9 @@
 ## 1. Démarrer
 
 ```bash
-cp .env.example .env
-# Renseigner au minimum la clé du modèle et le mot de passe admin
-docker compose up -d
+tar xzf nws-<version>.tar.gz
+cd NWS
+./install.sh
 curl http://127.0.0.1:4500/health
 ```
 
@@ -132,9 +132,8 @@ Alternative API : `POST /premium/license/activate` (session admin).
 
 ---
 
-## 8. Étapes suivantes
+## 9. Étapes suivantes
 
-- Lire [ARCHITECTURE](./ARCHITECTURE.md).
 - Configurer les webhooks si nécessaire.
 - Mettre en place les sauvegardes.
 - Restreindre les origines CORS.

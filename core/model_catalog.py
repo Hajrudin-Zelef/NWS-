@@ -34,7 +34,7 @@ CACHE_PATH = Path(os.getenv("MODELS_CACHE_PATH", str(_REPO / "data" / "models_ca
 TTL = 6 * 3600
 DEFAULT_MODEL = "deepseek-v4.1-flash"
 DEFAULT_PROVIDER = "go"
-MAX_OUTPUT_PRICE = 1.20  # $/1M : au-dela, le modele est ecarte du catalogue
+MAX_OUTPUT_PRICE = 5.00  # $/1M : au-dela, le modele est ecarte du catalogue
 
 # Modeles hors catalogue OpenCode (routage natif ou LiteLLM).
 def _static(model_id: str, name: str, provider: str, tier: str = "eco",
@@ -87,9 +87,9 @@ def _price(model: dict) -> tuple[float, float]:
 def tier_for(input_price: float, output_price: float) -> str:
     if input_price <= 0 and output_price <= 0:
         return "free"
-    if input_price <= 0.20:
+    if input_price <= 0.20 and output_price <= 0.80:
         return "eco"
-    if input_price <= 1.50:
+    if input_price <= 1.50 and output_price <= 3.00:
         return "standard"
     return "high"
 

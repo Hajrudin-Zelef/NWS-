@@ -17,7 +17,6 @@ REMOTE="${1:?Usage: ./scripts/publish.sh <url-du-depot-public> [--prepare]}"
 MODE="${2:-}"
 WORK="${PUBLISH_DIR:-/tmp/websearch-public}"
 BRANCH="${PUBLISH_BRANCH:-main}"
-REMOTE_BASE="${REMOTE%.git}"
 
 log() { printf '[publish] %s\n' "$*"; }
 fail() { printf '[publish] ERREUR: %s\n' "$*" >&2; exit 1; }
@@ -72,11 +71,8 @@ tar -C "$ROOT" \
     --exclude='./backup-20261118' \
     -cf - . | tar -C "$WORK" -xf -
 
-# URL publique dans install.sh et dans les documents
+# URL de dépôt fournie à l'installateur
 sed -i "s#^REPO_URL=.*#REPO_URL=\"$REMOTE\"#" "$WORK/install.sh"
-grep -rl --include='*.md' --include='*.sh' --include='*.py' --include='*.yml' \
-    'Hajrudin-Zelef/websearch_agent' "$WORK" 2>/dev/null \
-    | xargs -r sed -i "s#https://github.com/Hajrudin-Zelef/NWS-#$REMOTE_BASE#g"
 
 # Le manifeste docs doit refleter la copie publique (sans nginx.conf ni deploy.yml).
 (cd "$WORK" && python3 scripts/gen_docs.py --write >/dev/null 2>&1) || true

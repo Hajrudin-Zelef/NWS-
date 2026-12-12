@@ -48,7 +48,7 @@ Vérifier les variables obligatoires, les permissions de `data/`, la migration 0
 
 ### Puis-je utiliser plusieurs workers Uvicorn ?
 
-Non. Les sessions, le CSRF et le rate limit sont en mémoire. Utiliser un seul worker.
+Oui en **mode Échelle** (PostgreSQL + Redis). En **Simple**, utiliser un seul worker : sessions, CSRF et rate limit sont en mémoire.
 
 ### Où sont stockées les données ?
 
@@ -221,4 +221,4 @@ Les IP peuvent l'être. Les conversations restent stockées en clair dans `threa
 
 ### La documentation est-elle publique ?
 
-Oui, `docs-users/` est public. Ne jamais y mettre de secret, d'URL interne ou de donnée personnelle.
+Oui, la documentation `/guides` est publique. Ne jamais y mettre de secret, d'URL interne ou de donnée personnelle.

@@ -15,3 +15,9 @@ def test_missing_catalog_without_key_falls_back(tmp_path, monkeypatch):
     assert models[0]["id"] == model_catalog.DEFAULT_MODEL
     assert model_catalog.resolve(None)["id"] == model_catalog.DEFAULT_MODEL
     assert model_catalog.resolve("modele-inconnu")["id"] == "modele-inconnu"
+
+
+def test_tier_high_is_reachable():
+    assert model_catalog.tier_for(2.0, 1.0) == "high"
+    assert model_catalog.tier_for(0.1, 0.2) == "eco"
+    assert model_catalog.tier_for(0.5, 1.0) == "standard"
