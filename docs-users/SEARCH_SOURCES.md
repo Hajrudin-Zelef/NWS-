@@ -6,7 +6,7 @@
 
 ## 1. Sources réellement disponibles
 
-Le registre contient **14 sources** sélectionnables. Les modules `github` et `youtube` existent encore dans le code mais sont **retirés du produit** : ils ne sont ni enregistrés, ni routés, ni administrables.
+Le registre contient **15 sources** sélectionnables. Les modules `github` et `youtube` existent encore dans le code mais sont **retirés du produit** : ils ne sont ni enregistrés, ni routés, ni administrables.
 
 | Source | Groupe | Type | Clé requise | Quota/jour indicatif |
 |---|---|---|---|---|

@@ -12,7 +12,15 @@ Un agent de recherche web qui combine plusieurs sources, un LLM et un corpus doc
 
 ### Combien de sources sont disponibles ?
 
-**14 sources** sélectionnables. Les modules GitHub et YouTube existent encore mais ne sont plus routés.
+**15 sources** sélectionnables. Les modules GitHub et YouTube existent encore mais ne sont plus routés.
+
+### Quelle est la différence entre Sources (gratuit) et Sources Premium ?
+
+Le gratuit affiche une vue **lecture seule** : grille de cartes et tiroir de
+détails (état, succès/erreurs, latence, quota, pool, canary, dernière
+utilisation, dernière erreur). Le Premium reprend cette vue et ajoute les
+sections **Pools & rotation**, **Routage** et les actions : activer/désactiver,
+changer de groupe, tester et régler le plafond payant.
 
 ### Le routeur utilise-t-il plusieurs sources par requête ?
 
@@ -69,7 +77,7 @@ utilisable.
 
 Non. Le gratuit repose sur **SearXNG** et les sources sans clé (Wikipédia, News
 RSS, Research, Datasets). Les providers payants sont Tavily, Exa, Brave, Querit,
-LangSearch, You.com, Parallel et Oxylabs.
+LangSearch, You.com, Parallel, Oxylabs et Firecrawl.
 
 ### Le search natif d'OpenAI/Anthropic est-il utilisé ?
 
@@ -124,7 +132,8 @@ Dès qu'une source payante est disponible, le groupe `payant` est prioritaire. L
 
 ### Puis-je désactiver une source ?
 
-Oui, dans **Sources**, ou via `DISABLED_SOURCES` / `plugins.disabled_sources`.
+Oui, dans **⭐ Premium → Sources** (ouvrir la carte puis le tiroir), ou via
+`DISABLED_SOURCES` / `plugins.disabled_sources`.
 
 ### Qu'est-ce que le plafond payant ?
 

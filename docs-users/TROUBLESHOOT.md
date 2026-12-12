@@ -67,7 +67,7 @@ En production, un échec de la migration 002 est **bloquant** : le serveur refus
 1. Vérifier `/health`.
 2. Vérifier **Sources** : source active, clé présente, santé, circuit.
 3. Vérifier le quota et le plafond payant.
-4. Tester la source depuis **Sources → Tester**.
+4. Tester la source depuis **⭐ Premium → Sources → carte → Tester**.
 5. Vérifier les logs `source.call.empty` ou `source.call.error`.
 6. Vérifier que `DISABLED_SOURCES` ne bloque pas la source.
 7. Vérifier la connectivité sortante et le DNS.

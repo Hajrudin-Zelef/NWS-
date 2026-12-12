@@ -126,7 +126,8 @@ Vérifier :
 
 ### Une source échoue systématiquement
 
-1. Tester depuis **Sources → Tester** (un appel réel, potentiellement facturé).
+1. Tester depuis **⭐ Premium → Sources → carte → Tester** (un appel réel,
+   potentiellement facturé).
 2. Vérifier les logs `source.call.error`.
 3. Contrôler la clé et le quota fournisseur.
 4. Vérifier la connectivité sortante et le DNS.

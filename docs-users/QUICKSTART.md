@@ -70,14 +70,18 @@ curl -s -X POST http://127.0.0.1:4500/rag/search \
 
 ## 5. Vérifier les sources
 
-1. Aller dans **Sources**.
-2. Vérifier le groupe actif et le plafond payant.
-3. Tester une source avec **Tester** (appel réel).
-4. Désactiver une source si nécessaire.
+1. **Sources** (gratuit) : grille de cartes en lecture seule. Cliquer une carte
+   pour ouvrir le tiroir (état, succès/erreurs, latence, quota, pool, canary).
+2. **⭐ Premium → Sources** : même vue + **Pools & rotation**, **Routage** et les
+   actions.
+3. Vérifier le groupe actif et le plafond payant.
+4. Tester une source avec **Tester** (appel réel, Premium).
+5. Désactiver une source si nécessaire (Premium).
 
 > Gratuit par défaut : **SearXNG** + Wikipédia/News/Research/Datasets. Les
 > providers payants (Tavily, Exa, Brave, Querit, LangSearch, You.com, Parallel,
-> Oxylabs) exigent une clé. DuckDuckGo et SerpApi ne sont pas disponibles.
+> Oxylabs, Firecrawl) exigent une clé. DuckDuckGo et SerpApi ne sont pas
+> disponibles.
 
 ---
 

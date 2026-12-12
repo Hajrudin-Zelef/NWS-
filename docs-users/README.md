@@ -6,7 +6,7 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 
 ## Fonctionnalités
 
-- **14 sources de recherche** : SearXNG, Tavily, Brave, Exa, You.com, Querit, LangSearch, Parallel, Oxylabs, Wikipédia FR/EN, actualités RSS, Research, datasets.
+- **15 sources de recherche** : SearXNG, Tavily, Brave, Exa, You.com, Querit, LangSearch, Parallel, Oxylabs, Firecrawl, Wikipédia FR/EN, actualités RSS, Research, datasets.
 - **Routage par intention** : 13 intentions, score de complexité, sélection équitable pondérée.
 - **Agent conversationnel** : appels d'outils, synthèse citée, follow-up, streaming SSE.
 - **Corpus RAG** : base lecture seule + overlay mutable, index SQLite FTS5, recherche cross-lingue optionnelle.
@@ -24,6 +24,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 |---|---|---|
 | `/search` (SearXNG + sources sans clé) | ✅ | ✅ |
 | Recherche web — page admin (résultats) | ✅ | ✅ |
+| Sources — analyse (grille, tiroir, quotas, pools, routage) | ✅ (lecture seule) | ✅ |
+| Sources — actions (activer, groupe, tester, plafond) | ❌ | ✅ |
 | DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
 | Corpus — page d'état (installé, compteurs, add-on) | ✅ | ✅ |
 | Corpus — collections, explorateur, recherche, santé, édition | ❌ | ✅ |
@@ -34,7 +36,7 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Logs — live, facettes, détail, inférence, export | ❌ | ✅ |
 | Activité — santé opérationnelle (24 h, erreurs, latence, appels paginés par 10) | ✅ | ✅ |
 | Activité — analytique (tokens/coût, top, explorer, tendances, détail, export) | ❌ | ✅ |
-| Vues **Miniatures / Détail / Liste** (listes admin) | ✅ | ✅ |
+| Vues **Miniatures / Détail / Liste** (listes admin, hors Sources) | ✅ | ✅ |
 | Clés API — LLM + recherche gratuits (Nim, OpenRouter, DeepSeek, Groq, Tavily, Brave, Exa, You.com, Parallel, Oxylabs, Firecrawl) | ✅ | ✅ |
 | Clés API — providers Premium, pools, révélation, tests, LiteLLM, endpoint custom | ❌ | ✅ |
 | `/rag/*` (corpus) | ❌ `402` | ✅ |
@@ -135,6 +137,7 @@ Guide complet : [INSTALL](./INSTALL.md).
 | LangSearch | Web | oui | payant |
 | Parallel | Web | oui | payant |
 | Oxylabs | Web | oui | payant |
+| Firecrawl | Web | oui | payant |
 | Wikipédia FR | Encyclopédie | non | autre |
 | Wikipédia EN | Encyclopédie | non | autre |
 | News RSS | Actualités | non | autre |

@@ -151,7 +151,8 @@ Providers supplémentaires configurables dans **Clés API** : `NIM_API_KEY`,
 
 ## 5. Changer un réglage
 
-1. Préférer l'interface **Paramètres** ou **Sources** pour les valeurs courantes.
+1. Préférer l'interface **Paramètres** ou **Sources Premium** pour les valeurs
+   courantes (la page Sources gratuite est en lecture seule).
 2. Pour une variable d'infrastructure, utiliser `data/.env` via l'UI admin (prise en compte à chaud pour les clés écrites).
 3. Après une modification de `settings.json`, le cache de 30 secondes peut retarder l'effet.
 4. Un redémarrage est nécessaire pour les variables lues uniquement au démarrage (`ENVIRONMENT`, `JWT_SECRET`, chemins de bases).
