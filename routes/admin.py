@@ -539,6 +539,7 @@ async def get_models():
                 "output_price": m.get("output_price"),
                 "reasoning": bool(m.get("reasoning")),
                 "tools": bool(m.get("tools")),
+                "free": m.get("provider") in {"groq", "nim", "cetas"},
             }
             for m in model_catalog.models(ensure_fresh=False)
             if m.get("available", True) and m.get("tools")

@@ -32,7 +32,9 @@ def test_admin_index_has_premium_entry_and_pages():
     assert 'class="page" id="page-corpus"' in html
     assert 'class="page premium-page" id="page-premium-corpus"' in html
     assert "corpus-basic.js" in html
-    assert 'class="page premium-page" id="page-models"' in html
+    assert 'class="page" id="page-models"' in html
+    assert 'class="page premium-page" id="page-premium-models"' in html
+    assert "models-basic.js" in html
     assert 'class="page" id="page-apikeys"' in html
     assert 'class="page premium-page" id="page-premium-apikeys"' in html
     assert "apikeys-basic.js" in html
@@ -65,6 +67,24 @@ def test_premium_js_exposes_contract():
     assert "actions: true" in js
     assert "pools: true" in js
     assert "routing: true" in js
+    assert "models: 'page-premium-models'" in js
+
+
+def test_models_basic_contract():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "admin" / "js" / "models-basic.js").read_text(encoding="utf-8")
+    free_page = html.split('id="page-models"')[1].split('id="page-premium-models"')[0]
+    premium_page = html.split('id="page-premium-models"')[1].split('id="page-clients"')[0]
+    for element in ("models-basic-current", "models-basic-hint", "models-basic-last"):
+        assert f'id="{element}"' in free_page, element
+    assert "set-max-tokens-tool" not in free_page
+    assert "openPremium('models')" in free_page
+    assert "function loadModelsBasic" in js
+    assert "function saveModelsBasic" in js
+    assert "/admin/models" in js
+    assert ".free" in js
+    assert 'id="models-current"' in premium_page
+    assert 'id="set-max-tokens-tool"' in premium_page
 
 
 def test_sources_analytics_shared_contract():

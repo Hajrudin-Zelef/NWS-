@@ -88,9 +88,16 @@ Un timeout déclenche le modèle suivant ou le fallback.
 
 ## 7. Administration
 
+Deux vues :
+
+- **Gratuit — Modèles** : modèle courant + choix parmi les modèles **gratuits**
+  (`Groq`, `NIM`, `Cetas`). Pas de budgets ni de timeouts.
+- **Premium — Modèles** : catalogue complet (Mistral, OpenCode, LiteLLM,
+  endpoint custom) + budgets et timeouts.
+
 | Endpoint | Usage |
 |---|---|
-| `GET /admin/models` | Modèle courant, catalogue, réglages |
+| `GET /admin/models` | Modèle courant, catalogue (champ `free`), réglages |
 | `POST /admin/models` | Changer le modèle du chat |
 | `GET /admin/api/models/catalog` | Catalogue Zen/Go |
 | `GET/POST /admin/api/deepsearch/settings` | Modèle et budget deepsearch |
@@ -100,6 +107,8 @@ Un timeout déclenche le modèle suivant ou le fallback.
 ## 8. LiteLLM et providers externes
 
 Modèles statiques proposés dans **Modèles** :
+- **gratuits** : Groq, NIM, Cetas ;
+- **Premium** : Mistral, LiteLLM et endpoint custom.
 
 ### Groq (natif, gratuit)
 - `groq:openai/gpt-oss-120b` — le plus capable

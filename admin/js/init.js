@@ -51,6 +51,7 @@ function initNavigation() {
             if (page === 'logs') loadLogsBasic();
             if (page === 'metrics') { startMetricsPolling(); if (typeof obInit === 'function') obInit(); }
             if (page === 'sources' && typeof loadSources === 'function') loadSources();
+            if (page === 'models' && typeof loadModelsBasic === 'function') loadModelsBasic();
             if (page === 'clients') loadClients();
             if (page !== 'logs') stopLogs();
             if (page !== 'metrics') stopMetricsPolling();
@@ -135,5 +136,5 @@ loadDashboardBasic();
 setTimeout(() => {
     if (typeof loadSources === 'function') loadSources();
 }, 100);
-setTimeout(() => { loadModels(); loadServiceStatus(); }, 200);
+setTimeout(() => { loadModelsBasic(); loadServiceStatus(); }, 200);
 setTimeout(() => { loadClients(); }, 300);

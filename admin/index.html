@@ -906,18 +906,62 @@
             </div>
 
             <!-- ═══ Models ═══ -->
-            <div class="page premium-page" id="page-models">
-                <div class="page-header">
-                    <h2 class="page-title">Modeles LLM</h2>
-                    <p class="page-subtitle">Modele de chat et budgets reellement utilises</p>
+            <!-- ═══ Modèles (gratuit : Groq / NIM / Cetas) ═══ -->
+            <div class="page" id="page-models">
+                <div class="dashboard-header">
+                    <div>
+                        <h2 class="dashboard-title">Modèles</h2>
+                        <p class="dashboard-subtitle">Modèle de chat gratuit (Groq, NIM, Cetas)</p>
+                    </div>
+                    <button class="btn btn-premium btn-sm" onclick="openPremium('models')">
+                        <i data-lucide="star"></i> Catalogue complet
+                    </button>
+                </div>
+
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="brain"></i> Modèle de chat</div>
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label" for="models-basic-current">Modèle servi pour /chat</label>
+                        <select class="input" id="models-basic-current">
+                            <option value="">Chargement…</option>
+                        </select>
+                        <div class="settings-form-hint" id="models-basic-hint"></div>
+                        <div class="settings-form-hint" id="models-basic-last"></div>
+                    </div>
+                    <div class="flex gap-3 mt-4">
+                        <button onclick="saveModelsBasic()" class="btn btn-primary">
+                            <i data-lucide="save"></i> Sauvegarder
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-static mt-6">
+                    <div class="premium-empty">
+                        Le catalogue complet (Mistral, OpenCode, LiteLLM, endpoint custom)
+                        et les budgets/timeouts sont disponibles dans
+                        <b>⭐ Premium → Modèles</b>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Premium : Modèles (catalogue complet) ═══ -->
+            <div class="page premium-page" id="page-premium-models">
+                <div class="premium-page-head">
+                    <div>
+                        <h2 class="dashboard-title">Modèles</h2>
+                        <p class="dashboard-subtitle">Catalogue complet, budgets et timeouts</p>
+                    </div>
+                    <span class="premium-stamp"><i data-lucide="star"></i> Premium</span>
                 </div>
 
                 <div class="card-static mb-6">
                     <div class="card-header">
-                        <div class="card-title"><i data-lucide="brain"></i> Modele de chat</div>
+                        <div class="card-title"><i data-lucide="brain"></i> Modèle de chat</div>
                     </div>
                     <div class="input-group">
-                        <label class="input-label">Modele servi pour /chat</label>
+                        <label class="input-label">Modèle servi pour /chat</label>
                         <select class="input" id="models-current">
                             <option value="">Chargement…</option>
                         </select>
@@ -2332,6 +2376,7 @@
     <script src="/admin/js/apikeys.js?v=20261212h"></script>
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
     <script src="/admin/js/sources.js?v=20261212e"></script>
+    <script src="/admin/js/models-basic.js?v=1"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
     <script src="/admin/js/activity-basic.js?v=3"></script>
@@ -2355,9 +2400,9 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=14"></script>
+    <script src="/admin/js/premium.js?v=15"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212h"></script>
+    <script src="/admin/js/init.js?v=20261212i"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

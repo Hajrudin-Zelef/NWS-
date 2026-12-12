@@ -8,7 +8,7 @@ const PREMIUM_PAGE_IDS = {
     deepsearch: 'page-premium-deepsearch',
     corpus: 'page-premium-corpus',
     sources: 'page-premium-sources',
-    models: 'page-models',
+    models: 'page-premium-models',
     apikeys: 'page-premium-apikeys',
     license: 'page-premium-license',
 };

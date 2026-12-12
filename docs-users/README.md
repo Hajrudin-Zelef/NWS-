@@ -26,6 +26,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Recherche web — page admin (résultats) | ✅ | ✅ |
 | Sources — analyse (grille, tiroir, quotas, pools, routage) | ✅ (lecture seule) | ✅ |
 | Sources — actions (activer, groupe, tester, plafond) | ❌ | ✅ |
+| Modèles — modèle de chat gratuit (Groq/NIM/Cetas) | ✅ | ✅ |
+| Modèles — catalogue complet + budgets/timeouts | ❌ | ✅ |
 | DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
 | Corpus — page d'état (installé, compteurs, add-on) | ✅ | ✅ |
 | Corpus — collections, explorateur, recherche, santé, édition | ❌ | ✅ |

@@ -173,3 +173,14 @@ def test_sources_expose_premium_analytics_fields(client):
     assert isinstance(row["priority"], int)
     assert row["counts"]["ok"] >= 1
     assert row["last_seen"]
+
+
+def test_models_catalog_marks_free_providers(client):
+    http, _ = client
+    r = http.get("/admin/models")
+    assert r.status_code == 200
+    catalog = {model["id"]: model for model in r.json()["catalog"]}
+    assert catalog["groq:openai/gpt-oss-120b"]["free"] is True
+    assert catalog["nim:nvidia/nemotron-3.5-bolt-e4b"]["free"] is True
+    assert catalog["cetas:auto"]["free"] is True
+    assert catalog["litellm:mistral/mistral-large-latest"]["free"] is False

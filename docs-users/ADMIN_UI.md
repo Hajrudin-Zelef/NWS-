@@ -25,12 +25,12 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 |---|---|---|
 | Dashboard | `dashboard.js` + `dashboard-basic.js` | Santé opérationnelle (gratuit) / analytique LLM (Premium) |
 | Clés API | `apikeys-basic.js` + `apikeys.js` | LLM + recherche gratuits / tous les providers, pools, révélation (Premium) |
-| Sources | `sources.js` | Groupes, test réel, activation, plafond |
+| Sources | `sources.js` | Analyse lecture seule (gratuit) / actions, pools, routage (Premium) |
 | Recherche | `search-basic.js` | Recherche web gratuite (résultats, sans LLM) |
 | DeepSearch | `deepsearch.js` | Premium : corpus + web, réponse citée, historique, modèles, usage, aide |
 | Corpus | `corpus-basic.js` + `corpus.js` + `corpus/*` | État/teaser (gratuit) / administration complète (Premium) |
 | Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, Sources, Modèles, Clés API, Usage, Licence |
-| Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
+| Modèles | `models-basic.js` + `sources.js` | Modèle gratuit (Groq/NIM/Cetas) / catalogue complet, budgets, timeouts (Premium) |
 | Apps | `clients.js` | Clients, plans, enrichissement, logs |
 | Chat | `chat.js` | Chat intégré, threads, SSE |
 | Activité | `activity.js` + `activity-basic.js` | Santé opérationnelle (gratuit) / journal, exploration, tendances, détail (Premium) |
@@ -240,6 +240,20 @@ au rafraîchissement du navigateur.
   (un appel réel, 1 test / 10 s).
 - Le **plafond payant** reste global, dans la bannière.
 - Bouton **Historique** vers **Métriques → Sources**.
+
+### Modèles (gratuit)
+
+- Modèle de chat courant et dernier modèle servi.
+- Choix parmi les modèles **gratuits** : Groq, NIM, Cetas.
+- Bouton **Catalogue complet** → **⭐ Premium → Modèles**.
+- Pas de budgets ni de timeouts.
+
+### Modèles Premium
+
+- Catalogue complet : Mistral, OpenCode, LiteLLM, endpoint custom, etc.
+- Choix du modèle de chat.
+- Budgets : `max_tokens` outils/synthèse, marge raisonnement, timeouts.
+- Dernier modèle servi.
 
 ### Clients
 
