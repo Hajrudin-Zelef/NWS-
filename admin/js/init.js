@@ -129,7 +129,7 @@ initNavigation();
 initIcons();
 
 // Charge le dashboard en priorite (visible)
-loadDashboard();
+loadDashboardBasic();
 
 // Apparence persistante : appliquee des l'ouverture du dashboard, pas seulement
 // quand on visite les parametres.

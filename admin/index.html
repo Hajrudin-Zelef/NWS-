@@ -172,6 +172,9 @@
                 </button>
             </div>
             <nav class="premium-nav">
+                <button type="button" class="premium-nav-item" data-premium-page="dashboard" onclick="premiumNavigate('dashboard')">
+                    <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+                </button>
                 <button type="button" class="premium-nav-item" data-premium-page="deepsearch" onclick="premiumNavigate('deepsearch')">
                     <i data-lucide="telescope"></i><span>DeepSearch</span>
                 </button>
@@ -216,6 +219,15 @@
                     <p class="dashboard-subtitle">Vue d'ensemble de votre infrastructure AI</p>
                 </div>
 
+                <div id="dash-basic-root"><div class="act-empty">Chargement…</div></div>
+            </div>
+
+            <!-- ═══ Premium : Dashboard analytique ═══ -->
+            <div class="page premium-page" id="page-premium-dashboard">
+                <div class="dashboard-header">
+                    <h2 class="dashboard-title">Dashboard Premium</h2>
+                    <p class="dashboard-subtitle">Analytique LLM, coûts, modèles et qualité.</p>
+                </div>
                 <div id="dash-root"><div class="act-empty">Chargement…</div></div>
             </div>
 
@@ -2014,7 +2026,8 @@
     </dialog>
 
     <script src="/admin/utils.js?v=2"></script>
-    <script src="/admin/js/dashboard.js?v=20261209d"></script>
+    <script src="/admin/js/dashboard.js?v=20261212b"></script>
+    <script src="/admin/js/dashboard-basic.js?v=1"></script>
     <script src="/admin/js/apikeys.js?v=20261210a"></script>
     <script src="/admin/js/sources.js?v=20261122a"></script>
     <script src="/admin/js/threads.js"></script>
@@ -2036,8 +2049,8 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
-    <script src="/admin/js/premium.js?v=2"></script>
-    <script src="/admin/js/init.js?v=20261212a"></script>
+    <script src="/admin/js/premium.js?v=3"></script>
+    <script src="/admin/js/init.js?v=20261212b"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

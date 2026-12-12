@@ -11,11 +11,14 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
+    for page in ("dashboard", "deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
     assert 'id="page-rag"' in html
     assert 'id="page-premium-sources"' in html
     assert 'id="page-premium-license"' in html
+    assert 'id="page-premium-dashboard"' in html
+    assert 'id="dash-basic-root"' in html
+    assert "dashboard-basic.js" in html
     assert 'class="page premium-page" id="page-deepsearch"' in html
     assert 'class="page premium-page" id="page-corpus"' in html
     assert 'class="page premium-page" id="page-models"' in html
@@ -54,3 +57,10 @@ def test_premium_css_full_screen():
     assert "body.premium-mode .page:not(.premium-page)" in css
     assert "body.premium-mode .sidebar" in css
     assert ".premium-return" in css
+
+
+def test_dashboard_basic_contract():
+    js = (ROOT / "admin" / "js" / "dashboard-basic.js").read_text(encoding="utf-8")
+    assert "function loadDashboardBasic" in js
+    assert "dash-basic-root" in js
+    assert "/admin/api/activity/overview?range=24h" in js

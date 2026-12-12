@@ -83,7 +83,7 @@ async function loadDashboard() {
     dashRender();
 
     if (!DASH.timer) DASH.timer = setInterval(() => {
-        const pg = $('#page-dashboard'), dr = $('#act-drawer');
+        const pg = $('#page-premium-dashboard'), dr = $('#act-drawer');
         if (pg && pg.classList.contains('active') && !document.hidden && DASH.tab !== 'journal'
             && !(dr && dr.classList.contains('open'))) loadDashboard();
     }, 30000);

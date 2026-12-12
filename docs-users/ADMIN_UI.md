@@ -58,11 +58,19 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 
 ## 4. Comportements notables
 
-### Dashboard
+### Dashboard (gratuit)
 
+- Vue **opérationnelle** : état du service, requêtes 24 h, erreurs 5xx, taux de
+  succès, CPU/RAM/disque, température.
 - Auto-refresh toutes les 30 s.
-- Quatre onglets et un drawer de détail par KPI.
-- Journal filtrable par facettes.
+- Liens vers Activité API, Logs et Santé serveur.
+
+### Dashboard Premium
+
+- **Analytique LLM** : tokens, coût, latence p50/p95, cache hit.
+- Requêtes par modèle, qualité de service, top applications/modèles/IP/routes.
+- Périodes 24 h / 7 j / 30 j, comparaison avec la période précédente.
+- Drawer de détail par KPI et journal filtrable par facettes.
 
 ### Activité
 

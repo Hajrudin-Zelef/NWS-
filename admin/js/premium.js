@@ -2,6 +2,7 @@
 // Tâche 6 : ⭐ Premium, activation, sidebar dédiée, RAG, verrouillage.
 
 const PREMIUM_PAGE_IDS = {
+    dashboard: 'page-premium-dashboard',
     deepsearch: 'page-deepsearch',
     corpus: 'page-corpus',
     rag: 'page-rag',
@@ -77,6 +78,7 @@ function premiumNavigate(page) {
         item.classList.toggle('active', item.dataset.premiumPage === page);
     });
 
+    if (target === 'dashboard' && typeof loadDashboard === 'function') loadDashboard();
     if (target === 'deepsearch' && typeof dsInit === 'function') dsInit();
     if (target === 'corpus' && typeof loadCorpus === 'function') loadCorpus();
     if (target === 'rag') ragLoad();
