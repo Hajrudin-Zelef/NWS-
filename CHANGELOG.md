@@ -26,7 +26,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   tendances, appels lents, journal complet, détail, export, feedback).
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes
   (Activité, Logs, Sources, Apps, Corpus, RAG, Sources payantes) ; choix mémorisé
-  par panneau ; **Derniers appels** en 2 colonnes par défaut.
+  par panneau ; **Derniers appels** en miniatures (2 colonnes sur tablette/
+  desktop, 1 colonne sur mobile).
 
 ### Build & distribution
 

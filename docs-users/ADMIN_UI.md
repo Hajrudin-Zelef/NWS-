@@ -64,12 +64,14 @@ Les principales listes proposent un sélecteur de vue dans leur en-tête :
 **Activité** (gratuit et Premium), **Logs** (gratuit et Premium), **Sources**,
 **Apps**, **Corpus** (vue d'ensemble), **RAG** et **Sources payantes**.
 
-- **Miniatures** : grille compacte, champs essentiels (2 colonnes pour les appels).
+- **Miniatures** : grille compacte, champs essentiels (2 colonnes sur tablette/
+  desktop, **1 colonne sur mobile** pour rester lisible).
 - **Détail** : une colonne, tous les champs avec libellés.
 - **Liste** : tableau/liste compacte d'origine.
 
 Le choix est mémorisé par panneau. **Derniers appels** s'ouvre en miniatures
-2 colonnes par défaut ; le mode Liste reste disponible.
+par défaut (1 colonne sur mobile, 2 colonnes au-delà de 640 px) ; le mode Liste
+reste disponible.
 
 ### Dashboard (gratuit)
 
