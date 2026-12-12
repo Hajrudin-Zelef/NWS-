@@ -8,13 +8,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED = [
     "llm/nim.svg", "llm/openrouter.svg", "llm/deepseek.svg", "llm/groq.png",
-    "llm/mistral.svg", "llm/opencode-go.png", "llm/opencode-zen.png",
+    "llm/freellmapi.svg", "llm/mistral.svg", "llm/opencode-go.png", "llm/opencode-zen.png",
     "llm/anthropic.svg", "llm/openai.png", "llm/grok.png", "llm/qwen.svg",
     "llm/xiaomi-mimo.svg", "llm/endpoint-custom.svg",
     "web-search/tavily.png", "web-search/brave.svg", "web-search/exa.png",
     "web-search/you-com.png", "web-search/parallel.png",
     "web-search/oxylabs.png", "web-search/firecrawl.png",
-    "a-part/searxng.svg", "a-part/litellm.png",
+    "a-part/searxng.svg", "a-part/litellm.svg",
 ]
 
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img">
+  <title>LiteLLM</title>
+  <rect width="512" height="512" rx="88" fill="#0000cc"/>
+  <path d="M0 132c160-48 330-26 512 118v42C330 148 160 126 0 174z" fill="#ffffff"/>
+  <path d="M0 258h286l58 64h116c28 0 52 18 52 44v52c0 38-30 66-68 66H0z" fill="#ffffff"/>
+  <path d="M0 296h204l58 74H0z" fill="#0000cc"/>
+  <rect x="326" y="356" width="126" height="30" rx="15" fill="#0000cc"/>
+</svg>

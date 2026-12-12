@@ -11,7 +11,7 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 | OpenRouter | `llm/openrouter.svg` | Simple Icons |
 | DeepSeek | `llm/deepseek.svg` | Simple Icons |
 | Groq | `llm/groq.png` | apple-touch-icon groq.com |
-| FreeLLMAPI | — | **logo manquant**, fallback icône |
+| FreeLLMAPI | `llm/freellmapi.svg` | logo fourni (carré noir, cercle blanc, pastille verte) |
 | Mistral | `llm/mistral.svg` | Simple Icons |
 | OpenCode Go | `llm/opencode-go.png` | apple-touch-icon opencode.ai |
 | OpenCode Zen | `llm/opencode-zen.png` | même marque que Go |
@@ -39,7 +39,7 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 | Élément | Fichier |
 |---|---|
 | SearXNG | `a-part/searxng.svg` |
-| LiteLLM | `a-part/litellm.png` |
+| LiteLLM | `a-part/litellm.svg` |
 
 ## Intégration UI
 
@@ -49,7 +49,7 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
   déformation.
 - Fond clair `#f4f4f5` + bordure fine pour garder les logos noirs lisibles en
   thème sombre.
-- **FreeLLMAPI** utilise le fallback icône (logo officiel non fourni).
+- **FreeLLMAPI** utilise le logo fourni (`llm/freellmapi.svg`).
 
 Sources : Simple Icons (CC0) et icônes officielles des sites concernés. Les
 marques restent la propriété de leurs détenteurs.
