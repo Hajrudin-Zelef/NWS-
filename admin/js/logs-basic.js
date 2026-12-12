@@ -59,15 +59,15 @@ function logsBasicRender() {
         out.innerHTML = '<div class="logs-empty"><div class="logs-empty-title">Aucun événement</div><div class="logs-empty-desc">Aucun log sur cette période.</div></div>';
         return;
     }
-    out.innerHTML = `<table class="lg-table"><thead><tr>
+    out.innerHTML = `<table class="lg-table vm-table"><thead><tr>
         <th>Heure</th><th>Niveau</th><th>Source</th><th>Message</th>
     </tr></thead><tbody>${rows.map((l) => {
         const time = typeof lgTime === 'function' ? lgTime(l.ts) : logsBasicTime(l.ts);
         return `<tr class="lg-row">
-            <td class="lg-t">${time}</td>
-            <td><span class="lg-lvl lg-${escapeHtml(l.level || 'info')}">${escapeHtml(l.level || '')}</span></td>
-            <td class="lg-cat">${escapeHtml(l.category || '')}</td>
-            <td class="lg-msg">${escapeHtml(l.msg || l.event || '')}</td>
+            <td data-l="Heure" class="lg-t">${time}</td>
+            <td data-l="Niveau"><span class="lg-lvl lg-${escapeHtml(l.level || 'info')}">${escapeHtml(l.level || '')}</span></td>
+            <td data-l="Source" class="lg-cat">${escapeHtml(l.category || '')}</td>
+            <td data-l="Message" class="lg-msg">${escapeHtml(l.msg || l.event || '')}</td>
         </tr>`;
     }).join('')}</tbody></table>`;
     if (typeof initIcons === 'function') initIcons();

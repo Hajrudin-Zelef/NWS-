@@ -239,17 +239,17 @@ function renderLogs() {
         const rid = l.request_id ? escapeHtml(String(l.request_id).slice(0, 8)) : '—';
         const ev = l.event && l.event !== '-' ? escapeHtml(l.event) : '—';
         return `<tr class="lg-row${sel}" onclick="openLogDetail('${l.id}')">
-            <td class="lg-t">${lgTime(l.ts)}</td>
-            <td><span class="lg-lvl lg-${l.level}">${l.level}</span></td>
-            <td class="lg-cat">${escapeHtml(l.category)}</td>
-            <td class="lg-ev">${ev}</td>
-            <td class="lg-msg" title="${escapeHtml(lgSummary(l))}">${escapeHtml(lgSummary(l))}</td>
-            <td class="lg-st ${lgStatusCls(l.status)}">${l.status || ''}</td>
-            <td class="lg-num ${lgDurCls(l.duration_ms)}">${lgDur(l.duration_ms)}</td>
-            <td class="lg-rid">${rid}</td>
+            <td data-l="Heure" class="lg-t">${lgTime(l.ts)}</td>
+            <td data-l="Niveau"><span class="lg-lvl lg-${l.level}">${l.level}</span></td>
+            <td data-l="Source" class="lg-cat">${escapeHtml(l.category)}</td>
+            <td data-l="Événement" class="lg-ev">${ev}</td>
+            <td data-l="Message" class="lg-msg" title="${escapeHtml(lgSummary(l))}">${escapeHtml(lgSummary(l))}</td>
+            <td data-l="Statut" class="lg-st ${lgStatusCls(l.status)}">${l.status || ''}</td>
+            <td data-l="Durée" class="lg-num ${lgDurCls(l.duration_ms)}">${lgDur(l.duration_ms)}</td>
+            <td data-l="Request" class="lg-rid">${rid}</td>
         </tr>`;
     }).join('');
-    box.innerHTML = `<table class="lg-table"><thead><tr>
+    box.innerHTML = `<table class="lg-table vm-table"><thead><tr>
         <th>Heure</th><th>Niveau</th><th>Source</th><th>Evenement</th><th>Message</th><th>Statut</th><th style="text-align:right">Duree</th><th>Request</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
 }

@@ -116,6 +116,30 @@ def test_activity_journal_paginates_by_10():
     assert "limit: 10" in js
 
 
+def test_view_mode_assets_and_switches():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    assert "view-mode.css" in html
+    assert "view-mode.js" in html
+    for key in ("activity-calls", "logs-basic", "logs-premium", "sources",
+                "clients", "corpus-overview", "rag", "premium-sources"):
+        assert f'data-view-key="{key}"' in html, key
+    assert 'data-view-key="activity-calls"' in html
+    assert 'data-view-default="mini"' in html
+    js = (ROOT / "admin" / "js" / "view-mode.js").read_text(encoding="utf-8")
+    for mode in ("mini", "detail", "list"):
+        assert f"id: '{mode}'" in js
+    assert 'data-view-key="activity-journal"' in (ROOT / "admin" / "js" / "activity.js").read_text(encoding="utf-8")
+    assert 'data-view-key="dash-journal"' in (ROOT / "admin" / "js" / "dashboard.js").read_text(encoding="utf-8")
+
+
+def test_view_mode_tables_contract():
+    for name in ("activity-basic.js", "activity.js", "logs-basic.js", "logs.js", "dashboard.js"):
+        js = (ROOT / "admin" / "js" / name).read_text(encoding="utf-8")
+        assert "vm-table" in js, name
+    corpus = (ROOT / "admin" / "js" / "corpus" / "overview.js").read_text(encoding="utf-8")
+    assert "corpus-table vm-table" in corpus
+
+
 def test_logs_basic_contract():
     js = (ROOT / "admin" / "js" / "logs-basic.js").read_text(encoding="utf-8")
     assert "function loadLogsBasic" in js

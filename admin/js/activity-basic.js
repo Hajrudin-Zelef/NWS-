@@ -138,15 +138,15 @@ function renderActivityBasic() {
     }
     const from = ACTB.offset + 1;
     const to = Math.min(ACTB.offset + ACTB.limit, total);
-    body.innerHTML = `<div class="act-wrap"><table class="act-table">
+    body.innerHTML = `<div class="act-wrap"><table class="act-table vm-table">
         <thead><tr><th>Heure</th><th>Statut</th><th>Route</th><th>Application</th><th>Durée</th></tr></thead>
         <tbody>${rows.map((r) => `
             <tr>
-                <td class="act-mut">${actbDate(r.ts)}</td>
-                <td>${actbPill(r.status)}</td>
-                <td class="act-mono">${actbEsc(r.method || '')} ${actbEsc(r.route || '')}</td>
-                <td>${actbEsc(r.app || '—')}</td>
-                <td>${actbMs(r.duration_ms)}</td>
+                <td data-l="Heure" class="act-mut">${actbDate(r.ts)}</td>
+                <td data-l="Statut">${actbPill(r.status)}</td>
+                <td data-l="Route" class="act-mono">${actbEsc(r.method || '')} ${actbEsc(r.route || '')}</td>
+                <td data-l="Application">${actbEsc(r.app || '—')}</td>
+                <td data-l="Durée">${actbMs(r.duration_ms)}</td>
             </tr>`).join('')}</tbody>
     </table></div>
     <div class="act-pager">

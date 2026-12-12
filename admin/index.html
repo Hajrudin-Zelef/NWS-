@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/admin/premium.css?v=20261212b">
     <link rel="stylesheet" href="/admin/premium-ui.css?v=4">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261209c">
+    <link rel="stylesheet" href="/admin/view-mode.css?v=2">
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
     <style>
@@ -306,6 +307,7 @@
                 <div class="card-static">
                     <div class="card-header">
                         <div class="card-title"><i data-lucide="globe"></i> <span id="sources-count">Sources disponibles</span></div>
+                        <div class="vm-switch" data-view-key="sources" data-view-target="sources-list" data-view-default="list"></div>
                         <button class="btn btn-ghost btn-sm" onclick="loadSources()">
                             <i data-lucide="refresh-cw"></i> Rafraichir
                         </button>
@@ -575,6 +577,7 @@
                     <div class="card-static">
                         <div class="card-header">
                             <div class="card-title"><i data-lucide="layers"></i> Collections</div>
+                            <div class="vm-switch" data-view-key="corpus-overview" data-view-target="cv-collections-list" data-view-default="list"></div>
                             <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="corpusSwitchTab('collections')">Tout voir</button>
                         </div>
                         <div id="cv-collections-list"><div class="corpus-empty">Chargement…</div></div>
@@ -860,6 +863,7 @@
                 <div class="card-static">
                     <div class="card-header">
                         <div class="card-title"><i data-lucide="list"></i> Liste des apps</div>
+                        <div class="vm-switch" data-view-key="clients" data-view-target="clients-list" data-view-default="list"></div>
                     </div>
                     <div id="clients-list">
                         <div class="skeleton skeleton-text wide"></div>
@@ -1005,7 +1009,10 @@
                 </div>
 
                 <div class="act-card" style="margin-top:16px">
-                    <div class="act-card-h">Derniers appels</div>
+                    <div class="act-card-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                        <span>Derniers appels</span>
+                        <div class="vm-switch" data-view-key="activity-calls" data-view-target="actb-body" data-view-default="mini"></div>
+                    </div>
                     <div class="act-filters">
                         <input type="text" id="actb-search" class="act-input" placeholder="Rechercher une route ou une application..." oninput="activityBasicFilter()">
                         <select id="actb-status" class="act-select" onchange="activityBasicStatus()">
@@ -1074,6 +1081,7 @@
                     </div>
                     <div class="logs-header-right">
                         <button class="btn btn-ghost btn-sm" onclick="navigate('threads')"><i data-lucide="list"></i> Appels API</button>
+                        <div class="vm-switch" data-view-key="logs-basic" data-view-target="logs-basic-output" data-view-default="list"></div>
                         <div class="logs-meta-item">
                             <span class="logs-meta-label">Dernière maj</span>
                             <span class="logs-meta-value" id="logs-basic-updated">—</span>
@@ -1148,6 +1156,7 @@
                     </div>
                     <div class="logs-header-right">
                         <button class="btn btn-ghost btn-sm" onclick="premiumNavigate('activity')"><i data-lucide="list"></i> Appels API</button>
+                        <div class="vm-switch" data-view-key="logs-premium" data-view-target="log-output" data-view-default="list"></div>
                         <div class="logs-live-indicator" id="logs-live-badge">
                             <span class="logs-live-dot"></span>
                             <span class="logs-live-text">Live</span>
@@ -1364,9 +1373,12 @@
                         <h2 class="dashboard-title">Sources payantes</h2>
                         <p class="dashboard-subtitle">Providers de recherche à clé (Tavily, Exa, Brave…).</p>
                     </div>
-                    <button class="btn btn-ghost btn-sm" onclick="premiumSourcesLoad()">
-                        <i data-lucide="refresh-cw"></i> Rafraîchir
-                    </button>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <div class="vm-switch" data-view-key="premium-sources" data-view-target="premium-sources-list" data-view-default="list"></div>
+                        <button class="btn btn-ghost btn-sm" onclick="premiumSourcesLoad()">
+                            <i data-lucide="refresh-cw"></i> Rafraîchir
+                        </button>
+                    </div>
                 </div>
                 <div class="card-static premium-card">
                     <div id="premium-sources-banner" class="premium-meta"></div>
@@ -1400,7 +1412,10 @@
                             <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Rechercher</button>
                         </div>
                     </form>
-                    <div id="rag-meta" class="premium-meta"></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                        <div id="rag-meta" class="premium-meta"></div>
+                        <div class="vm-switch" data-view-key="rag" data-view-target="rag-results" data-view-default="list"></div>
+                    </div>
                 </div>
                 <div id="rag-results" class="rag-results"></div>
             </div>
@@ -2147,15 +2162,15 @@
     </dialog>
 
     <script src="/admin/utils.js?v=2"></script>
-    <script src="/admin/js/dashboard.js?v=20261212d"></script>
+    <script src="/admin/js/dashboard.js?v=20261212e"></script>
     <script src="/admin/js/dashboard-basic.js?v=1"></script>
     <script src="/admin/js/apikeys.js?v=20261210a"></script>
     <script src="/admin/js/sources.js?v=20261122a"></script>
     <script src="/admin/js/threads.js"></script>
-    <script src="/admin/js/activity.js?v=20261212b"></script>
-    <script src="/admin/js/activity-basic.js?v=2"></script>
-    <script src="/admin/js/logs.js?v=20261212a"></script>
-    <script src="/admin/js/logs-basic.js?v=1"></script>
+    <script src="/admin/js/activity.js?v=20261212c"></script>
+    <script src="/admin/js/activity-basic.js?v=3"></script>
+    <script src="/admin/js/logs.js?v=20261212b"></script>
+    <script src="/admin/js/logs-basic.js?v=2"></script>
     <script src="/admin/js/service.js"></script>
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
@@ -2165,7 +2180,7 @@
     <script src="/admin/js/metrics.js?v=6"></script>
     <script src="/admin/js/observability.js?v=4"></script>
     <script src="/admin/js/corpus/state.js?v=5"></script>
-    <script src="/admin/js/corpus/overview.js?v=20261210a"></script>
+    <script src="/admin/js/corpus/overview.js?v=20261212a"></script>
     <script src="/admin/js/corpus/collections.js?v=5"></script>
     <script src="/admin/js/corpus/explorer.js?v=6"></script>
     <script src="/admin/js/corpus/search.js?v=20261210a"></script>
@@ -2173,6 +2188,7 @@
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/premium.js?v=7"></script>
+    <script src="/admin/js/view-mode.js?v=1"></script>
     <script src="/admin/js/init.js?v=20261212d"></script>
 
     <script>

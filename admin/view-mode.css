@@ -1,0 +1,225 @@
+/* ── Sélecteur de vue : Miniatures / Détail / Liste ───────────────────── */
+.vm-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    flex: none;
+    vertical-align: middle;
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    background: color-mix(in srgb, currentColor 4%, transparent);
+    border-radius: 10px;
+}
+
+.vm-switch button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    opacity: .62;
+    transition: background .15s, opacity .15s;
+}
+
+.vm-switch button:hover { opacity: .95; background: color-mix(in srgb, currentColor 8%, transparent); }
+.vm-switch button.on { opacity: 1; background: var(--primary, #3b82f6); color: #fff; }
+.vm-switch button:focus-visible { outline: 2px solid var(--primary, #3b82f6); outline-offset: 1px; }
+
+/* ── Tableaux : miniatures / détail ───────────────────────────────────── */
+[data-view="mini"] .vm-table thead,
+[data-view="detail"] .vm-table thead { display: none; }
+
+[data-view="mini"] .vm-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+[data-view="detail"] .vm-table tbody { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+[data-view="mini"] .vm-table tr,
+[data-view="detail"] .vm-table tr {
+    display: block;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+[data-view="detail"] .vm-table tr { padding: 14px; }
+
+[data-view="mini"] .vm-table td,
+[data-view="detail"] .vm-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+    word-break: break-word;
+}
+
+[data-view="detail"] .vm-table td { padding: 4px 0; font-size: 12.5px; }
+
+[data-view="mini"] .vm-table td::before,
+[data-view="detail"] .vm-table td::before {
+    content: attr(data-l);
+    flex: none;
+    color: color-mix(in srgb, currentColor 58%, transparent);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    text-align: left;
+}
+
+[data-view="mini"] .vm-table td:not([data-l])::before,
+[data-view="detail"] .vm-table td:not([data-l])::before { content: none; }
+
+[data-view="mini"] .vm-table .lg-msg,
+[data-view="detail"] .vm-table .lg-msg { max-width: none; overflow: visible; text-overflow: clip; }
+
+[data-view="mini"] .act-wrap,
+[data-view="detail"] .act-wrap { border: 0; background: none; overflow: visible; }
+
+/* Colonnes secondaires masquées en miniature */
+[data-view="mini"] #actb-body .vm-table td:nth-child(4),
+[data-view="mini"] #actb-body .vm-table td:nth-child(5) { display: none; }
+
+[data-view="mini"] #act-logs-body .vm-table td:nth-child(4),
+[data-view="mini"] #act-logs-body .vm-table td:nth-child(5),
+[data-view="mini"] #act-logs-body .vm-table td:nth-child(8),
+[data-view="mini"] #act-logs-body .vm-table td:nth-child(9) { display: none; }
+
+[data-view="mini"] #dash-logs-body .vm-table td:nth-child(4),
+[data-view="mini"] #dash-logs-body .vm-table td:nth-child(5),
+[data-view="mini"] #dash-logs-body .vm-table td:nth-child(8),
+[data-view="mini"] #dash-logs-body .vm-table td:nth-child(9) { display: none; }
+
+[data-view="mini"] #logs-basic-output .vm-table td:nth-child(3) { display: none; }
+
+[data-view="mini"] #log-output .vm-table td:nth-child(3),
+[data-view="mini"] #log-output .vm-table td:nth-child(4),
+[data-view="mini"] #log-output .vm-table td:nth-child(6),
+[data-view="mini"] #log-output .vm-table td:nth-child(8) { display: none; }
+
+[data-view="mini"] #cv-collections-list .vm-table td:nth-child(4),
+[data-view="mini"] #cv-collections-list .vm-table td:nth-child(5) { display: none; }
+
+/* Corpus : le tableau a des règles ID dans corpus.css, on garde la priorité */
+[data-view="mini"] #cv-collections-list .vm-table,
+[data-view="detail"] #cv-collections-list .vm-table { min-width: 0; border: 0; }
+
+[data-view="mini"] #cv-collections-list .vm-table thead,
+[data-view="detail"] #cv-collections-list .vm-table thead { display: none; }
+
+[data-view="mini"] #cv-collections-list .vm-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+[data-view="detail"] #cv-collections-list .vm-table tbody { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+[data-view="mini"] #cv-collections-list .vm-table tr,
+[data-view="detail"] #cv-collections-list .vm-table tr {
+    display: block;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+[data-view="detail"] #cv-collections-list .vm-table tr { padding: 14px; }
+
+[data-view="mini"] #cv-collections-list .vm-table td,
+[data-view="detail"] #cv-collections-list .vm-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+    word-break: break-word;
+}
+
+[data-view="mini"] #cv-collections-list .vm-table td::before,
+[data-view="detail"] #cv-collections-list .vm-table td::before {
+    content: attr(data-l);
+    flex: none;
+    color: color-mix(in srgb, currentColor 58%, transparent);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    text-align: left;
+}
+
+/* ── Cartes : miniatures / détail ─────────────────────────────────────── */
+[data-view="mini"] #clients-list,
+[data-view="mini"] #rag-results,
+[data-view="mini"] #premium-sources-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+[data-view="mini"] #clients-list .client-card,
+[data-view="mini"] #premium-sources-list .toggle-row {
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+[data-view="mini"] #clients-list .client-card-meta { display: none; }
+[data-view="mini"] #clients-list .client-card-actions { margin-top: 8px; padding-top: 8px; gap: 4px; flex-wrap: wrap; }
+[data-view="detail"] #clients-list .client-card { padding: 18px; }
+[data-view="detail"] #clients-list .client-card-meta { color: var(--text-secondary, inherit); }
+
+[data-view="mini"] #premium-sources-list .toggle-row { flex-wrap: wrap; align-items: flex-start; }
+[data-view="mini"] #premium-sources-list .toggle-info { flex: 1 1 100%; }
+[data-view="mini"] .toggle-row:hover { margin: 0; }
+
+[data-view="mini"] #rag-results .premium-hit { padding: 12px; }
+[data-view="detail"] #rag-results .premium-hit { padding: 16px; }
+
+/* Sources groupées */
+[data-view="mini"] #sources-list .source-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+[data-view="mini"] #sources-list .source-group-title { grid-column: 1 / -1; }
+
+[data-view="mini"] #sources-list .toggle-row {
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+[data-view="mini"] #sources-list .toggle-info { flex: 1 1 100%; }
+[data-view="detail"] #sources-list .toggle-row { padding: 14px 0; }
+[data-view="detail"] #sources-list .toggle-desc { color: var(--text-secondary, inherit); }
+
+/* ── Mobile ───────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .card-header { flex-wrap: wrap; gap: 8px; }
+    .vm-switch button { padding: 5px 7px; font-size: 10.5px; }
+    [data-view="mini"] #clients-list,
+    [data-view="mini"] #rag-results,
+    [data-view="mini"] #premium-sources-list,
+    [data-view="mini"] #sources-list .source-group { grid-template-columns: 1fr; }
+
+    /* « Derniers appels » garde 2 colonnes, malgré les règles mobiles de #page-threads */
+    #actb-body[data-view="mini"] .vm-table,
+    #actb-body[data-view="mini"] .vm-table tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    #actb-body[data-view="mini"] .vm-table tr { display: block; margin-bottom: 0; }
+}

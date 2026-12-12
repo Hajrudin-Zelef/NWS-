@@ -58,6 +58,19 @@ La navigation est gérée par `admin/js/init.js`. Le chargement des modules est 
 
 ## 4. Comportements notables
 
+### Vues des listes (Miniatures / Détail / Liste)
+
+Les principales listes proposent un sélecteur de vue dans leur en-tête :
+**Activité** (gratuit et Premium), **Logs** (gratuit et Premium), **Sources**,
+**Apps**, **Corpus** (vue d'ensemble), **RAG** et **Sources payantes**.
+
+- **Miniatures** : grille compacte, champs essentiels (2 colonnes pour les appels).
+- **Détail** : une colonne, tous les champs avec libellés.
+- **Liste** : tableau/liste compacte d'origine.
+
+Le choix est mémorisé par panneau. **Derniers appels** s'ouvre en miniatures
+2 colonnes par défaut ; le mode Liste reste disponible.
+
 ### Dashboard (gratuit)
 
 - Vue **opérationnelle** : état du service, requêtes 24 h, erreurs 5xx, taux de

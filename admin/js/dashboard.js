@@ -318,7 +318,7 @@ function dashDetail(key) {
 }
 
 /* ── Journal des appels ── */
-const DASHLG = { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 25, sort: 'ts', dir: 'desc', facets: {}, t: null };
+const DASHLG = { status: '', model: '', app: '', ip: '', q: '', offset: 0, limit: 10, sort: 'ts', dir: 'desc', facets: {}, t: null };
 const DASH_COLS = [['ts', 'Heure'], ['status', 'Statut'], ['app', 'App'], ['model', 'Modèle'], ['ip', 'IP'],
                    ['route', 'Route'], ['duration', 'Durée'], ['tokens', 'Tokens'], ['cost', 'Coût']];
 
@@ -353,6 +353,9 @@ async function dashLogs() {
             <select class="act-select" id="dash-la" onchange="dashLf('app', this.value)"></select>
             <select class="act-select" id="dash-li" onchange="dashLf('ip', this.value)"></select>
         </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <div class="vm-switch" data-view-key="dash-journal" data-view-target="dash-logs-body" data-view-default="list"></div>
+        </div>
         <div id="dash-logs-body"><div class="act-empty">Chargement…</div></div>`;
         $('#dash-ls').value = l.status;
     }
@@ -372,19 +375,19 @@ async function dashLogs() {
         `<th class="act-sort${l.sort === k ? ' on' : ''}" style="cursor:pointer" onclick="dashLsort('${k}')">${t}${l.sort === k ? (l.dir === 'asc' ? ' ▲' : ' ▼') : ''}</th>`).join('');
     const rows = d.items.map(r => `
         <tr class="link" onclick="actOpen(${r.id})" ${r.error ? `title="${actEsc(r.error)}"` : ''}>
-            <td class="act-mut">${actDate(r.ts)}</td>
-            <td>${actPill(r.status)}${r.cache_hit ? ' <span class="act-mut" style="font-size:10px">cache</span>' : ''}</td>
-            <td>${actEsc(r.app)}</td>
-            <td>${r.model ? actEsc(r.model) : actDash}</td>
-            <td class="act-mono">${dashIp(r.ip)}</td>
-            <td class="act-mono">${actEsc(r.method)} ${actEsc(r.route)}</td>
-            <td>${actMs(r.duration_ms)}</td>
-            <td>${(r.tokens_in || r.tokens_out) ? actN(r.tokens_in) + ' → ' + actN(r.tokens_out) : actDash}</td>
-            <td>${r.cost ? actC(r.cost) : actDash}</td>
+            <td data-l="Heure" class="act-mut">${actDate(r.ts)}</td>
+            <td data-l="Statut">${actPill(r.status)}${r.cache_hit ? ' <span class="act-mut" style="font-size:10px">cache</span>' : ''}</td>
+            <td data-l="App">${actEsc(r.app)}</td>
+            <td data-l="Modèle">${r.model ? actEsc(r.model) : actDash}</td>
+            <td data-l="IP" class="act-mono">${dashIp(r.ip)}</td>
+            <td data-l="Route" class="act-mono">${actEsc(r.method)} ${actEsc(r.route)}</td>
+            <td data-l="Durée">${actMs(r.duration_ms)}</td>
+            <td data-l="Tokens">${(r.tokens_in || r.tokens_out) ? actN(r.tokens_in) + ' → ' + actN(r.tokens_out) : actDash}</td>
+            <td data-l="Coût">${r.cost ? actC(r.cost) : actDash}</td>
         </tr>`).join('');
     const from = d.total ? l.offset + 1 : 0, to = Math.min(l.offset + l.limit, d.total);
     $('#dash-logs-body').innerHTML = `
-        <div class="act-wrap"><table class="act-table">
+        <div class="act-wrap"><table class="act-table vm-table">
             <thead><tr>${th}</tr></thead>
             <tbody>${rows || '<tr><td colspan="9" class="act-empty">Aucun appel</td></tr>'}</tbody>
         </table></div>

@@ -235,6 +235,9 @@ function actLogsShell() {
             <button class="btn btn-sm btn-secondary" onclick="actExport('csv')" title="Exporter les logs filtrés">CSV</button>
             <button class="btn btn-sm btn-secondary" onclick="actExport('json')" title="Exporter les logs filtrés">JSON</button>
         </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <div class="vm-switch" data-view-key="activity-journal" data-view-target="act-logs-body" data-view-default="list"></div>
+        </div>
         <div id="act-logs-body"></div>`;
 }
 
@@ -287,7 +290,7 @@ async function actLogs() {
         </tr>`).join('');
     const from = d.total ? l.offset + 1 : 0, to = Math.min(l.offset + l.limit, d.total);
     $('#act-logs-body').innerHTML = `
-        <div class="act-wrap"><table class="act-table">
+        <div class="act-wrap"><table class="act-table vm-table">
             <thead><tr>${th}</tr></thead>
             <tbody>${rows || `<tr><td colspan="9" class="act-empty">Aucun appel</td></tr>`}</tbody>
         </table></div>
