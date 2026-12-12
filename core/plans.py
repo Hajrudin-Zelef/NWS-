@@ -80,6 +80,20 @@ def effective_rate_limit(client: dict) -> int:
     return for_client(client).rate_limit
 
 
+def effective_concurrency(client: dict | None) -> int:
+    """La concurrence explicite du client prime ; sinon celle du plan."""
+    if client and client.get("concurrency") is not None:
+        return max(1, int(client["concurrency"]))
+    return for_client(client).concurrency
+
+
+def effective_daily_cap(client: dict | None) -> int:
+    """Plafond quotidien explicite (0 = illimite)."""
+    if not client:
+        return 0
+    return max(0, int(client.get("daily_request_cap") or 0))
+
+
 def allows_model(plan: PlanSpec, tier: str) -> bool:
     if tier == "free":
         return True

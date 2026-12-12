@@ -62,6 +62,9 @@ async function loadClients() {
                     <button onclick="showClientLogs('${c.id}', '${escapeHtml(c.name)}')" class="btn btn-sm btn-primary" title="Voir les logs">
                         <i data-lucide="activity" style="width:14px;height:14px"></i> Logs
                     </button>
+                    <button class="btn btn-sm btn-ghost client-premium-btn" onclick="openClientPremium('${c.id}', '${escapeHtml(c.name)}')" title="Fonctions Premium">
+                        <i data-lucide="star" style="width:14px;height:14px"></i>
+                    </button>
                     <button onclick="changeClientPlan('${c.id}')" class="btn btn-sm btn-ghost" title="Changer de plan">
                         <i data-lucide="gauge" style="width:14px;height:14px"></i>
                     </button>

@@ -64,6 +64,10 @@ class Client(Base):
     scopes: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     rate_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     plan: Mapped[str] = mapped_column(String, nullable=False, default="basic")
+    concurrency: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    daily_request_cap: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    allowed_models: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    allowed_sources: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
 
 class ClientLog(Base):

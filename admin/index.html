@@ -18,7 +18,7 @@
     <title>WebSearch Agent — Administration</title>
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261212a">
-    <link rel="stylesheet" href="/admin/premium.css?v=20261212f">
+    <link rel="stylesheet" href="/admin/premium.css?v=20261212g">
     <link rel="stylesheet" href="/admin/premium-ui.css?v=5">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=7">
@@ -194,6 +194,9 @@
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="models" onclick="premiumNavigate('models')">
                     <i data-lucide="brain"></i><span>Modèles</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="apps" onclick="premiumNavigate('apps')">
+                    <i data-lucide="smartphone"></i><span>Apps</span>
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="apikeys" onclick="premiumNavigate('apikeys')">
                     <i data-lucide="key-round"></i><span>Clés API</span>
@@ -1005,7 +1008,7 @@
             </div>
 
             <!-- ═══ Clients (Apps) ═══ -->
-            <div class="page" id="page-clients">
+            <div class="page premium-page" id="page-clients">
                 <div class="clients-header">
                     <div class="clients-header-left">
                         <h2 class="dashboard-title">Apps connectees</h2>
@@ -1099,6 +1102,21 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <div class="card-static mt-6" id="clients-premium-upsell">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="star"></i> Fonctions Premium Apps</div>
+                    </div>
+                    <ul class="clients-premium-features">
+                        <li><b>Analytique avancée</b> : tokens, coût, latence p50/p95, erreurs, tendances.</li>
+                        <li><b>Scopes & restrictions</b> : droits et modèles/sources autorisés par app.</li>
+                        <li><b>Quotas personnalisés</b> : rate limit, concurrence, plafond quotidien.</li>
+                        <li><b>Export & audit</b> : CSV/JSON et historique des changements.</li>
+                    </ul>
+                    <button class="btn btn-premium btn-sm" onclick="openPremium('apps')">
+                        <i data-lucide="star"></i> Ouvrir Premium
+                    </button>
                 </div>
             </div>
 
@@ -2370,6 +2388,25 @@
         <div class="source-drawer-body" id="source-drawer-body"></div>
     </dialog>
 
+    <dialog class="source-drawer client-premium-drawer" id="client-premium-drawer" aria-labelledby="client-premium-title">
+        <div class="source-drawer-head">
+            <div class="source-drawer-title-wrap">
+                <span class="source-drawer-logo"><i data-lucide="smartphone"></i></span>
+                <div>
+                    <h3 class="source-drawer-title" id="client-premium-title">App</h3>
+                    <p class="source-drawer-subtitle" id="client-premium-subtitle">Fonctions Premium</p>
+                </div>
+            </div>
+            <button type="button" class="source-drawer-close" onclick="closeClientPremium()" aria-label="Fermer">×</button>
+        </div>
+        <div class="client-premium-tabs" id="client-premium-tabs">
+            <button type="button" data-cp-tab="analytics" class="on" onclick="clientPremiumTab('analytics')">Analytique</button>
+            <button type="button" data-cp-tab="security" onclick="clientPremiumTab('security')">Sécurité &amp; quotas</button>
+            <button type="button" data-cp-tab="audit" onclick="clientPremiumTab('audit')">Export &amp; audit</button>
+        </div>
+        <div class="source-drawer-body" id="client-premium-body"></div>
+    </dialog>
+
     <script src="/admin/utils.js?v=2"></script>
     <script src="/admin/js/dashboard.js?v=20261212e"></script>
     <script src="/admin/js/dashboard-basic.js?v=1"></script>
@@ -2387,7 +2424,8 @@
     <script src="/admin/js/chat.js?v=20261210a"></script>
     <script src="/admin/js/appearance.js"></script>
     <script src="/admin/js/settings.js?v=20261209a"></script>
-    <script src="/admin/js/clients.js?v=20261212a"></script>
+    <script src="/admin/js/clients.js?v=20261212b"></script>
+    <script src="/admin/js/clients-premium.js?v=1"></script>
     <script src="/admin/js/metrics.js?v=6"></script>
     <script src="/admin/js/observability.js?v=4"></script>
     <script src="/admin/js/corpus/state.js?v=6"></script>
@@ -2400,7 +2438,7 @@
     <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=15"></script>
+    <script src="/admin/js/premium.js?v=16"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
     <script src="/admin/js/init.js?v=20261212i"></script>
 

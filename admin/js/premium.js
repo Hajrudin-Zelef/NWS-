@@ -9,6 +9,7 @@ const PREMIUM_PAGE_IDS = {
     corpus: 'page-premium-corpus',
     sources: 'page-premium-sources',
     models: 'page-premium-models',
+    apps: 'page-clients',
     apikeys: 'page-premium-apikeys',
     license: 'page-premium-license',
 };
@@ -106,6 +107,10 @@ function premiumNavigate(page) {
     if (target === 'corpus' && typeof loadCorpus === 'function') loadCorpus();
     if (target === 'sources') premiumSourcesLoad();
     if (target === 'models' && typeof loadModels === 'function') loadModels();
+    if (target === 'apps') {
+        if (typeof loadClients === 'function') loadClients();
+        if (typeof clientPremiumInit === 'function') clientPremiumInit();
+    }
     if (target === 'apikeys') {
         if (typeof renderAPIKeysForm === 'function') renderAPIKeysForm();
         if (typeof loadAPIKeys === 'function') loadAPIKeys();

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 import routes.auth as auth_mod
 from core.models import MODEL_POOL
@@ -908,6 +908,14 @@ async def set_client_enrich(client_id: str, request: Request):
         applied = search_enrich.set_mode(client_id, mode)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    from core import api_calls
+
+    await run_in_threadpool(
+        api_calls.log_client_event,
+        client_id,
+        "client.enrich",
+        json.dumps({"mode": applied}),
+    )
     return {"client_id": client_id, "client": client.get("name", ""), "mode": applied}
 
 
@@ -917,6 +925,14 @@ async def create_new_client(request: Request):
     name = data.get("name", "Unnamed")
     plan = data.get("plan", "basic")
     client = await run_in_threadpool(lambda: create_client(name, plan=plan))
+    from core import api_calls
+
+    await run_in_threadpool(
+        api_calls.log_client_event,
+        client["id"],
+        "client.created",
+        json.dumps({"name": name, "plan": plan}),
+    )
     return client
 
 
@@ -937,24 +953,41 @@ async def set_client_plan(client_id: str, request: Request):
     client = await run_in_threadpool(update_client_plan, client_id, plan)
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouve.")
+    from core import api_calls
+
+    await run_in_threadpool(
+        api_calls.log_client_event,
+        client_id,
+        "client.plan",
+        json.dumps({"plan": client["plan"]}),
+    )
     return client
 
 
 @router.post("/admin/clients/{client_id}/deactivate")
 async def deactivate(client_id: str):
     await run_in_threadpool(deactivate_client, client_id)
+    from core import api_calls
+
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.deactivated", "")
     return {"status": "deactivated"}
 
 
 @router.post("/admin/clients/{client_id}/activate")
 async def activate(client_id: str):
     await run_in_threadpool(activate_client, client_id)
+    from core import api_calls
+
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.activated", "")
     return {"status": "activated"}
 
 
 @router.delete("/admin/clients/{client_id}")
 async def remove_client(client_id: str):
     await run_in_threadpool(delete_client, client_id)
+    from core import api_calls
+
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.deleted", "")
     return {"status": "deleted"}
 
 
@@ -965,6 +998,9 @@ async def regenerate(client_id: str):
     if not result:
         raise HTTPException(status_code=404, detail="Client non trouve.")
     client = await run_in_threadpool(get_client, client_id)
+    from core import api_calls
+
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.key_rotated", "")
     return {
         "api_key": result["api_key"],
         "client_secret": result["client_secret"],
@@ -1007,6 +1043,14 @@ async def update_scopes(client_id: str, request: Request):
         raise HTTPException(status_code=400, detail=str(e))
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouve.")
+    from core import api_calls
+
+    await run_in_threadpool(
+        api_calls.log_client_event,
+        client_id,
+        "client.scopes",
+        json.dumps({"scopes": client["scopes"]}),
+    )
     return {"scopes": client["scopes"]}
 
 
@@ -1031,7 +1075,127 @@ async def update_rate_limit(client_id: str, request: Request):
         raise HTTPException(status_code=400, detail=str(e))
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouve.")
+    from core import api_calls
+
+    await run_in_threadpool(
+        api_calls.log_client_event,
+        client_id,
+        "client.rate_limit",
+        json.dumps({"rate_limit": client["rate_limit"]}),
+    )
     return {"rate_limit": client["rate_limit"]}
+
+
+@router.get("/admin/clients/{client_id}/analytics")
+async def get_client_analytics(client_id: str, range: str = Query("24h")):
+    """Analytique par app : tokens, cout, latence, erreurs, modeles, sources."""
+    from core import api_calls
+
+    seconds = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}.get(range, 86400)
+    data = await run_in_threadpool(api_calls.client_analytics, client_id, time.time() - seconds)
+    return {"client_id": client_id, "range": range, **data}
+
+
+@router.put("/admin/clients/{client_id}/restrictions")
+async def update_client_restrictions_route(client_id: str, request: Request):
+    """Restreint les modeles et sources autorises pour une app."""
+    from clients import update_client_restrictions
+    from core import api_calls
+
+    body = await request.json()
+    try:
+        client = await run_in_threadpool(
+            update_client_restrictions,
+            client_id,
+            body.get("allowed_models"),
+            body.get("allowed_sources"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    detail = json.dumps({
+        "allowed_models": client["allowed_models"],
+        "allowed_sources": client["allowed_sources"],
+    })
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.restrictions", detail)
+    return {
+        "allowed_models": client["allowed_models"],
+        "allowed_sources": client["allowed_sources"],
+    }
+
+
+@router.put("/admin/clients/{client_id}/quota")
+async def update_client_quota_route(client_id: str, request: Request):
+    """Quotas personnalises : concurrence et plafond quotidien."""
+    from clients import update_client_quota
+    from core import api_calls
+
+    body = await request.json()
+    concurrency = body.get("concurrency")
+    if concurrency in ("", None):
+        concurrency = None
+    else:
+        try:
+            concurrency = int(concurrency)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="concurrency invalide") from exc
+    try:
+        daily_cap = int(body.get("daily_request_cap", 0))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="daily_request_cap invalide") from exc
+    try:
+        client = await run_in_threadpool(update_client_quota, client_id, concurrency, daily_cap)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    detail = json.dumps({
+        "concurrency": client["concurrency"],
+        "daily_request_cap": client["daily_request_cap"],
+    })
+    await run_in_threadpool(api_calls.log_client_event, client_id, "client.quota", detail)
+    return {
+        "concurrency": client["concurrency"],
+        "daily_request_cap": client["daily_request_cap"],
+    }
+
+
+@router.get("/admin/clients/{client_id}/export")
+async def export_client_logs(client_id: str, format: str = Query("json")):
+    """Exporte les logs d'une app en JSON ou CSV."""
+    from clients import get_client, get_client_logs
+
+    client = await run_in_threadpool(get_client, client_id)
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    logs = await run_in_threadpool(get_client_logs, client_id, 1000)
+    if format.lower() == "csv":
+        import csv
+        import io
+
+        fields = [
+            "timestamp", "endpoint", "method", "status_code", "response_time_ms",
+            "cached", "models_used", "tools_used", "query",
+        ]
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(logs)
+        return Response(
+            content=buffer.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="client-{client_id}.csv"'},
+        )
+    return JSONResponse({"client": client["name"], "logs": logs})
+
+
+@router.get("/admin/clients/{client_id}/audit")
+async def get_client_audit(client_id: str, limit: int = Query(100, ge=1, le=500)):
+    """Historique des actions sur une app."""
+    from core import api_calls
+
+    return {"events": await run_in_threadpool(api_calls.client_audit, client_id, limit)}
 
 
 # ============================================================================

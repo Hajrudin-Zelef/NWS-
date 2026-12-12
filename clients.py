@@ -32,7 +32,9 @@ from infra.repositories.clients import (
     raw_client_row,
     regenerate_api_key,
     update_client_plan,
+    update_client_quota,
     update_client_rate_limit,
+    update_client_restrictions,
     update_client_scopes,
 )
 
@@ -56,6 +58,8 @@ __all__ = [
     "raw_client_row",
     "regenerate_api_key",
     "update_client_plan",
+    "update_client_quota",
     "update_client_rate_limit",
+    "update_client_restrictions",
     "update_client_scopes",
 ]

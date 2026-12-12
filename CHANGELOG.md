@@ -46,6 +46,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   pour la page Sources.
 - Modèles : vue gratuite (choix parmi **Groq, NIM, Cetas**) et vue Premium
   (catalogue complet, budgets et timeouts) ; `/admin/models` expose `free`.
+- Apps : socle commun gratuit/Premium ; le Premium ajoute l'**analytique** par
+  app, les **scopes/restrictions**, les **quotas personnalisés** et
+  l'**export/audit**.
 - API admin : `/admin/sources` expose `counts`, `last_seen`, `canary`,
   `priority` et `pool_base` pour la vue Premium.
 - UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,

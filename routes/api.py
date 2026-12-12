@@ -274,6 +274,16 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
             rate_limit_stats.record(f"client:{client_id}")
             logger.warning("[%s] Rate limit atteint pour client %s (limite: %d)", req_id, client_id, client_rate_limit)
             raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.")
+        daily_cap = plans.effective_daily_cap(client)
+        if daily_cap:
+            from core import api_calls as _ac
+
+            used_today = await asyncio.to_thread(_ac.client_calls_today, client_id)
+            if used_today >= daily_cap:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Plafond quotidien atteint ({daily_cap} appels).",
+                )
         request.state.client = client
     elif has_credentials:
         raise HTTPException(status_code=401, detail="Cle d'API ou token invalide.")
@@ -304,6 +314,12 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     plan = plans.for_client(plan_client)
     chosen_model = (req.model or _get_setting("chat", "model", None) or model_catalog.DEFAULT_MODEL).strip()
     meta = model_catalog.resolve(chosen_model)
+    allowed_models = client.get("allowed_models") if client else []
+    if allowed_models and meta.get("id") not in allowed_models:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Modele '{meta.get('id')}' non autorise pour cette app.",
+        )
     if not plans.allows_model(plan, meta.get("tier", "eco")):
         raise HTTPException(
             status_code=403,
@@ -512,6 +528,7 @@ async def search(
 
     client_ip = get_client_ip(request)
     client_id = ""
+    allowed_sources: list[str] = []
 
     # Auth centralisée (JWT ou API key)
     has_credentials = (
@@ -524,12 +541,23 @@ async def search(
     if client:
         require_scope("read")(client)
         client_id = client["id"]
+        allowed_sources = client.get("allowed_sources") or []
         client_rate_limit = client.get("rate_limit", 30)
         rate_limit_ok, retry_after = _check_rate(f"client:{client_id}", max_requests=client_rate_limit)
         if not rate_limit_ok:
             rate_limit_stats.record(f"client:{client_id}")
             logger.warning("Rate limit atteint pour client %s (limite: %d)", client_id, client_rate_limit)
             raise HTTPException(status_code=429, detail=f"Trop de requetes. Limite: {client_rate_limit}/min. Retry dans {retry_after}s.")
+        daily_cap = plans.effective_daily_cap(client)
+        if daily_cap:
+            from core import api_calls as _ac
+
+            used_today = await asyncio.to_thread(_ac.client_calls_today, client_id)
+            if used_today >= daily_cap:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Plafond quotidien atteint ({daily_cap} appels).",
+                )
     elif has_credentials:
         raise HTTPException(status_code=401, detail="Cle d'API ou token invalide.")
     else:
@@ -560,7 +588,8 @@ async def search(
     parsed_include_str = ",".join(parsed_include) if parsed_include else ""
     parsed_exclude_str = ",".join(parsed_exclude) if parsed_exclude else ""
     cache_key_full = _search_cache_key(
-        q, max_results, time_range, parsed_include_str, parsed_exclude_str,
+        q + (("|src:" + ",".join(allowed_sources)) if allowed_sources else ""),
+        max_results, time_range, parsed_include_str, parsed_exclude_str,
         routing["group"], enrich_mode,
     )
 
@@ -602,6 +631,13 @@ async def search(
 
                 routing = route_query(q)
                 tools = routing["tools"]
+                if allowed_sources:
+                    tools = [tool for tool in tools if tool in allowed_sources]
+                    if not tools:
+                        raise HTTPException(
+                            status_code=403,
+                            detail="Aucune source autorisee pour cette app.",
+                        )
                 logger.info("Search routing: group=%s tools=%s", routing["group"], tools)
 
                 by_source: dict[str, list[dict]] = {}

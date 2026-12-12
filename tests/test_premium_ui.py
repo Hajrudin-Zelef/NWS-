@@ -11,7 +11,7 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "sources", "models", "apikeys", "license"):
+    for page in ("dashboard", "logs", "activity", "deepsearch", "corpus", "sources", "models", "apps", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
     assert 'data-premium-page="rag"' not in html
     assert 'id="page-rag"' not in html
@@ -35,6 +35,9 @@ def test_admin_index_has_premium_entry_and_pages():
     assert 'class="page" id="page-models"' in html
     assert 'class="page premium-page" id="page-premium-models"' in html
     assert "models-basic.js" in html
+    assert 'class="page premium-page" id="page-clients"' in html
+    assert "clients-premium.js" in html
+    assert 'id="client-premium-drawer"' in html
     assert 'class="page" id="page-apikeys"' in html
     assert 'class="page premium-page" id="page-premium-apikeys"' in html
     assert "apikeys-basic.js" in html
@@ -85,6 +88,33 @@ def test_models_basic_contract():
     assert ".free" in js
     assert 'id="models-current"' in premium_page
     assert 'id="set-max-tokens-tool"' in premium_page
+
+
+def test_clients_premium_contract():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "admin" / "js" / "clients-premium.js").read_text(encoding="utf-8")
+    base = (ROOT / "admin" / "js" / "clients.js").read_text(encoding="utf-8")
+    premium = (ROOT / "admin" / "js" / "premium.js").read_text(encoding="utf-8")
+    assert 'id="clients-premium-upsell"' in html
+    assert 'id="client-premium-drawer"' in html
+    for tab in ("analytics", "security", "audit"):
+        assert f'data-cp-tab="{tab}"' in html
+    for name in (
+        "openClientPremium",
+        "loadClientAnalytics",
+        "loadClientSecurity",
+        "loadClientAudit",
+        "saveClientScopes",
+        "saveClientRestrictions",
+        "saveClientQuota",
+        "exportClientLogs",
+    ):
+        assert f"function {name}" in js
+    for endpoint in ("/analytics", "/restrictions", "/quota", "/audit", "/export"):
+        assert endpoint in js
+    assert "client-premium-btn" in base
+    assert "openClientPremium" in base
+    assert "apps: 'page-clients'" in premium
 
 
 def test_sources_analytics_shared_contract():

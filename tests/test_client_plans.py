@@ -111,3 +111,10 @@ def test_migration_adds_plan_column_without_rewriting_clients(tmp_path, monkeypa
         "SELECT plan, rate_limit FROM clients WHERE name='client-a'").fetchone()
     db.close()
     assert (plan, rate) == ("unlimited", 0)
+
+
+def test_effective_concurrency_and_daily_cap():
+    assert plans.effective_concurrency({"plan": "basic", "concurrency": 5}) == 5
+    assert plans.effective_concurrency({"plan": "basic"}) == plans.get("basic").concurrency
+    assert plans.effective_daily_cap({"daily_request_cap": 10}) == 10
+    assert plans.effective_daily_cap({}) == 0

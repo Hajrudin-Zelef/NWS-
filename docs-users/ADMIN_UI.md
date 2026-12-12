@@ -31,7 +31,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Corpus | `corpus-basic.js` + `corpus.js` + `corpus/*` | État/teaser (gratuit) / administration complète (Premium) |
 | Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, Sources, Modèles, Clés API, Usage, Licence |
 | Modèles | `models-basic.js` + `sources.js` | Modèle gratuit (Groq/NIM/Cetas) / catalogue complet, budgets, timeouts (Premium) |
-| Apps | `clients.js` | Clients, plans, enrichissement, logs |
+| Apps | `clients.js` + `clients-premium.js` | Socle commun / analytique, scopes, quotas, export (Premium) |
 | Chat | `chat.js` | Chat intégré, threads, SSE |
 | Activité | `activity.js` + `activity-basic.js` | Santé opérationnelle (gratuit) / journal, exploration, tendances, détail (Premium) |
 | Logs | `logs.js` + `logs-basic.js` | Diagnostic (gratuit) / live, facettes, détail, inférence (Premium) |
@@ -254,6 +254,21 @@ au rafraîchissement du navigateur.
 - Choix du modèle de chat.
 - Budgets : `max_tokens` outils/synthèse, marge raisonnement, timeouts.
 - Dernier modèle servi.
+
+### Apps (gratuit)
+
+- Liste des apps, stats globales, création, logs, plan, enrichissement,
+  clé, activation/désactivation, suppression.
+- Le socle est identique à la version Premium.
+
+### Apps Premium
+
+- Bouton **⭐** sur chaque app → tiroir Premium avec trois onglets.
+- **Analytique** : tokens, coût, latence p50/p95, erreurs, tendances
+  24 h / 7 j / 30 j, top modèles/sources, cache.
+- **Sécurité & quotas** : scopes, modèles et sources autorisés, rate limit,
+  concurrence et plafond quotidien.
+- **Export & audit** : export CSV/JSON des logs et historique des changements.
 
 ### Clients
 

@@ -42,7 +42,16 @@ CREATE INDEX IF NOT EXISTS idx_ac_app ON api_calls(app, ts);
 CREATE INDEX IF NOT EXISTS idx_ac_status ON api_calls(status, ts);
 CREATE INDEX IF NOT EXISTS idx_ac_ts_ok ON api_calls(ts, ok);
 CREATE INDEX IF NOT EXISTS idx_ac_ip_ts ON api_calls(ip, ts);
+CREATE INDEX IF NOT EXISTS idx_ac_client_ts ON api_calls(client_id, ts);
 CREATE TABLE IF NOT EXISTS api_meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS client_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    client_id TEXT NOT NULL,
+    event TEXT NOT NULL,
+    detail TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ca_client_ts ON client_audit(client_id, ts DESC);
 """
 
 SPANS_SCHEMA = """
@@ -403,3 +412,113 @@ def record_http(scope, request_id: str, ctx: dict, status: int, duration_ms: flo
     }
     _pool.submit(_insert, row)
     _pool.submit(_insert_spans, request_id, ctx.get("spans") or [], row["ts"] - duration_ms / 1000.0)
+
+
+def client_calls_today(client_id: str) -> int:
+    """Nombre d'appels API du client depuis minuit (fuseau local)."""
+    now = time.localtime()
+    start = time.mktime((now.tm_year, now.tm_mon, now.tm_mday, 0, 0, 0, 0, 0, -1))
+    with _lock:
+        row = _conn().execute(
+            "SELECT COUNT(*) FROM api_calls WHERE client_id=? AND ts>=?",
+            (client_id, start),
+        ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def _percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(round((pct / 100.0) * (len(ordered) - 1)))))
+    return float(ordered[index])
+
+
+def client_analytics(client_id: str, since: float) -> dict:
+    """Agrege les appels d'un client (tokens, cout, latence, modeles, sources)."""
+    with _lock:
+        rows = _conn().execute(
+            "SELECT ts, status, duration_ms, tokens_in, tokens_out, cost, cache_hit, "
+            "model, models, sources FROM api_calls "
+            "WHERE client_id=? AND ts>=? ORDER BY ts ASC",
+            (client_id, since),
+        ).fetchall()
+
+    requests = len(rows)
+    errors = sum(1 for row in rows if int(row["status"] or 0) >= 400)
+    durations = [float(row["duration_ms"] or 0) for row in rows]
+    tokens_in = sum(int(row["tokens_in"] or 0) for row in rows)
+    tokens_out = sum(int(row["tokens_out"] or 0) for row in rows)
+    cost = round(sum(float(row["cost"] or 0) for row in rows), 6)
+    cache_hits = sum(1 for row in rows if int(row["cache_hit"] or 0))
+    models: dict[str, int] = {}
+    sources: dict[str, int] = {}
+    daily: dict[str, int] = {}
+
+    for row in rows:
+        day = time.strftime("%Y-%m-%d", time.localtime(float(row["ts"])))
+        daily[day] = daily.get(day, 0) + 1
+        try:
+            model_list = json.loads(row["models"] or "[]")
+        except (json.JSONDecodeError, TypeError):
+            logger.debug("models invalides ignores", exc_info=True)
+            model_list = []
+        if row["model"]:
+            model_list.append(row["model"])
+        for name in set(str(item) for item in model_list if item):
+            models[name] = models.get(name, 0) + 1
+        try:
+            source_list = json.loads(row["sources"] or "[]")
+        except (json.JSONDecodeError, TypeError):
+            logger.debug("sources invalides ignorees", exc_info=True)
+            source_list = []
+        for item in source_list:
+            if isinstance(item, dict):
+                name = item.get("source") or item.get("provider") or item.get("name")
+            else:
+                name = item
+            if name:
+                key = str(name)
+                sources[key] = sources.get(key, 0) + 1
+
+    return {
+        "requests": requests,
+        "errors": errors,
+        "error_rate": round(errors * 100.0 / requests, 1) if requests else 0.0,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "cost": cost,
+        "avg_ms": round(sum(durations) / requests, 1) if requests else 0.0,
+        "p50_ms": round(_percentile(durations, 50), 1),
+        "p95_ms": round(_percentile(durations, 95), 1),
+        "cache_hits": cache_hits,
+        "cache_rate": round(cache_hits * 100.0 / requests, 1) if requests else 0.0,
+        "top_models": sorted(models.items(), key=lambda item: item[1], reverse=True)[:8],
+        "top_sources": sorted(sources.items(), key=lambda item: item[1], reverse=True)[:8],
+        "daily": [{"date": day, "requests": count} for day, count in sorted(daily.items())],
+    }
+
+
+def log_client_event(client_id: str, event: str, detail: str = "") -> None:
+    """Journal d'audit local des actions sur une app."""
+    with _lock:
+        db = _conn()
+        db.execute(
+            "INSERT INTO client_audit(ts, client_id, event, detail) VALUES(?,?,?,?)",
+            (time.time(), client_id, event, str(detail)[:1000]),
+        )
+        db.commit()
+
+
+def client_audit(client_id: str, limit: int = 100) -> list[dict]:
+    limit = max(1, min(int(limit or 100), 500))
+    with _lock:
+        rows = _conn().execute(
+            "SELECT ts, event, detail FROM client_audit "
+            "WHERE client_id=? ORDER BY ts DESC LIMIT ?",
+            (client_id, limit),
+        ).fetchall()
+    return [
+        {"ts": row["ts"], "event": row["event"], "detail": row["detail"] or ""}
+        for row in rows
+    ]

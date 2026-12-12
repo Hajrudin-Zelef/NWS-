@@ -163,3 +163,20 @@ La table `client_logs` contient :
 - indicateur de cache.
 
 Ce journal est distinct du journal global `api_calls`.
+
+---
+
+## 10. Fonctions Premium Apps
+
+Le socle (création, logs, plan, enrichissement, clés, activation/désactivation,
+suppression) est identique en gratuit et en Premium. Le Premium ajoute :
+
+| Fonction | Effet |
+|---|---|
+| **Analytique avancée** | Tokens, coût, latence p50/p95, erreurs, tendances 24 h / 7 j / 30 j, top modèles/sources, cache |
+| **Scopes & restrictions** | Scopes `read` / `write` / `admin`, modèles et sources autorisés par app |
+| **Quotas personnalisés** | Rate limit, concurrence et plafond quotidien par app |
+| **Export & audit** | Export CSV/JSON des logs et historique des changements |
+
+Les restrictions de modèles sont appliquées à `/chat` ; les restrictions de
+sources à `/search`. Une sélection vide signifie « tout autorisé ».

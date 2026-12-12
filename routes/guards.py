@@ -40,13 +40,14 @@ def admin_as_client(request) -> dict | None:
 @contextlib.asynccontextmanager
 async def concurrency_slot(client: dict | None, client_ip: str):
     plan = plans.for_client(client)
+    limit = plans.effective_concurrency(client)
     key = f"client:{client['id']}" if client else f"ip:{client_ip}"
     try:
-        await limiter.acquire(key, plan.concurrency)
+        await limiter.acquire(key, limit)
     except TooBusy as exc:
         logger.warning(
             "saturation: %s (plan %s, limite %d) — 429",
-            key, plan.name, plan.concurrency,
+            key, plan.name, limit,
         )
         raise HTTPException(
             status_code=429,

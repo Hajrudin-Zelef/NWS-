@@ -46,6 +46,15 @@ def _hash_api_key(api_key: str) -> str:
     return _hash_value(api_key)
 
 
+def _json_list(raw: str | None) -> list[str]:
+    try:
+        value = json.loads(raw or "[]")
+    except (json.JSONDecodeError, TypeError):
+        logger.debug("liste JSON invalide ignoree", exc_info=True)
+        return []
+    return [str(item) for item in value] if isinstance(value, list) else []
+
+
 def _client_to_dict(client: Client) -> dict:
     try:
         scopes = json.loads(client.scopes or "[]")
@@ -63,6 +72,10 @@ def _client_to_dict(client: Client) -> dict:
         "scopes": scopes,
         "rate_limit": client.rate_limit,
         "plan": (client.plan or "basic"),
+        "concurrency": client.concurrency,
+        "daily_request_cap": client.daily_request_cap or 0,
+        "allowed_models": _json_list(client.allowed_models),
+        "allowed_sources": _json_list(client.allowed_sources),
     }
 
 
@@ -247,6 +260,58 @@ def update_client_rate_limit(client_id: str, rate_limit: int) -> dict | None:
     with session_scope() as session:
         session.execute(
             update(Client).where(Client.id == client_id).values(rate_limit=rate_limit)
+        )
+    return get_client(client_id)
+
+
+def _clean_list(values: list[str] | None, label: str) -> list[str]:
+    if values is None:
+        return []
+    if not isinstance(values, list):
+        raise ValueError(f"{label} doit etre une liste")
+    cleaned = []
+    for value in values:
+        text = str(value).strip()
+        if text and text not in cleaned:
+            cleaned.append(text)
+    return cleaned[:200]
+
+
+def update_client_restrictions(
+    client_id: str,
+    allowed_models: list[str] | None,
+    allowed_sources: list[str] | None,
+) -> dict | None:
+    if not get_client(client_id):
+        return None
+    models = _clean_list(allowed_models, "allowed_models")
+    sources = _clean_list(allowed_sources, "allowed_sources")
+    with session_scope() as session:
+        session.execute(
+            update(Client)
+            .where(Client.id == client_id)
+            .values(allowed_models=json.dumps(models), allowed_sources=json.dumps(sources))
+        )
+    return get_client(client_id)
+
+
+def update_client_quota(
+    client_id: str,
+    concurrency: int | None,
+    daily_request_cap: int,
+) -> dict | None:
+    if not get_client(client_id):
+        return None
+    if concurrency is not None:
+        if not isinstance(concurrency, int) or concurrency < 1 or concurrency > 64:
+            raise ValueError("concurrency doit etre entre 1 et 64 (ou null)")
+    if not isinstance(daily_request_cap, int) or daily_request_cap < 0 or daily_request_cap > 1_000_000:
+        raise ValueError("daily_request_cap doit etre 0 (illimite) ou entre 1 et 1000000")
+    with session_scope() as session:
+        session.execute(
+            update(Client)
+            .where(Client.id == client_id)
+            .values(concurrency=concurrency, daily_request_cap=daily_request_cap)
         )
     return get_client(client_id)
 
