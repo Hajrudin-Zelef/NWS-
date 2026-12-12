@@ -78,12 +78,15 @@ function sourcesActionCell(source) {
     </div>`;
 }
 
-function sourcesReload() {
+let sourcesView = { sources: [], router: {}, pools: {}, actions: false };
+
+async function sourcesReload(keepDrawerFor) {
     if (document.body.classList.contains('premium-mode') && typeof premiumSourcesLoad === 'function') {
-        premiumSourcesLoad();
+        await premiumSourcesLoad();
     } else {
-        loadSources();
+        await loadSources();
     }
+    if (keepDrawerFor) openSourceDrawer(keepDrawerFor, true);
 }
 
 function sourcesHistory() {
@@ -111,6 +114,7 @@ async function sourcesAnalyticsLoad(prefix, options) {
             api('/admin/sources/pools').catch(() => ({})),
         ]);
         const sources = data || [];
+        sourcesView = { sources, router, pools, actions };
         const states = { ok: 0, degraded: 0, down: 0, unknown: 0 };
         sources.forEach((source) => {
             const state = source.state || 'unknown';
@@ -150,37 +154,18 @@ async function sourcesAnalyticsLoad(prefix, options) {
         }
 
         if (list) {
-            const actionHead = actions ? '<th>Actions</th>' : '';
-            list.innerHTML = sources.length ? `<div class="act-wrap"><table class="act-table vm-table">
-                <thead><tr>
-                    <th>Source</th><th>État</th><th>Succès / erreurs</th><th>Latence</th>
-                    <th>Quota</th><th>Pool</th><th>Canary</th><th>Dernière utilisation</th><th>Dernière erreur</th>${actionHead}
-                </tr></thead>
-                <tbody>${sources.map((source) => {
-                    const counts = sourcesCounts(source);
-                    const rate = counts.rate == null ? '' : ` <span class="act-delta">${counts.rate} %</span>`;
-                    const lastError = source.last_error ? escapeHtml(source.last_error) : '';
-                    const actionCell = actions ? `<td data-l="Actions">${sourcesActionCell(source)}</td>` : '';
-                    return `<tr>
-                        <td data-l="Source"><div class="toggle-name">
-                            ${sourcesLogo(source.name)}
-                            <span class="toggle-name-text">${escapeHtml(source.name)}</span>
-                            <span class="badge badge-neutral">${escapeHtml(source.group || '—')}</span>
-                            ${source.requires_key ? '<span class="badge badge-warning">clé</span>' : '<span class="badge badge-success">gratuit</span>'}
-                            ${source.next ? '<span class="badge badge-neutral">prochain</span>' : ''}
-                        </div></td>
-                        <td data-l="État">${sourcesStateBadge(source.state)}</td>
-                        <td data-l="Succès / erreurs">${counts.ok} ok · ${counts.empty} vides · ${counts.err} err${rate}</td>
-                        <td data-l="Latence">${source.last_latency_ms == null ? '—' : source.last_latency_ms + ' ms'}</td>
-                        <td data-l="Quota">${sourcesQuota(source)}</td>
-                        <td data-l="Pool">${sourcesPool(source, pools)}</td>
-                        <td data-l="Canary">${source.canary ? 'oui' : '—'}</td>
-                        <td data-l="Dernière utilisation">${sourcesAgo(source.last_seen)}</td>
-                        <td data-l="Dernière erreur" title="${lastError}">${lastError || '—'}</td>
-                        ${actionCell}
-                    </tr>`;
-                }).join('')}</tbody>
-            </table></div>` : '<div class="premium-empty">Aucune source enregistrée.</div>';
+            list.innerHTML = sources.length ? `<div class="source-list">${sources.map((source) => {
+                const name = escapeHtml(source.name);
+                const group = escapeHtml(source.group || '—');
+                const type = source.requires_key ? 'clé' : 'gratuit';
+                return `<button type="button" class="source-row" data-source="${name}" data-actions="${actions ? 'true' : 'false'}" onclick="openSourceDrawer(this.dataset.source, this.dataset.actions === 'true')">
+                    <span class="source-row-logo">${sourcesLogo(source.name)}</span>
+                    <span class="source-row-name">${escapeHtml(source.name)}</span>
+                    <span class="badge badge-neutral">${group}</span>
+                    <span class="badge ${source.requires_key ? 'badge-warning' : 'badge-success'}">${type}</span>
+                    <span class="source-row-chevron" aria-hidden="true">›</span>
+                </button>`;
+            }).join('')}</div>` : '<div class="premium-empty">Aucune source enregistrée.</div>';
         }
 
         if (poolsEl && showPools) {
@@ -241,6 +226,55 @@ async function sourcesAnalyticsLoad(prefix, options) {
     }
 }
 
+function openSourceDrawer(name, actions) {
+    const source = (sourcesView.sources || []).find((item) => item.name === name);
+    if (!source) return;
+    const dialog = document.getElementById('source-drawer');
+    const title = document.getElementById('source-drawer-title');
+    const subtitle = document.getElementById('source-drawer-subtitle');
+    const logo = document.getElementById('source-drawer-logo');
+    const body = document.getElementById('source-drawer-body');
+    if (!dialog || !body) return;
+
+    if (title) title.textContent = source.name;
+    if (subtitle) subtitle.textContent = source.description || '';
+    if (logo) logo.innerHTML = sourcesLogo(source.name);
+
+    const counts = sourcesCounts(source);
+    const rate = counts.rate == null ? '' : ` (${counts.rate} %)`;
+    const fields = [
+        ['État', sourcesStateBadge(source.state)],
+        ['Succès / erreurs', `${counts.ok} ok · ${counts.empty} vides · ${counts.err} err${rate}`],
+        ['Latence', source.last_latency_ms == null ? '—' : source.last_latency_ms + ' ms'],
+        ['Quota', sourcesQuota(source)],
+        ['Pool', sourcesPool(source, sourcesView.pools)],
+        ['Canary', source.canary ? 'oui' : '—'],
+        ['Dernière utilisation', sourcesAgo(source.last_seen)],
+        ['Dernière erreur', source.last_error ? escapeHtml(source.last_error) : '—'],
+    ];
+    let html = `<div class="source-details">${fields.map(([label, value]) =>
+        `<div class="source-detail"><span class="source-detail-label">${label}</span><span class="source-detail-value">${value}</span></div>`
+    ).join('')}</div>`;
+    if (actions) {
+        html += `<div class="source-drawer-actions"><div class="source-drawer-actions-title">Actions</div>${sourcesActionCell(source)}</div>`;
+    }
+    body.innerHTML = html;
+
+    if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+    } else {
+        dialog.setAttribute('open', '');
+    }
+    if (typeof initIcons === 'function') initIcons();
+}
+
+function closeSourceDrawer() {
+    const dialog = document.getElementById('source-drawer');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+}
+
 async function loadSources() {
     return sourcesAnalyticsLoad('sources', { actions: false, pools: false, routing: false });
 }
@@ -273,7 +307,7 @@ async function setSourceGroup(name, group) {
         body[name.endsWith('_search') ? name : name + '_search'] = group;
         await api('/admin/settings', { method: 'POST', body: JSON.stringify({ source_groups: body }) });
         toast(name + ' \u2192 ' + group, 'success');
-        sourcesReload();
+        sourcesReload(name);
     } catch (e) {
         toast('Erreur groupe source', 'error');
     }
@@ -289,7 +323,7 @@ async function toggleSource(name, el) {
         el.classList.toggle('on');
         el.setAttribute('aria-checked', !isOn);
         toast(`${name} ${isOn ? 'desactive' : 'active'}`, 'success');
-        setTimeout(sourcesReload, 200);
+        setTimeout(() => sourcesReload(name), 200);
     } catch (e) {
         toast('Erreur de mise a jour', 'error');
     }
@@ -368,3 +402,11 @@ async function setPaidCap(value) {
         toast('Enregistrement du plafond impossible', 'error');
     }
 }
+
+(function bindSourceDrawer() {
+    const dialog = document.getElementById('source-drawer');
+    if (!dialog) return;
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeSourceDrawer();
+    });
+})();

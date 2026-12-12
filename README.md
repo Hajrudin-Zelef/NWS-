@@ -319,8 +319,8 @@ et `docs-users/LIMITS.md`.
 Le panneau `/admin` permet de gérer :
 
 - **clients** : création, clés API, secrets, scopes, plans, quotas ;
-- **sources** : vue analytique en lecture seule (gratuit) ; pilotage complet
-  en Premium (actions, pools de clés, routage) ;
+- **sources** : liste compacte + tiroir de détails, lecture seule (gratuit) ;
+  pilotage complet en Premium (actions, pools de clés, routage) ;
 - **réglages** : modèle par défaut, apparence, confidentialité ;
 - **activité** : appels, erreurs, latences (analyse complète tokens/coûts en Premium) ;
 - **export** : conversations (JSON/CSV) ;

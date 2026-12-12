@@ -79,10 +79,27 @@ def test_sources_analytics_shared_contract():
         "async function testSource",
         "async function toggleSource",
         "async function setSourceGroup",
+        "openSourceDrawer",
+        "closeSourceDrawer",
+        "source-list",
+        "source-drawer",
     ):
         assert token in js, token
     assert "actions: false" in js
     assert "actions: true" not in js
+
+
+def test_source_drawer_contract():
+    html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "admin" / "js" / "sources.js").read_text(encoding="utf-8")
+    for element in ("source-drawer", "source-drawer-title", "source-drawer-subtitle",
+                    "source-drawer-body", "source-drawer-logo"):
+        assert f'id="{element}"' in html, element
+    assert "showModal" in js
+    assert "closeSourceDrawer" in js
+    assert "sourcesView" in js
+    assert "data-actions" in js
+    assert "source-drawer-actions" in js
 
 
 def test_free_sources_is_read_only_analytics():
@@ -96,6 +113,8 @@ def test_free_sources_is_read_only_analytics():
     assert 'id="sources-routing"' not in free_page
     assert "Pools &amp; rotation" not in free_page
     assert "sourcesHistory" in free_page
+    assert 'data-view-key="sources"' not in free_page
+    assert 'id="source-drawer"' in html
     assert "sourcesAnalyticsLoad('sources', { actions: false" in js
 
 
@@ -111,6 +130,8 @@ def test_premium_sources_has_actions_and_diagnostics():
     assert "onclick=\"toggleSource" in js
     assert "onchange=\"setSourceGroup" in js
     assert "onchange=\"setPaidCap" in js
+    assert "source-drawer-actions" in js
+    assert "data-actions" in js
 
 
 def test_premium_css_full_screen():
@@ -175,9 +196,11 @@ def test_view_mode_assets_and_switches():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert "view-mode.css" in html
     assert "view-mode.js" in html
-    for key in ("activity-calls", "logs-basic", "logs-premium", "sources",
-                "clients", "corpus-overview", "premium-sources"):
+    for key in ("activity-calls", "logs-basic", "logs-premium",
+                "clients", "corpus-overview"):
         assert f'data-view-key="{key}"' in html, key
+    assert 'data-view-key="sources"' not in html
+    assert 'data-view-key="premium-sources"' not in html
     assert 'data-view-key="activity-calls"' in html
     assert 'data-view-default="mini"' in html
     js = (ROOT / "admin" / "js" / "view-mode.js").read_text(encoding="utf-8")

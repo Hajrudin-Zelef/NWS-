@@ -182,8 +182,12 @@ Deux pages complémentaires, sans doublon :
 | **Sources** | gratuit | Observer : KPI, état, latence, erreurs, quotas, pool, canary, dernière utilisation |
 | **Sources** | Premium | Tout le gratuit + **Pools & rotation**, **Routage** et actions de pilotage |
 
+La liste affiche seulement le nom, le groupe et le type (`gratuit` / `clé`).
+Le détail s'ouvre dans un **tiroir** : état, succès/erreurs, latence, quota,
+pool, canary, dernière utilisation et dernière erreur.
+
 Le gratuit est une vue **lecture seule** : aucune action. Le Premium reprend
 cette vue et ajoute les sections **Pools & rotation** et **Routage**, ainsi que
-les actions (activer/désactiver, changer de groupe, tester, plafond payant).
-Le bouton **Historique** renvoie vers **Métriques → Sources** pour les appels,
-erreurs et percentiles.
+les actions dans le tiroir (activer/désactiver, changer de groupe, tester) et le
+plafond payant dans la bannière. Le bouton **Historique** renvoie vers
+**Métriques → Sources** pour les appels, erreurs et percentiles.

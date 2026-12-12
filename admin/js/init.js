@@ -50,6 +50,7 @@ function initNavigation() {
             if (page === 'deepsearch' && typeof searchBasicInit === 'function') searchBasicInit();
             if (page === 'logs') loadLogsBasic();
             if (page === 'metrics') { startMetricsPolling(); if (typeof obInit === 'function') obInit(); }
+            if (page === 'sources' && typeof loadSources === 'function') loadSources();
             if (page === 'clients') loadClients();
             if (page !== 'logs') stopLogs();
             if (page !== 'metrics') stopMetricsPolling();

@@ -18,7 +18,7 @@
     <title>WebSearch Agent — Administration</title>
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261212a">
-    <link rel="stylesheet" href="/admin/premium.css?v=20261212d">
+    <link rel="stylesheet" href="/admin/premium.css?v=20261212e">
     <link rel="stylesheet" href="/admin/premium-ui.css?v=5">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=7">
@@ -330,7 +330,6 @@
                         <p class="dashboard-subtitle">État, quotas, pools de clés et routage — lecture seule.</p>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                        <div class="vm-switch" data-view-key="sources" data-view-target="sources-list" data-view-default="list"></div>
                         <button class="btn btn-ghost btn-sm" onclick="sourcesHistory()">
                             <i data-lucide="bar-chart-3"></i> Historique
                         </button>
@@ -1530,7 +1529,6 @@
                         <p class="dashboard-subtitle">Pilotage complet : actions, quotas, pools de clés et routage.</p>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                        <div class="vm-switch" data-view-key="premium-sources" data-view-target="premium-sources-list" data-view-default="list"></div>
                         <button class="btn btn-ghost btn-sm" onclick="premiumSourcesHistory()">
                             <i data-lucide="bar-chart-3"></i> Historique
                         </button>
@@ -2314,12 +2312,26 @@
         </div>
     </dialog>
 
+    <dialog class="source-drawer" id="source-drawer" aria-labelledby="source-drawer-title">
+        <div class="source-drawer-head">
+            <div class="source-drawer-title-wrap">
+                <span class="source-drawer-logo" id="source-drawer-logo"></span>
+                <div>
+                    <h3 class="source-drawer-title" id="source-drawer-title">Source</h3>
+                    <p class="source-drawer-subtitle" id="source-drawer-subtitle"></p>
+                </div>
+            </div>
+            <button type="button" class="source-drawer-close" onclick="closeSourceDrawer()" aria-label="Fermer">×</button>
+        </div>
+        <div class="source-drawer-body" id="source-drawer-body"></div>
+    </dialog>
+
     <script src="/admin/utils.js?v=2"></script>
     <script src="/admin/js/dashboard.js?v=20261212e"></script>
     <script src="/admin/js/dashboard-basic.js?v=1"></script>
     <script src="/admin/js/apikeys.js?v=20261212h"></script>
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
-    <script src="/admin/js/sources.js?v=20261212c"></script>
+    <script src="/admin/js/sources.js?v=20261212d"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
     <script src="/admin/js/activity-basic.js?v=3"></script>
@@ -2345,7 +2357,7 @@
     <script src="/admin/js/search-basic.js?v=1"></script>
     <script src="/admin/js/premium.js?v=14"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212g"></script>
+    <script src="/admin/js/init.js?v=20261212h"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.
