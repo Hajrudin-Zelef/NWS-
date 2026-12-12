@@ -1852,12 +1852,32 @@ async def test_plugin(plugin_id: str):
             ok = bool(stored.get(key))
         if not ok:
             missing.append(field.get("label", key))
-    return {
-        "ok": not missing,
-        "missing": missing,
-        "message": "Configuration complete." if not missing
-        else "Champs requis manquants : " + ", ".join(missing),
-    }
+    if missing:
+        return {
+            "ok": False,
+            "missing": missing,
+            "message": "Champs requis manquants : " + ", ".join(missing),
+        }
+    if item.get("type") == "connector":
+        from core.connectors import ConnectorError, test_connector
+
+        api_key = get_secret(secret_key(plugin_id, "api_key"))
+        try:
+            result = await asyncio.wait_for(
+                test_connector(plugin_id, stored, api_key), timeout=10
+            )
+        except asyncio.TimeoutError:
+            logger.warning("test connecteur %s: delai depasse", plugin_id)
+            return {"ok": False, "missing": [], "message": "Delai depasse."}
+        except ConnectorError as exc:
+            logger.info("test connecteur %s: %s", plugin_id, exc)
+            return {"ok": False, "missing": [], "message": str(exc)}
+        except Exception as exc:
+            logger.warning("test connecteur %s echoue: %s", plugin_id, exc)
+            return {"ok": False, "missing": [], "message": f"Erreur: {exc}"}
+        result.setdefault("missing", [])
+        return result
+    return {"ok": True, "missing": [], "message": "Configuration complete."}
 
 
 # ============================================================================

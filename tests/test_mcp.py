@@ -46,7 +46,7 @@ def test_mcp_initialize_and_tools():
         )
         assert response.status_code == 200
         names = {tool["name"] for tool in response.json()["result"]["tools"]}
-        assert {"search", "corpus_search", "deepsearch"} <= names
+        assert {"search", "corpus_search", "connector_search", "deepsearch"} <= names
 
         response = client.post(
             "/mcp",
@@ -68,5 +68,27 @@ def test_mcp_unknown_method():
         )
         assert response.status_code == 200
         assert response.json()["error"]["code"] == -32601
+    finally:
+        clients.delete_client(client_id)
+
+
+def test_mcp_connector_search_uninstalled():
+    client, api_key, client_id = _client_with_key()
+    try:
+        response = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "connector_search",
+                    "arguments": {"connector": "notion", "query": "test"},
+                },
+            },
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        assert response.status_code == 200
+        assert response.json()["result"]["isError"] is True
     finally:
         clients.delete_client(client_id)

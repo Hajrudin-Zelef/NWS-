@@ -48,6 +48,19 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "connector_search",
+        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "connector": {"type": "string", "description": "Identifiant du connecteur"},
+                "query": {"type": "string", "description": "Requête"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+            "required": ["connector", "query"],
+        },
+    },
+    {
         "name": "deepsearch",
         "description": "Recherche consolidée (corpus + web) avec synthèse citée.",
         "inputSchema": {
@@ -91,6 +104,25 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
             raise ValueError("query requis")
         limit = max(1, min(int(arguments.get("limit", 3)), 10))
         return corpus.search(query, limit=limit)
+
+    if name == "connector_search":
+        from core.connectors import search_connector
+        from core.plugin_catalog import secret_key
+        from core.secrets import get_secret
+        from core.settings import _get_setting
+
+        connector_id = str(arguments.get("connector", "")).strip()
+        query = str(arguments.get("query", "")).strip()
+        if not connector_id or not query:
+            raise ValueError("connector et query requis")
+        installed = _get_setting("plugins", "installed", {}) or {}
+        state = installed.get(connector_id) if isinstance(installed, dict) else None
+        if not state or not state.get("enabled"):
+            raise ValueError("Connecteur non installe ou desactive")
+        config = state.get("config") or {}
+        api_key = get_secret(secret_key(connector_id, "api_key"))
+        limit = max(1, min(int(arguments.get("limit", 5)), 10))
+        return await search_connector(connector_id, query, config, api_key, limit)
 
     if name == "deepsearch":
         from routes.deepsearch import DeepSearchRequest, _run

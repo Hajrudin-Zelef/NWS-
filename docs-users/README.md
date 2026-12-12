@@ -104,6 +104,7 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [MODELS](./MODELS.md) | Fournisseurs, catalogue, budgets |
 | [API](./API.md) | Guide d'intégration et exemples |
 | [OAUTH](./OAUTH.md) | Jetons JWT (style OAuth2), scopes |
+| [MCP](./MCP.md) | Serveur MCP et connecteurs |
 | [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
 | [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
 | [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |

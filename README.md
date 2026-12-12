@@ -477,6 +477,7 @@ Index complet : [`docs-users/README.md`](docs-users/README.md).
 | [docs-users/ARCHITECTURE.md](docs-users/ARCHITECTURE.md) | Architecture technique |
 | [docs-users/API.md](docs-users/API.md) | Intégration API |
 | [docs-users/OAUTH.md](docs-users/OAUTH.md) | Jetons JWT (style OAuth2) |
+| [docs-users/MCP.md](docs-users/MCP.md) | Serveur MCP et connecteurs |
 | [docs-users/CLIENTS_PLANS.md](docs-users/CLIENTS_PLANS.md) | Clients, scopes, plans |
 | [docs-users/LIMITS.md](docs-users/LIMITS.md) | Quotas et concurrence |
 | [docs-users/SECURITY.md](docs-users/SECURITY.md) | Sécurité |

@@ -6,6 +6,19 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### Plug-ins, connecteurs et MCP
+
+- Catalogue de **47 plug-ins** (connecteurs, MCP, skills, natifs) avec 36
+  icônes et variantes clair/sombre ; installation, configuration, test et
+  désinstallation depuis **Paramètres → Plug-ins**.
+- Onglet **Modules** séparé des sources ; les sources restent dans la page
+  Sources.
+- Serveur **MCP entrant** (`POST /mcp`, JSON-RPC 2.0) : `search`,
+  `corpus_search`, `connector_search`, `deepsearch` ; auth clé API/JWT.
+- Connecteurs sortants : Notion, GitHub, GitLab, Slack, webhooks
+  n8n/Zapier/Make ; test réel avec garde-fou SSRF.
+- Skills actifs injectés dans le prompt système.
+
 ### Premium
 
 - Licence d'instance `nws-prem-…` (Ed25519, payload v3) : `/rag/*` et
