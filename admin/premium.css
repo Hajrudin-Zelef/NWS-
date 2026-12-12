@@ -194,7 +194,7 @@ body #page-corpus .corpus-spinner{display:inline-block;width:10px;height:10px;ma
 @media (prefers-reduced-motion: reduce){body #page-corpus .corpus-spinner{animation:none;border-top-color:var(--primary)}}
 
 /* ═══ Activité API ═══ */
-#page-threads,#page-metrics,#page-dashboard,#page-premium-dashboard,.act-drawer{--act-bd:color-mix(in srgb,currentColor 12%,transparent);--act-bg:color-mix(in srgb,currentColor 4%,transparent);--act-mut:color-mix(in srgb,currentColor 55%,transparent);--act-ok:#22c55e;--act-warn:#f59e0b;--act-err:#ef4444;--act-acc:#3b82f6}
+#page-threads,#page-metrics,#page-dashboard,#page-premium-dashboard,#page-premium-activity,.act-drawer{--act-bd:color-mix(in srgb,currentColor 12%,transparent);--act-bg:color-mix(in srgb,currentColor 4%,transparent);--act-mut:color-mix(in srgb,currentColor 55%,transparent);--act-ok:#22c55e;--act-warn:#f59e0b;--act-err:#ef4444;--act-acc:#3b82f6}
 .act-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .act-controls{display:flex;gap:8px;align-items:center}
 .act-select,.act-input{background:var(--act-bg);border:1px solid var(--act-bd);color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;outline:none}
@@ -303,16 +303,16 @@ body #corpus-panel-overview .grid-4>.card .card-label{font-size:11px;line-height
 .act-dh-b{display:flex;align-items:center;gap:2px}
 .act-x[disabled]{opacity:.3;cursor:default}
 .nav-badge[hidden]{display:none!important}
-#page-threads .act-delta,#page-metrics .act-delta{white-space:normal}
+#page-threads .act-delta,#page-metrics .act-delta,#page-premium-activity .act-delta{white-space:normal}
 @media(max-width:640px){
-#page-threads .act-table thead,#page-metrics .act-table thead{display:none}
-#page-threads .act-table,#page-threads .act-table tbody,#page-metrics .act-table,#page-metrics .act-table tbody{display:block}
-#page-threads .act-wrap,#page-metrics .act-wrap{border:0;background:none}
-#page-threads .act-table tr,#page-metrics .act-table tr{display:block;padding:10px 12px;background:var(--act-bg);border:1px solid var(--act-bd);border-radius:12px;margin-bottom:8px}
-#page-threads .act-table td,#page-metrics .act-table td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0;white-space:normal;text-align:right;word-break:break-word}
-#page-threads .act-table td::before,#page-metrics .act-table td::before{content:attr(data-l);color:var(--act-mut);text-align:left;flex:none}
-#page-threads .act-table td:not([data-l])::before,#page-metrics .act-table td:not([data-l])::before{content:none}
-#page-threads .act-table td:not([data-l]),#page-metrics .act-table td:not([data-l]){display:block;text-align:center}
+#page-threads .act-table thead,#page-metrics .act-table thead,#page-premium-activity .act-table thead{display:none}
+#page-threads .act-table,#page-threads .act-table tbody,#page-metrics .act-table,#page-metrics .act-table tbody,#page-premium-activity .act-table,#page-premium-activity .act-table tbody{display:block}
+#page-threads .act-wrap,#page-metrics .act-wrap,#page-premium-activity .act-wrap{border:0;background:none}
+#page-threads .act-table tr,#page-metrics .act-table tr,#page-premium-activity .act-table tr{display:block;padding:10px 12px;background:var(--act-bg);border:1px solid var(--act-bd);border-radius:12px;margin-bottom:8px}
+#page-threads .act-table td,#page-metrics .act-table td,#page-premium-activity .act-table td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0;white-space:normal;text-align:right;word-break:break-word}
+#page-threads .act-table td::before,#page-metrics .act-table td::before,#page-premium-activity .act-table td::before{content:attr(data-l);color:var(--act-mut);text-align:left;flex:none}
+#page-threads .act-table td:not([data-l])::before,#page-metrics .act-table td:not([data-l])::before,#page-premium-activity .act-table td:not([data-l])::before{content:none}
+#page-threads .act-table td:not([data-l]),#page-metrics .act-table td:not([data-l]),#page-premium-activity .act-table td:not([data-l]){display:block;text-align:center}
 .act-controls{flex-wrap:wrap}.act-drawer{width:100vw}
 }
 
