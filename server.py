@@ -341,6 +341,8 @@ app.include_router(oauth_router)
 app.include_router(premium_license_router)
 app.include_router(rag_router)
 app.include_router(chunk_router)
+from routes.mcp import router as mcp_router
+app.include_router(mcp_router)
 
 
 # --- Index public de l'API (decouverte pour les apps externes) ---

@@ -1,0 +1,186 @@
+"""Serveur MCP (Model Context Protocol) entrant.
+
+Les apps tierces se connectent avec leur clé API/JWT et appellent les outils
+NWS via JSON-RPC 2.0. Aucun code tiers n'est exécuté.
+
+Outils exposés : `search`, `corpus_search`, `deepsearch`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
+
+from routes.oauth import extract_and_verify_client, require_scope
+
+logger = logging.getLogger("websearch-agent.mcp")
+router = APIRouter(tags=["MCP"])
+
+PROTOCOL_VERSION = "2025-03-26"
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search",
+        "description": "Recherche web via NWS (sources, fusion, nettoyage).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Requête de recherche"},
+                "max_results": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "corpus_search",
+        "description": "Recherche dans le corpus documentaire NWS.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Requête"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "deepsearch",
+        "description": "Recherche consolidée (corpus + web) avec synthèse citée.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string", "description": "Question"},
+                "max_sources": {"type": "integer", "minimum": 3, "maximum": 15},
+            },
+            "required": ["question"],
+        },
+    },
+]
+
+
+def _error(rid: Any, code: int, message: str) -> dict:
+    return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": message}}
+
+
+def _text_result(payload: Any) -> dict:
+    return {
+        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str)}],
+        "isError": False,
+    }
+
+
+async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
+    if name == "search":
+        from sources.pipeline import retrieve_web
+
+        query = str(arguments.get("query", "")).strip()
+        if not query:
+            raise ValueError("query requis")
+        max_results = max(1, min(int(arguments.get("max_results", 5)), 10))
+        return retrieve_web(query, max_results=max_results, origin="mcp", multi=False)
+
+    if name == "corpus_search":
+        from sources import corpus
+
+        query = str(arguments.get("query", "")).strip()
+        if not query:
+            raise ValueError("query requis")
+        limit = max(1, min(int(arguments.get("limit", 3)), 10))
+        return corpus.search(query, limit=limit)
+
+    if name == "deepsearch":
+        from routes.deepsearch import DeepSearchRequest, _run
+
+        question = str(arguments.get("question", "")).strip()
+        if not question:
+            raise ValueError("question requise")
+        payload = DeepSearchRequest(
+            question=question,
+            max_sources=max(3, min(int(arguments.get("max_sources", 8)), 15)),
+        )
+        return await _run(payload, client, client["id"])
+
+    raise ValueError(f"outil inconnu: {name}")
+
+
+@router.post("/mcp", summary="Serveur MCP (JSON-RPC 2.0)")
+async def mcp_endpoint(request: Request):
+    client = extract_and_verify_client(request)
+    if not client:
+        raise HTTPException(
+            status_code=401,
+            detail="Clé API ou token requis.",
+            headers={"WWW-Authenticate": 'ApiKey header="X-API-Key"'},
+        )
+    require_scope("read")(client)
+
+    from routes.rate_limit import _check_rate
+
+    limit = int(client.get("rate_limit", 30) or 30)
+    allowed, retry_after = _check_rate(f"mcp:{client['id']}", max_requests=limit)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Trop de requêtes MCP.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    try:
+        body = await request.json()
+    except Exception:
+        # silent-ok: corps JSON invalide, erreur JSON-RPC renvoyee au client
+        return JSONResponse(_error(None, -32700, "JSON invalide"), status_code=400)
+
+    if not isinstance(body, dict):
+        return JSONResponse(_error(None, -32600, "Requête invalide"), status_code=400)
+
+    method = body.get("method")
+    rid = body.get("id")
+    params = body.get("params") or {}
+
+    if method == "notifications/initialized":
+        return Response(status_code=202)
+
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "result": {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "nws", "version": "1.0.0"},
+            },
+        }
+
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": rid, "result": {}}
+
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
+
+    if method == "tools/call":
+        name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            return JSONResponse(_error(rid, -32602, "arguments invalides"), status_code=400)
+        try:
+            result = await _call_tool(str(name), arguments, client)
+        except HTTPException as exc:
+            logger.debug("MCP tool %s: %s", name, exc.detail)
+            return {"jsonrpc": "2.0", "id": rid, "result": {
+                "content": [{"type": "text", "text": str(exc.detail)}],
+                "isError": True,
+            }}
+        except Exception as exc:
+            logger.warning("MCP tool %s failed: %s", name, exc, exc_info=True)
+            return {"jsonrpc": "2.0", "id": rid, "result": {
+                "content": [{"type": "text", "text": str(exc)}],
+                "isError": True,
+            }}
+        return {"jsonrpc": "2.0", "id": rid, "result": _text_result(result)}
+
+    return JSONResponse(_error(rid, -32601, f"Méthode inconnue: {method}"), status_code=200)

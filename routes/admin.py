@@ -1650,71 +1650,214 @@ async def toggle_2fa(request: Request):
 
 
 # ============================================================================
-# PLUGINS (Search Sources)
+# MODULES (ex-PLUGINS) + CATALOGUE DE PLUG-INS
 # ============================================================================
 
-@router.get("/admin/plugins", summary="Lister les plugins", description="Retourne la liste des sources de recherche et modules métier avec etat.")
-async def get_plugins():
-    from sources import SOURCES
+MODULE_NAMES = [
+    "productivity", "design", "marketing", "engineering", "data",
+    "finance", "product_management", "pdf_viewer", "sales", "operations",
+    "legal", "enterprise_search", "small_business", "human_resources",
+    "customer_support", "bio_research",
+]
+
+
+def _module_list() -> list[dict]:
     settings = _load_settings()
-    disabled = _disabled_source_names()
-    enabled_modules = settings.get("plugins", {}).get("enabled_modules", [])
-    plugins = []
-    for name, info in SOURCES.items():
-        plugins.append({
-            "name": name,
-            "description": info.get("description", ""),
-            "enabled": name not in disabled,
-        })
-    MODULE_NAMES = [
-        "productivity", "design", "marketing", "engineering", "data",
-        "finance", "product_management", "pdf_viewer", "sales", "operations",
-        "legal", "enterprise_search", "small_business", "human_resources",
-        "customer_support", "bio_research",
-    ]
-    modules = [{"name": m, "enabled": m in enabled_modules} for m in MODULE_NAMES]
-    return {"plugins": plugins, "modules": modules}
+    enabled = settings.get("plugins", {}).get("enabled_modules", [])
+    return [{"name": m, "enabled": m in enabled} for m in MODULE_NAMES]
 
 
-@router.post("/admin/plugins/{name}/toggle", summary="Activer/Desactiver un plugin", description="Bascule l'etat enabled/disabled d'une source ou d'un module metier.")
-async def toggle_plugin(name: str, request: Request):
-    from sources import SOURCES
+@router.get("/admin/modules", summary="Lister les modules metier",
+            description="Retourne les modules metier et leur etat.")
+@router.get("/admin/plugins", summary="Alias historique des modules",
+            description="Alias de /admin/modules.")
+async def get_modules():
+    return {"modules": _module_list()}
+
+
+@router.post("/admin/modules/{name}/toggle", summary="Activer/Desactiver un module",
+             description="Bascule l'etat enabled/disabled d'un module metier.")
+@router.post("/admin/plugins/{name}/toggle", summary="Alias historique des modules")
+async def toggle_module(name: str, request: Request):
+    if name not in MODULE_NAMES:
+        raise HTTPException(status_code=404, detail=f"Module '{name}' inconnu")
     data = await request.json()
-    enabled = data.get("enabled", True)
+    enabled = bool(data.get("enabled", True))
     settings = _load_settings()
     plugins = settings.setdefault("plugins", {})
+    enabled_modules = plugins.setdefault("enabled_modules", [])
+    if enabled and name not in enabled_modules:
+        enabled_modules.append(name)
+    elif not enabled and name in enabled_modules:
+        enabled_modules.remove(name)
+    _save_settings(settings)
+    return {"status": "ok", "enabled": enabled}
 
-    # Handle source toggles (existing)
-    if name in SOURCES:
-        current = _disabled_source_names()
-        if enabled:
-            current.discard(name)
+
+# ── Catalogue de plug-ins ────────────────────────────────────────────────
+
+def _plugins_premium() -> bool:
+    from routes.premium_license import premium_enabled
+
+    return premium_enabled("plugins") or premium_enabled("deepsearch")
+
+
+def _installed_from(settings: dict) -> dict:
+    plugins = settings.setdefault("plugins", {})
+    installed = plugins.get("installed")
+    if not isinstance(installed, dict):
+        installed = {}
+        plugins["installed"] = installed
+    return installed
+
+
+def _plugin_view(item: dict, installed: dict) -> dict:
+    from core.plugin_catalog import secret_key
+    from core.secrets import get_secret, mask
+
+    state = installed.get(item["id"]) or {}
+    stored = state.get("config") or {}
+    fields = []
+    for field in item.get("config", []):
+        entry = dict(field)
+        if entry.get("type") == "password":
+            key = secret_key(item["id"], entry["key"])
+            entry["configured"] = bool(get_secret(key))
+            entry["value"] = mask(key)
         else:
-            current.add(name)
-        ordered = sorted(current)
-        # Sync env runtime (effet immediat + survie au redemarrage) et settings.
-        _write_env({"DISABLED_SOURCES": ",".join(ordered)})
-        plugins["disabled_sources"] = ordered
-        _save_settings(settings)
-        return {"status": "ok", "enabled": enabled}
+            entry["value"] = stored.get(entry["key"], "")
+            entry["configured"] = bool(entry["value"])
+        fields.append(entry)
+    return {
+        **item,
+        "config": fields,
+        "installed": bool(state),
+        "enabled": bool(state.get("enabled")),
+        "install_status": state.get("status", "not_installed"),
+        "locked": item.get("tier") == "premium" and not _plugins_premium(),
+    }
 
-    # Handle module toggles
-    MODULE_NAMES = [
-        "productivity", "design", "marketing", "engineering", "data",
-        "finance", "product_management", "pdf_viewer", "sales", "operations",
-        "legal", "enterprise_search", "small_business", "human_resources",
-        "customer_support", "bio_research",
-    ]
-    if name in MODULE_NAMES:
-        enabled_modules = plugins.setdefault("enabled_modules", [])
-        if enabled and name not in enabled_modules:
-            enabled_modules.append(name)
-        elif not enabled and name in enabled_modules:
-            enabled_modules.remove(name)
-        _save_settings(settings)
-        return {"status": "ok", "enabled": enabled}
 
-    raise HTTPException(status_code=404, detail=f"'{name}' inconnu")
+@router.get("/admin/plugins/catalog", summary="Catalogue des plug-ins",
+            description="Retourne le catalogue et l'etat d'installation.")
+async def get_plugin_catalog():
+    from core.plugin_catalog import catalog
+
+    settings = _load_settings()
+    installed = _installed_from(settings)
+    return {
+        "plugins": [_plugin_view(item, installed) for item in catalog()],
+        "premium": _plugins_premium(),
+    }
+
+
+@router.post("/admin/plugins/catalog/{plugin_id}/install",
+             summary="Installer un plug-in")
+async def install_plugin(plugin_id: str, request: Request):
+    from core.plugin_catalog import get as get_plugin, secret_key
+    from core.secrets import set_secret
+
+    item = get_plugin(plugin_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Plug-in inconnu")
+    if item.get("status") == "coming_soon":
+        raise HTTPException(status_code=400, detail="Ce plug-in sera disponible en v2.")
+    if item.get("tier") == "premium" and not _plugins_premium():
+        raise HTTPException(status_code=402, detail="Premium requis pour ce plug-in.")
+
+    data = await request.json()
+    values = data.get("config") or {}
+    settings = _load_settings()
+    installed = _installed_from(settings)
+    state = installed.setdefault(plugin_id, {"config": {}})
+    stored = state.setdefault("config", {})
+    secrets_to_write: list[tuple[str, str]] = []
+    for field in item.get("config", []):
+        key = field["key"]
+        value = values.get(key, "")
+        if field.get("type") == "password":
+            if value:
+                secrets_to_write.append((secret_key(plugin_id, key), str(value)))
+        elif value:
+            stored[key] = str(value)
+    state["enabled"] = True
+    state["status"] = "configured"
+    state["installed_at"] = state.get("installed_at") or time.time()
+    _save_settings(settings)
+    for key, value in secrets_to_write:
+        set_secret(key, value)
+    return _plugin_view(item, installed)
+
+
+@router.post("/admin/plugins/catalog/{plugin_id}/toggle",
+             summary="Activer/Desactiver un plug-in")
+async def toggle_catalog_plugin(plugin_id: str, request: Request):
+    from core.plugin_catalog import get as get_plugin
+
+    item = get_plugin(plugin_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Plug-in inconnu")
+    data = await request.json()
+    enabled = bool(data.get("enabled", True))
+    settings = _load_settings()
+    installed = _installed_from(settings)
+    if plugin_id not in installed:
+        raise HTTPException(status_code=404, detail="Plug-in non installe")
+    installed[plugin_id]["enabled"] = enabled
+    _save_settings(settings)
+    return {"status": "ok", "enabled": enabled}
+
+
+@router.delete("/admin/plugins/catalog/{plugin_id}",
+               summary="Desinstaller un plug-in")
+async def uninstall_plugin(plugin_id: str):
+    from core.plugin_catalog import get as get_plugin, secret_key
+    from core.secrets import set_secret
+
+    item = get_plugin(plugin_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Plug-in inconnu")
+    settings = _load_settings()
+    installed = _installed_from(settings)
+    if installed.pop(plugin_id, None) is None:
+        raise HTTPException(status_code=404, detail="Plug-in non installe")
+    _save_settings(settings)
+    for field in item.get("config", []):
+        if field.get("type") == "password":
+            set_secret(secret_key(plugin_id, field["key"]), "")
+    return {"status": "uninstalled"}
+
+
+@router.post("/admin/plugins/catalog/{plugin_id}/test",
+             summary="Tester la configuration d'un plug-in")
+async def test_plugin(plugin_id: str):
+    from core.plugin_catalog import get as get_plugin, secret_key
+    from core.secrets import get_secret
+
+    item = get_plugin(plugin_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Plug-in inconnu")
+    settings = _load_settings()
+    installed = _installed_from(settings)
+    state = installed.get(plugin_id) or {}
+    stored = state.get("config") or {}
+    missing = []
+    for field in item.get("config", []):
+        if not field.get("required", False):
+            continue
+        key = field["key"]
+        if field.get("type") == "password":
+            ok = bool(get_secret(secret_key(plugin_id, key)))
+        else:
+            ok = bool(stored.get(key))
+        if not ok:
+            missing.append(field.get("label", key))
+    return {
+        "ok": not missing,
+        "missing": missing,
+        "message": "Configuration complete." if not missing
+        else "Champs requis manquants : " + ", ".join(missing),
+    }
 
 
 # ============================================================================

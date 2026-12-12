@@ -2,8 +2,8 @@ let refusalTags = [];
 
 const SETTINGS_ICONS = {
     general: 'user', appearance: 'palette', ai: 'sparkles', account: 'circle-user',
-    security: 'shield', integrations: 'plug', plugins: 'blocks', developer: 'code',
-    data: 'database', danger: 'trash-2',
+    security: 'shield', integrations: 'plug', modules: 'blocks', plugins: 'puzzle',
+    developer: 'code', data: 'database', danger: 'trash-2',
 };
 
 function renderSettingsMenu() {
@@ -162,7 +162,8 @@ async function loadSettings() {
 
     loadSessions();
     loadSecurity();
-    loadPlugins();
+    loadModules();
+    loadCatalog();
     loadDeveloper();
 }
 
@@ -183,47 +184,223 @@ async function loadSecurity() {
     } catch (e) { console.error('[settings.js]', e); }
 }
 
-async function loadPlugins() {
+async function loadModules() {
     try {
-        const data = await api('/admin/plugins');
-        const list = document.getElementById('plugins-list');
-        if (!list) return;
-        list.innerHTML = data.plugins.map(p => `
-            <div class="plugin-card">
-                <div class="plugin-icon"><i data-lucide="puzzle"></i></div>
-                <div class="plugin-info">
-                    <div class="plugin-name">${escapeHtml(p.name)} <span class="plugin-version">${p.enabled ? 'actif' : 'inactif'}</span></div>
-                    <div class="plugin-desc">${escapeHtml(p.description)}</div>
-                </div>
-                <label class="toggle">
-                    <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="togglePlugin('${p.name}', this.checked)">
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-        `).join('');
-        if (data.modules) {
-            data.modules.forEach(mod => {
-                const card = document.querySelector(`[data-module="${mod.name}"]`);
-                if (card) {
-                    const toggle = card.querySelector('input[type="checkbox"]');
-                    if (toggle) {
-                        toggle.checked = mod.enabled;
-                        toggle.onchange = function() { togglePlugin(mod.name, this.checked); };
-                    }
-                }
-            });
-        }
-        initIcons();
+        const data = await api('/admin/modules');
+        (data.modules || []).forEach(mod => {
+            const card = document.querySelector(`[data-module="${mod.name}"]`);
+            if (!card) return;
+            const toggle = card.querySelector('input[type="checkbox"]');
+            if (!toggle) return;
+            toggle.checked = mod.enabled;
+            toggle.onchange = function() { toggleModule(mod.name, this.checked); };
+        });
     } catch (e) { console.error('[settings.js]', e); }
 }
 
-async function togglePlugin(name, enabled) {
+async function toggleModule(name, enabled) {
     try {
-        await api(`/admin/plugins/${name}/toggle`, {
+        await api(`/admin/modules/${name}/toggle`, {
             method: 'POST',
             body: JSON.stringify({ enabled }),
         });
         toast(`${name} ${enabled ? 'activé' : 'désactivé'}`, 'success');
+    } catch (e) {
+        toast('Erreur', 'error');
+    }
+}
+
+// ── Catalogue de plug-ins ──────────────────────────────────────────────
+let pluginCatalog = [];
+let pluginFilter = 'all';
+let pluginEditingId = null;
+
+async function loadCatalog() {
+    try {
+        const data = await api('/admin/plugins/catalog');
+        pluginCatalog = data.plugins || [];
+        renderCatalog();
+    } catch (e) {
+        console.error('[settings.js] catalog', e);
+        const list = document.getElementById('plugin-catalog-list');
+        if (list) list.innerHTML = '<div class="plugin-catalog-empty">Catalogue indisponible.</div>';
+    }
+}
+
+function pluginTypeLabel(type) {
+    return {
+        connector: 'Connecteur', mcp: 'Serveur MCP', skill: 'Skill',
+        native: 'Intégration native', bundle: 'Connecteur et skills',
+    }[type] || type;
+}
+
+function catalogFilter(value) {
+    renderCatalog();
+}
+
+function catalogFilterType(type, btn) {
+    pluginFilter = type;
+    document.querySelectorAll('.plugin-filter').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+    });
+    renderCatalog();
+}
+
+function catalogMatches(p, query) {
+    if (pluginFilter !== 'all' && p.type !== pluginFilter) return false;
+    const q = (query || '').toLowerCase().trim();
+    if (!q) return true;
+    return `${p.name} ${p.author} ${p.description} ${p.category}`.toLowerCase().includes(q);
+}
+
+function pluginRow(p) {
+    const typeLabel = pluginTypeLabel(p.type);
+    const status = p.status === 'included' ? 'Inclus'
+        : p.status === 'coming_soon' ? 'Bientôt' : '';
+    const state = p.installed ? (p.enabled ? 'Actif' : 'Désactivé') : status;
+    const logo = p.logo
+        ? `<img class="plugin-logo-light" src="${p.logo}" alt="" loading="lazy">` +
+          (p.logo_dark ? `<img class="plugin-logo-dark" src="${p.logo_dark}" alt="" loading="lazy">` : '')
+        : '<i data-lucide="puzzle"></i>';
+    const verified = p.verified ? '<i data-lucide="badge-check" class="plugin-verified" title="Vérifié"></i>' : '';
+    const locked = p.locked ? '<span class="plugin-locked">Premium</span>' : '';
+    let actions;
+    if (p.status === 'coming_soon') {
+        actions = '<span class="plugin-soon">Bientôt</span>';
+    } else if (p.installed) {
+        actions = `<label class="toggle"><input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="catalogToggle('${p.id}', this.checked)"><span class="toggle-slider"></span></label>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="catalogOpenConfig('${p.id}')">Configurer</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="catalogTest('${p.id}')">Tester</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="catalogUninstall('${p.id}')">Supprimer</button>`;
+    } else if (p.status === 'included') {
+        actions = '<span class="plugin-included">Inclus</span>';
+    } else {
+        actions = `<button type="button" class="btn btn-sm btn-primary" onclick="catalogOpenConfig('${p.id}')">${p.locked ? 'Premium' : 'Installer'}</button>`;
+    }
+    return `<div class="plugin-row" data-id="${p.id}">
+        <div class="plugin-row-logo">${logo}</div>
+        <div class="plugin-row-info">
+            <div class="plugin-row-name">${escapeHtml(p.name)} ${verified} ${locked}</div>
+            <div class="plugin-row-meta">${typeLabel} · ${escapeHtml(p.author)}${state ? ' · ' + state : ''}</div>
+        </div>
+        <div class="plugin-row-actions">${actions}</div>
+    </div>`;
+}
+
+function renderCatalog() {
+    const list = document.getElementById('plugin-catalog-list');
+    if (!list) return;
+    const query = document.getElementById('plugin-catalog-search')?.value || '';
+    const items = pluginCatalog.filter((p) => catalogMatches(p, query));
+    if (!items.length) {
+        list.innerHTML = '<div class="plugin-catalog-empty">Aucun plug-in ne correspond.</div>';
+        return;
+    }
+    const order = ['Inclus', 'Recherche web', 'Productivité', 'Données', 'MCP', 'Skills'];
+    let html = '';
+    const seen = new Set();
+    for (const category of order) {
+        const rows = items.filter((p) => p.category === category);
+        if (!rows.length) continue;
+        seen.add(category);
+        html += `<div class="plugin-catalog-section"><div class="plugin-catalog-section-title">${escapeHtml(category)}</div>${rows.map(pluginRow).join('')}</div>`;
+    }
+    const others = items.filter((p) => !seen.has(p.category));
+    if (others.length) {
+        html += `<div class="plugin-catalog-section"><div class="plugin-catalog-section-title">Autres</div>${others.map(pluginRow).join('')}</div>`;
+    }
+    list.innerHTML = html;
+    if (typeof initIcons === 'function') initIcons();
+}
+
+function catalogOpenConfig(id) {
+    const p = pluginCatalog.find((x) => x.id === id);
+    if (!p) return;
+    if (p.locked) { toast('Premium requis pour ce plug-in', 'warning'); return; }
+    if (p.status === 'coming_soon') { toast('Ce plug-in sera disponible en v2', 'info'); return; }
+    pluginEditingId = id;
+    const title = document.getElementById('plugin-config-title');
+    const sub = document.getElementById('plugin-config-sub');
+    const body = document.getElementById('plugin-config-body');
+    const save = document.getElementById('plugin-config-save');
+    if (title) title.textContent = (p.installed ? 'Configurer ' : 'Installer ') + p.name;
+    if (sub) sub.textContent = p.description || '';
+    if (save) save.textContent = p.installed ? 'Enregistrer' : 'Installer';
+    const fields = p.config || [];
+    if (!fields.length) {
+        body.innerHTML = '<p class="plugin-config-empty">Aucune configuration requise.</p>';
+    } else {
+        body.innerHTML = fields.map((f) => {
+            const isPwd = f.type === 'password';
+            const value = isPwd ? '' : (f.value || '');
+            const placeholder = isPwd && f.configured ? '•••••• (configuré)' : (f.hint || '');
+            return `<label class="plugin-config-field">
+                <span>${escapeHtml(f.label || f.key)}${f.required ? ' *' : ''}</span>
+                <input type="${isPwd ? 'password' : 'text'}" data-key="${escapeHtml(f.key)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
+                ${f.hint ? `<small>${escapeHtml(f.hint)}</small>` : ''}
+            </label>`;
+        }).join('');
+    }
+    const modal = document.getElementById('plugin-config-modal');
+    if (modal && typeof modal.showModal === 'function') modal.showModal();
+}
+
+function closePluginConfig() {
+    const modal = document.getElementById('plugin-config-modal');
+    if (modal && modal.open) modal.close();
+    pluginEditingId = null;
+}
+
+async function savePluginConfig() {
+    if (!pluginEditingId) return;
+    const p = pluginCatalog.find((x) => x.id === pluginEditingId);
+    if (!p) return;
+    const values = {};
+    document.querySelectorAll('#plugin-config-body input[data-key]').forEach((inp) => {
+        if (inp.value) values[inp.dataset.key] = inp.value;
+    });
+    try {
+        await api(`/admin/plugins/catalog/${pluginEditingId}/install`, {
+            method: 'POST',
+            body: JSON.stringify({ config: values }),
+        });
+        toast(`${p.name} ${p.installed ? 'mis à jour' : 'installé'}`, 'success');
+        closePluginConfig();
+        loadCatalog();
+    } catch (e) {
+        toast(e.message || 'Erreur', 'error');
+    }
+}
+
+async function catalogToggle(id, enabled) {
+    try {
+        await api(`/admin/plugins/catalog/${id}/toggle`, {
+            method: 'POST',
+            body: JSON.stringify({ enabled }),
+        });
+        toast(`${id} ${enabled ? 'activé' : 'désactivé'}`, 'success');
+        loadCatalog();
+    } catch (e) {
+        toast('Erreur', 'error');
+    }
+}
+
+async function catalogTest(id) {
+    try {
+        const result = await api(`/admin/plugins/catalog/${id}/test`, { method: 'POST' });
+        toast(result.message || (result.ok ? 'Configuration valide' : 'Configuration incomplète'),
+              result.ok ? 'success' : 'warning');
+    } catch (e) {
+        toast('Erreur', 'error');
+    }
+}
+
+async function catalogUninstall(id) {
+    if (!confirm('Supprimer ce plug-in ?')) return;
+    try {
+        await api(`/admin/plugins/catalog/${id}`, { method: 'DELETE' });
+        toast('Plug-in supprimé', 'success');
+        loadCatalog();
     } catch (e) {
         toast('Erreur', 'error');
     }

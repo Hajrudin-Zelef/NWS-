@@ -1707,8 +1707,11 @@
                             <button class="settings-sidebar-item" data-settings="integrations" data-premium-only data-group="Application">
                                 <i data-lucide="plug"></i> Applications
                             </button>
+                            <button class="settings-sidebar-item" data-settings="modules" data-premium-only data-group="Application">
+                                <i data-lucide="blocks"></i> Modules
+                            </button>
                             <button class="settings-sidebar-item" data-settings="plugins" data-premium-only data-group="Application">
-                                <i data-lucide="blocks"></i> Plugins
+                                <i data-lucide="puzzle"></i> Plug-ins
                             </button>
                             <button class="settings-sidebar-item" data-settings="developer" data-premium-only data-group="Application">
                                 <i data-lucide="code"></i> Developpeur
@@ -2070,24 +2073,7 @@
                         </div>
 
                         <!-- ═══ Plugins ═══ -->
-                        <div class="settings-section" data-premium-only id="settings-plugins">
-                            <div class="settings-card">
-                                <div class="settings-card-header">
-                                    <div>
-                                        <div class="settings-card-title">Sources de recherche</div>
-                                        <div class="settings-card-desc">Activez ou desactivez les sources</div>
-                                    </div>
-                                </div>
-                                <div class="plugins-list" id="plugins-list">
-                                    <div class="plugin-card">
-                                        <div class="plugin-icon"><i data-lucide="loader"></i></div>
-                                        <div class="plugin-info">
-                                            <div class="plugin-name">Chargement...</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
+                        <div class="settings-section" data-premium-only id="settings-modules">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2228,6 +2214,33 @@
                             </div>
                         </div>
 
+                        <!-- ═══ Plug-ins (catalogue) ═══ -->
+                        <div class="settings-section" data-premium-only id="settings-plugins">
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Catalogue de plug-ins</div>
+                                        <div class="settings-card-desc">Connecteurs, serveurs MCP et skills pour vos apps</div>
+                                    </div>
+                                </div>
+                                <div class="plugin-catalog-toolbar">
+                                    <div class="plugin-catalog-search">
+                                        <i data-lucide="search"></i>
+                                        <input id="plugin-catalog-search" placeholder="Filtrer vos plug-ins" oninput="catalogFilter(this.value)">
+                                    </div>
+                                    <div class="plugin-catalog-filters" id="plugin-catalog-filters">
+                                        <button type="button" class="plugin-filter active" data-filter="all" onclick="catalogFilterType('all', this)">Tous</button>
+                                        <button type="button" class="plugin-filter" data-filter="connector" onclick="catalogFilterType('connector', this)">Connecteurs</button>
+                                        <button type="button" class="plugin-filter" data-filter="skill" onclick="catalogFilterType('skill', this)">Skills</button>
+                                        <button type="button" class="plugin-filter" data-filter="mcp" onclick="catalogFilterType('mcp', this)">MCP</button>
+                                    </div>
+                                </div>
+                                <div id="plugin-catalog-list" class="plugin-catalog-list">
+                                    <div class="plugin-catalog-empty">Chargement...</div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- ═══ Developer ═══ -->
                         <div class="settings-section" data-premium-only id="settings-developer">
                             <div class="settings-card">
@@ -2361,6 +2374,23 @@
         </div>
     </dialog>
 
+    <dialog class="plugin-config-modal" id="plugin-config-modal">
+        <div class="plugin-config-card">
+            <div class="plugin-config-head">
+                <div>
+                    <div class="plugin-config-title" id="plugin-config-title">Configurer un plug-in</div>
+                    <div class="plugin-config-sub" id="plugin-config-sub"></div>
+                </div>
+                <button type="button" class="plugin-config-close" onclick="closePluginConfig()" aria-label="Fermer">×</button>
+            </div>
+            <div class="plugin-config-body" id="plugin-config-body"></div>
+            <div class="plugin-config-actions">
+                <button type="button" class="btn btn-secondary" onclick="closePluginConfig()">Annuler</button>
+                <button type="button" class="btn btn-primary" id="plugin-config-save" onclick="savePluginConfig()">Installer</button>
+            </div>
+        </div>
+    </dialog>
+
     <dialog class="source-drawer" id="source-drawer" aria-labelledby="source-drawer-title">
         <div class="source-drawer-head">
             <div class="source-drawer-title-wrap">
@@ -2410,7 +2440,7 @@
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
     <script src="/admin/js/appearance.js"></script>
-    <script src="/admin/js/settings.js?v=20261212a"></script>
+    <script src="/admin/js/settings.js?v=20261212b"></script>
     <script src="/admin/js/clients.js?v=20261212b"></script>
     <script src="/admin/js/clients-premium.js?v=1"></script>
     <script src="/admin/js/metrics.js?v=6"></script>

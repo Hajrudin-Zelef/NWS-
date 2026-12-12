@@ -64,7 +64,7 @@ def test_mobile_menu_has_groups_and_back_button():
     assert 'id="settings-mobile-menu"' in html
     assert 'id="settings-back"' in html
     assert html.count('data-group="Compte"') == 4
-    assert html.count('data-group="Application"') == 5
+    assert html.count('data-group="Application"') == 6
     assert html.count('data-group="Danger"') == 1
     js = (ROOT / "admin" / "js" / "settings.js").read_text(encoding="utf-8")
     for name in ("renderSettingsMenu", "settingsSelect", "settingsBackToMenu"):
@@ -79,7 +79,7 @@ def test_settings_free_premium_split():
     assert 'id="set-ai-name"' in general
     assert 'id="set-ai-name"' not in ai
     assert 'id="settings-premium-upsell"' in html
-    for section in ("ai", "integrations", "plugins", "developer", "data"):
+    for section in ("ai", "integrations", "modules", "plugins", "developer", "data"):
         assert f'data-settings="{section}" data-premium-only' in html
         assert f'data-premium-only id="settings-{section}"' in html
     assert 'id="new-app-name"' not in html
