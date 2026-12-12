@@ -19,7 +19,7 @@
     <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
     <link rel="stylesheet" href="/admin/styles.css?v=20261123b">
     <link rel="stylesheet" href="/admin/premium.css?v=20261210a">
-    <link rel="stylesheet" href="/admin/premium-ui.css?v=1">
+    <link rel="stylesheet" href="/admin/premium-ui.css?v=2">
     <link rel="stylesheet" href="/admin/corpus.css?v=20261209c">
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
@@ -167,6 +167,9 @@
                     <strong>Premium</strong>
                     <small id="premium-brand-status">Licence à activer</small>
                 </div>
+                <button type="button" class="premium-back-top" onclick="exitPremiumMode()" title="Retour à l'application" aria-label="Retour">
+                    <i data-lucide="arrow-left"></i>
+                </button>
             </div>
             <nav class="premium-nav">
                 <button type="button" class="premium-nav-item" data-premium-page="deepsearch" onclick="premiumNavigate('deepsearch')">
@@ -177,6 +180,15 @@
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="rag" onclick="premiumNavigate('rag')">
                     <i data-lucide="search"></i><span>RAG</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="sources" onclick="premiumNavigate('sources')">
+                    <i data-lucide="globe"></i><span>Sources</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="models" onclick="premiumNavigate('models')">
+                    <i data-lucide="brain"></i><span>Modèles</span>
+                </button>
+                <button type="button" class="premium-nav-item" data-premium-page="apikeys" onclick="premiumNavigate('apikeys')">
+                    <i data-lucide="key-round"></i><span>Clés API</span>
                 </button>
                 <button type="button" class="premium-nav-item" data-premium-page="usage" onclick="premiumNavigate('usage')">
                     <i data-lucide="bar-chart-3"></i><span>Usage</span>
@@ -194,6 +206,9 @@
 
         <!-- Main -->
         <main class="main">
+            <button type="button" class="premium-return" onclick="exitPremiumMode()">
+                <i data-lucide="arrow-left"></i> Retour
+            </button>
             <!-- ═══ Dashboard ═══ -->
             <div class="page active" id="page-dashboard">
                 <div class="dashboard-header">
@@ -205,7 +220,7 @@
             </div>
 
             <!-- ═══ API Keys ═══ -->
-            <div class="page" id="page-apikeys">
+            <div class="page premium-page" id="page-apikeys">
                 <div class="apikeys-header">
                     <div class="apikeys-header-left">
                         <h2 class="dashboard-title">Cles API</h2>
@@ -715,7 +730,7 @@
             </div>
 
             <!-- ═══ Models ═══ -->
-            <div class="page" id="page-models">
+            <div class="page premium-page" id="page-models">
                 <div class="page-header">
                     <h2 class="page-title">Modeles LLM</h2>
                     <p class="page-subtitle">Modele de chat et budgets reellement utilises</p>
@@ -1207,6 +1222,26 @@
                 <div class="ob-pane" id="mt-pane-budget" hidden></div>
                 
                 <div class="ob-pane" id="mt-pane-alerts" hidden></div>
+            </div>
+
+            <!-- ═══ Premium : Sources payantes ═══ -->
+            <div class="page premium-page" id="page-premium-sources">
+                <div class="premium-page-head">
+                    <div>
+                        <h2 class="dashboard-title">Sources payantes</h2>
+                        <p class="dashboard-subtitle">Providers de recherche à clé (Tavily, Exa, Brave…).</p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" onclick="premiumSourcesLoad()">
+                        <i data-lucide="refresh-cw"></i> Rafraîchir
+                    </button>
+                </div>
+                <div class="card-static premium-card">
+                    <div id="premium-sources-banner" class="premium-meta"></div>
+                    <div id="premium-sources-list">
+                        <div class="skeleton skeleton-text wide"></div>
+                        <div class="skeleton skeleton-text"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- ═══ Premium : RAG ═══ -->
@@ -1990,7 +2025,7 @@
     <script src="/admin/js/chat.js?v=20261210a"></script>
     <script src="/admin/js/appearance.js"></script>
     <script src="/admin/js/settings.js?v=20261209a"></script>
-    <script src="/admin/js/clients.js"></script>
+    <script src="/admin/js/clients.js?v=20261212a"></script>
     <script src="/admin/js/metrics.js?v=6"></script>
     <script src="/admin/js/observability.js?v=4"></script>
     <script src="/admin/js/corpus/state.js?v=5"></script>
@@ -2001,8 +2036,8 @@
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
-    <script src="/admin/js/premium.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261209c"></script>
+    <script src="/admin/js/premium.js?v=2"></script>
+    <script src="/admin/js/init.js?v=20261212a"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

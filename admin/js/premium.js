@@ -5,6 +5,9 @@ const PREMIUM_PAGE_IDS = {
     deepsearch: 'page-deepsearch',
     corpus: 'page-corpus',
     rag: 'page-rag',
+    sources: 'page-premium-sources',
+    models: 'page-models',
+    apikeys: 'page-apikeys',
     license: 'page-premium-license',
 };
 
@@ -77,6 +80,12 @@ function premiumNavigate(page) {
     if (target === 'deepsearch' && typeof dsInit === 'function') dsInit();
     if (target === 'corpus' && typeof loadCorpus === 'function') loadCorpus();
     if (target === 'rag') ragLoad();
+    if (target === 'sources') premiumSourcesLoad();
+    if (target === 'models' && typeof loadModels === 'function') loadModels();
+    if (target === 'apikeys') {
+        if (typeof renderAPIKeysForm === 'function') renderAPIKeysForm();
+        if (typeof loadAPIKeys === 'function') loadAPIKeys();
+    }
     if (target === 'license') premiumLoadLicense();
     if (page === 'usage' && typeof dsSwitchTab === 'function') dsSwitchTab('usage');
     if (typeof initIcons === 'function') initIcons();
@@ -169,6 +178,49 @@ async function premiumRevoke() {
         premiumNavigate('license');
     } catch (e) {
         toast(e.message || 'Révocation impossible.', 'error');
+    }
+}
+
+async function premiumSourcesLoad() {
+    const list = document.getElementById('premium-sources-list');
+    const banner = document.getElementById('premium-sources-banner');
+    if (list) {
+        list.innerHTML = '<div class="skeleton skeleton-text wide"></div><div class="skeleton skeleton-text"></div>';
+    }
+    try {
+        const [data, router] = await Promise.all([
+            api('/admin/sources'),
+            api('/admin/router').catch(() => ({})),
+        ]);
+        const paid = (data || []).filter((source) => source.requires_key || source.group === 'payant');
+        if (banner) {
+            const cap = Number(router.paid_cap || 0);
+            const used = Number(router.paid_used || 0);
+            banner.textContent = `${paid.length} provider(s) payant(s) · ${used}${cap ? ' / ' + cap : ''} appels payants · groupe actif ${router.active_group || '—'}`;
+        }
+        if (!list) return;
+        if (!paid.length) {
+            list.innerHTML = '<div class="premium-empty">Aucun provider payant configuré.</div>';
+            return;
+        }
+        list.innerHTML = paid.map((source) => `
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <div class="toggle-name">
+                        ${escapeHtml(source.name)}
+                        ${typeof sourceBadges === 'function' ? sourceBadges(source) : ''}
+                    </div>
+                    <div class="toggle-desc">${escapeHtml(source.description || '')}</div>
+                    <div class="toggle-desc">${typeof sourceMeta === 'function' ? sourceMeta(source) : ''}</div>
+                    <div class="toggle-desc test-result" id="testres-${escapeHtml(source.name)}"></div>
+                </div>
+                <button class="btn btn-sm btn-ghost" title="Tester" onclick="testSource('${escapeHtml(source.name)}', this)">▶</button>
+                <div class="toggle ${source.enabled ? 'on' : ''}" onclick="toggleSource('${escapeHtml(source.name)}', this)" role="switch" aria-checked="${source.enabled}" tabindex="0"></div>
+            </div>`).join('');
+        if (typeof initIcons === 'function') initIcons();
+    } catch (e) {
+        if (banner) banner.textContent = 'Erreur : ' + e.message;
+        if (list) list.innerHTML = '';
     }
 }
 

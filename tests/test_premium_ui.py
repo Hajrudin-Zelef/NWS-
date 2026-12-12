@@ -11,12 +11,17 @@ def test_admin_index_has_premium_entry_and_pages():
     html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
     assert 'onclick="openPremium()"' in html
     assert 'id="premium-sidebar"' in html
-    for page in ("deepsearch", "corpus", "rag", "license"):
+    for page in ("deepsearch", "corpus", "rag", "sources", "models", "apikeys", "license"):
         assert f'data-premium-page="{page}"' in html
     assert 'id="page-rag"' in html
+    assert 'id="page-premium-sources"' in html
     assert 'id="page-premium-license"' in html
     assert 'class="page premium-page" id="page-deepsearch"' in html
     assert 'class="page premium-page" id="page-corpus"' in html
+    assert 'class="page premium-page" id="page-models"' in html
+    assert 'class="page premium-page" id="page-apikeys"' in html
+    assert 'class="premium-return"' in html
+    assert 'class="premium-back-top"' in html
     assert "premium-ui.css" in html
     assert "js/premium.js" in html
     assert 'id="premium-settings-notice"' in html
@@ -33,11 +38,13 @@ def test_premium_js_exposes_contract():
         "premiumRevoke",
         "premiumRefreshState",
         "premiumIsLicensed",
+        "premiumSourcesLoad",
         "ragSearch",
     ):
         assert f"function {name}" in js
     assert "/premium/license/status" in js
     assert "/premium/license/activate" in js
+    assert "/admin/sources" in js
     assert "/admin/api/corpus/search" in js
 
 
@@ -46,3 +53,4 @@ def test_premium_css_full_screen():
     assert "body.premium-mode .premium-sidebar" in css
     assert "body.premium-mode .page:not(.premium-page)" in css
     assert "body.premium-mode .sidebar" in css
+    assert ".premium-return" in css
