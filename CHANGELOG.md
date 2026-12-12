@@ -36,8 +36,8 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   Premium (FreeLLMAPI, Mistral, OpenCode Go/Zen, Anthropic, OpenAI, Grok,
   Qwen, Mimo, LiteLLM, endpoint custom, pools, révélation, tests, cookies).
 - Search : ajout de la source **Firecrawl** (`FIRECRAWL_API_KEY`).
-- UI : logos des fournisseurs LLM et recherche (tuiles 32/18 px,
-  `object-fit: contain`), avec logo FreeLLMAPI fourni.
+- UI : logos des fournisseurs LLM, recherche et connecteurs (tuiles 32/18 px,
+  `object-fit: contain`), avec logos FreeLLMAPI et LiteLLM fournis.
 - RAG : retrait de la page admin redondante avec **Corpus → Recherche** ;
   l'API `/rag/*` reste disponible pour les applications clientes.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes

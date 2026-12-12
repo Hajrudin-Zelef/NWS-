@@ -15,6 +15,10 @@ EXPECTED = [
     "web-search/you-com.png", "web-search/parallel.png",
     "web-search/oxylabs.png", "web-search/firecrawl.png",
     "a-part/searxng.svg", "a-part/litellm.svg",
+    "connecteurs/jina.png", "connecteurs/youtube.svg",
+    "connecteurs/twitter-x.svg", "connecteurs/xiaohongshu.svg",
+    "connecteurs/linkedin.png", "connecteurs/linkedin-password.png",
+    "connecteurs/bosszhipin.png",
 ]
 
 

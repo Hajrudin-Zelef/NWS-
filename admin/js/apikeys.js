@@ -76,6 +76,13 @@ const PROVIDER_LOGOS = {
     FIRECRAWL_API_KEY: '/admin/img/providers/web-search/firecrawl.png',
     SEARXNG_URL: '/admin/img/providers/a-part/searxng.svg',
     SEARXNG_API_KEY: '/admin/img/providers/a-part/searxng.svg',
+    JINA_API_KEY: '/admin/img/providers/connecteurs/jina.png',
+    YT_DLP_COOKIES_FILE: '/admin/img/providers/connecteurs/youtube.svg',
+    TWITTER_COOKIES_FILE: '/admin/img/providers/connecteurs/twitter-x.svg',
+    XIAOHONGSHU_COOKIES_FILE: '/admin/img/providers/connecteurs/xiaohongshu.svg',
+    LINKEDIN_EMAIL: '/admin/img/providers/connecteurs/linkedin.png',
+    LINKEDIN_PASSWORD: '/admin/img/providers/connecteurs/linkedin-password.png',
+    BOSSZHIPIN_COOKIES_FILE: '/admin/img/providers/connecteurs/bosszhipin.png',
 };
 
 function buildProviderFields(field) {

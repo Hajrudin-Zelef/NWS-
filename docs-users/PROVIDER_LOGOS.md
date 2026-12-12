@@ -34,6 +34,21 @@ Icônes utilisées dans **Clés API** et **Sources**. Fichiers servis depuis
 | Oxylabs | `web-search/oxylabs.png` |
 | Firecrawl | `web-search/firecrawl.png` |
 
+## Connecteurs
+
+| Connecteur | Fichier |
+|---|---|
+| Jina | `connecteurs/jina.png` |
+| YouTube | `connecteurs/youtube.svg` |
+| Twitter/X | `connecteurs/twitter-x.svg` |
+| XiaoHongShu | `connecteurs/xiaohongshu.svg` |
+| LinkedIn | `connecteurs/linkedin.png` |
+| LinkedIn Password | `connecteurs/linkedin-password.png` |
+| Bosszhipin | `connecteurs/bosszhipin.png` |
+
+> Bosszhipin n'est disponible qu'en favicon 16×16 ; il reste net en petite
+> icône. Les autres logos sont en SVG ou en PNG 64–256 px.
+
 ## À part
 
 | Élément | Fichier |
