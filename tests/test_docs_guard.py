@@ -23,3 +23,13 @@ def test_legal_and_release_files_are_linked_from_readme():
     readme = (ROOT / "docs-users" / "README.md").read_text(encoding="utf-8")
     for name in ("LICENSE", "EULA.md", "THIRD_PARTY.md", "CHANGELOG.md"):
         assert name in readme, f"{name} n'est pas cité dans docs-users/README.md"
+
+
+def test_docs_viewer_handles_mobile_tables_and_anchors():
+    html = (ROOT / "admin" / "docs.html").read_text(encoding="utf-8")
+    assert "table-wrap" in html
+    assert "hr + h2" in html
+    assert "wrapTables" in html
+    assert "addHeadingIds" in html
+    assert "rewriteDocLinks" in html
+    assert "nws-doc-fix" in html

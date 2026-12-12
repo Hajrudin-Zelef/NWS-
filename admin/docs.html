@@ -263,6 +263,24 @@
             margin: 28px 0;
         }
 
+        /* nws-doc-fix : tableaux scrollables sur mobile + pas de double trait */
+        .doc-content .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 18px 0;
+            max-width: 100%;
+        }
+        .doc-content .table-wrap > table {
+            width: max-content;
+            min-width: 100%;
+            margin: 0;
+        }
+        .doc-content hr + h2 {
+            border-top: 0;
+            padding-top: 0;
+            margin-top: 0;
+        }
+
         .doc-loading, .doc-error {
             padding: 40px 0;
             color: var(--doc-muted);
@@ -411,10 +429,30 @@
         }
 
         function addHeadingIds(root) {
+            const used = new Set();
             root.querySelectorAll("h1,h2,h3,h4").forEach((heading) => {
-                if (heading.id) return;
-                const slug = slugify(heading.textContent);
-                if (slug) heading.id = slug;
+                if (heading.id) {
+                    used.add(heading.id);
+                    return;
+                }
+                const base = slugify(heading.textContent) || "section";
+                let slug = base;
+                let suffix = 2;
+                while (used.has(slug)) slug = `${base}-${suffix++}`;
+                heading.id = slug;
+                used.add(slug);
+            });
+        }
+
+        // nws-doc-fix : encapsule chaque tableau pour un défilement horizontal.
+        function wrapTables(root) {
+            root.querySelectorAll("table").forEach((table) => {
+                const parent = table.parentElement;
+                if (parent && parent.classList.contains("table-wrap")) return;
+                const wrap = document.createElement("div");
+                wrap.className = "table-wrap";
+                table.before(wrap);
+                wrap.appendChild(table);
             });
         }
 
@@ -547,6 +585,7 @@
                 }
 
                 addHeadingIds(content);
+                wrapTables(content);
                 rewriteDocLinks(content, doc.id);
                 content.querySelectorAll("a[href]").forEach((link) => {
                     const href = link.getAttribute("href");
@@ -612,8 +651,13 @@
         }
 
         function anchorFromHash() {
-            const match = (window.location.hash || "").match(/(?:^#|&)a=([^&]+)/);
-            return match ? decodeURIComponent(match[1]) : null;
+            const hash = window.location.hash || "";
+            const match = hash.match(/(?:^#|&)a=([^&]+)/);
+            if (match) return decodeURIComponent(match[1]);
+            // Lien direct vers une section (#premium) : on tente l'ancre nue.
+            const bare = hash.replace(/^#/, "");
+            if (bare && !bare.includes("=")) return decodeURIComponent(bare);
+            return null;
         }
 
         window.addEventListener("hashchange", () => loadDoc(docFromHash(), false, anchorFromHash()));
