@@ -146,7 +146,7 @@ function corpusAfterModalClose() {
     }
     document.body.classList.remove('corpus-modal-open');
     _corpusModal = { panel: null, parent: null, next: null, pushed: false, fromHistory: false };
-    const row = document.querySelector('#page-corpus .corpus-split tr.selected');
+    const row = document.querySelector('#page-premium-corpus .corpus-split tr.selected');
     if (row) {
         if (!row.hasAttribute('tabindex')) row.setAttribute('tabindex', '-1');
         row.focus();
@@ -390,10 +390,10 @@ function corpusFillSelects(collections) {
 
 function corpusSwitchTab(name) {
     window.CorpusState.tab = name;
-    document.querySelectorAll('#page-corpus .corpus-tab').forEach((button) => {
+    document.querySelectorAll('#page-premium-corpus .corpus-tab').forEach((button) => {
         button.classList.toggle('active', button.dataset.corpusTab === name);
     });
-    document.querySelectorAll('#page-corpus .corpus-panel').forEach((panel) => {
+    document.querySelectorAll('#page-premium-corpus .corpus-panel').forEach((panel) => {
         panel.classList.toggle('active', panel.id === 'corpus-panel-' + name);
     });
     if (name === 'collections') corpusLoadCollections();

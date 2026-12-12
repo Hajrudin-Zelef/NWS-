@@ -6,6 +6,10 @@
 
 ## 1. Surface d'administration
 
+> **UI Premium** : l'administration complète est dans la sidebar Premium. La page
+> **Corpus** gratuite affiche seulement l'état de l'index et l'offre add-on.
+> Le corpus reste un **add-on payant** (artefact privé, non inclus).
+
 Toutes les routes sont sous `/admin/api/corpus/*` et exigent une session admin. Les mutations exigent en plus `X-CSRF-Token`.
 
 ### Lecture

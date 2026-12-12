@@ -119,6 +119,7 @@ Alternative API : `POST /premium/license/activate` (session admin).
 
 - **Recherche** : recherche web gratuite (résultats).
 - **DeepSearch** : corpus + réponse citée (Premium).
+- **Corpus** : état + add-on (gratuit), administration complète (Premium).
 - **Dashboard** : santé opérationnelle (gratuit), analytique LLM (Premium).
 - **Activité** : appels paginés par 10 (gratuit), analyse complète (Premium).
 - **Métriques** : live, sources, budget, alertes.

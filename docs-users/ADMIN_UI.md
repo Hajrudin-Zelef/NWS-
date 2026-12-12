@@ -28,7 +28,7 @@ Le routeur admin sert ces fichiers et termine par un catch-all statique.
 | Sources | `sources.js` | Groupes, test réel, activation, plafond |
 | Recherche | `search-basic.js` | Recherche web gratuite (résultats, sans LLM) |
 | DeepSearch | `deepsearch.js` | Premium : corpus + web, réponse citée, historique, modèles, usage, aide |
-| Corpus | `corpus.js` + `corpus/*` | Vue d'ensemble, collections, explorateur, recherche, santé |
+| Corpus | `corpus-basic.js` + `corpus.js` + `corpus/*` | État/teaser (gratuit) / administration complète (Premium) |
 | Premium | `premium.js` | Module plein écran : Dashboard, Logs, Activité, DeepSearch, Corpus, RAG, Sources, Modèles, Clés API, Usage, Licence |
 | Modèles | `sources.js` | Modèle du chat, budgets, timeouts |
 | Apps | `clients.js` | Clients, plans, enrichissement, logs |
@@ -228,13 +228,26 @@ au rafraîchissement du navigateur.
 - Régénération et suppression.
 - Logs et statistiques.
 
-### Corpus
+### Corpus (gratuit)
 
+- État de l'index : installé / non installé, version, dernière indexation.
+- Compteurs : chunks, collections, taille, schéma.
+- Explique que le corpus est un **add-on payant** (artefact privé, non inclus).
+- CTA **Activer Premium** / **Ouvrir le Corpus Premium**.
+
+### Corpus Premium
+
+- Vue d'ensemble, collections, explorateur, recherche, santé/qualité.
 - Édition, surcharge, suppression, restauration.
-- Historique.
-- Vérification et correction.
-- Doublons et déduplication.
-- Réindexation avec chronomètre.
+- Historique, vérification, doublons, réindexation.
+- L'add-on corpus est requis pour le contenu.
+
+| Bloc | Gratuit (état) | Premium (administration) |
+|---|---|---|
+| État + compteurs | ✅ | ✅ |
+| Collections / explorateur / recherche | ❌ | ✅ |
+| Santé / qualité / doublons | ❌ | ✅ |
+| Édition / historique / réindexation | ❌ | ✅ |
 
 ### Premium
 

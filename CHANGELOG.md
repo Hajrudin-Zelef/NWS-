@@ -28,6 +28,9 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   (corpus + réponse citée, historique, modèles, usage, export) reste Premium.
 - DeepSearch Premium : correctif des styles en thème sombre (onglets,
   formulaire, inputs, chips).
+- Corpus : page gratuite d'état (installé/non installé, compteurs, upsell) ;
+  l'administration complète (collections, explorateur, recherche, santé,
+  édition, réindexation) reste Premium ; le corpus est un add-on payant.
 - Admin : sélecteur de vue **Miniatures / Détail / Liste** sur les listes
   (Activité, Logs, Sources, Apps, Corpus, RAG, Sources payantes) ; choix mémorisé
   par panneau ; **Derniers appels** en miniatures (2 colonnes sur tablette/

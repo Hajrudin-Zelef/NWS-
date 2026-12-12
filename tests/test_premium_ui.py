@@ -28,7 +28,9 @@ def test_admin_index_has_premium_entry_and_pages():
     assert "search-basic.js" in html
     assert 'class="page" id="page-deepsearch"' in html
     assert 'class="page premium-page" id="page-premium-deepsearch"' in html
-    assert 'class="page premium-page" id="page-corpus"' in html
+    assert 'class="page" id="page-corpus"' in html
+    assert 'class="page premium-page" id="page-premium-corpus"' in html
+    assert "corpus-basic.js" in html
     assert 'class="page premium-page" id="page-models"' in html
     assert 'class="page premium-page" id="page-apikeys"' in html
     assert 'class="premium-return"' in html
@@ -155,3 +157,12 @@ def test_search_basic_contract():
     assert "srch-results" in js
     assert "/search?" in js
     assert "/deepsearch" not in js
+
+
+def test_corpus_basic_contract():
+    js = (ROOT / "admin" / "js" / "corpus-basic.js").read_text(encoding="utf-8")
+    assert "function corpusBasicInit" in js
+    assert "/admin/api/corpus/stats" in js
+    assert "corpusb-state" in js
+    assert "openPremium('corpus')" in js
+    assert "openPremium('license')" in js

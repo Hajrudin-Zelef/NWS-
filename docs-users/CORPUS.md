@@ -6,6 +6,10 @@
 
 ## 1. Principe
 
+> **Gratuit / Premium** : la page **Corpus** gratuite affiche l'état de l'index
+> et l'offre add-on ; l'administration (collections, explorateur, recherche,
+> santé, édition) est **Premium**. Le corpus lui-même est un **add-on payant**.
+
 Le corpus est une base documentaire locale indexée pour la recherche plein texte. Il combine :
 
 - une **base en lecture seule** (`CORPUS_DIR`) ;

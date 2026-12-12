@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/admin/styles.css?v=20261123b">
     <link rel="stylesheet" href="/admin/premium.css?v=20261212c">
     <link rel="stylesheet" href="/admin/premium-ui.css?v=4">
-    <link rel="stylesheet" href="/admin/corpus.css?v=20261209c">
+    <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=4">
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
@@ -553,7 +553,63 @@
             </div>
 
             <!-- ═══ Corpus ═══ -->
-            <div class="page premium-page" id="page-corpus">
+            <!-- ═══ Corpus (gratuit) ═══ -->
+            <div class="page" id="page-corpus">
+                <div class="page-header">
+                    <h2 class="page-title">Corpus documentaire</h2>
+                    <p class="page-subtitle">Add-on payant — index interne pour le RAG et DeepSearch</p>
+                </div>
+
+                <div class="cv-status" id="corpusb-status">
+                    <div class="cv-status-item">
+                        <span class="cv-status-label">État</span>
+                        <span class="cv-status-value" id="corpusb-state">—</span>
+                    </div>
+                    <div class="cv-status-item">
+                        <span class="cv-status-label">Version</span>
+                        <span class="cv-status-value" id="corpusb-version">—</span>
+                    </div>
+                    <div class="cv-status-item">
+                        <span class="cv-status-label">Dernière indexation</span>
+                        <span class="cv-status-value" id="corpusb-lastbuild">—</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-4 mb-6" id="corpusb-kpis">
+                    <div class="card-static">
+                        <div id="corpusb-chunks" style="font-size:1.6rem;font-weight:700;line-height:1.1">0</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">chunks</div>
+                    </div>
+                    <div class="card-static">
+                        <div id="corpusb-collections" style="font-size:1.6rem;font-weight:700;line-height:1.1">0</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">collections</div>
+                    </div>
+                    <div class="card-static">
+                        <div id="corpusb-size" style="font-size:1.6rem;font-weight:700;line-height:1.1">0 Mo</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">taille index</div>
+                    </div>
+                    <div class="card-static">
+                        <div id="corpusb-schema" style="font-size:1.6rem;font-weight:700;line-height:1.1">—</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">schéma</div>
+                    </div>
+                </div>
+
+                <div class="card-static">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="star"></i> Corpus Premium</div>
+                        <span class="badge badge-warning">Premium</span>
+                    </div>
+                    <p class="ds-meta">Le corpus est un <b>add-on payant</b> (artefact privé, non inclus). L'administration complète fait partie de Premium : collections, explorateur, recherche, santé/qualité, édition et réindexation.</p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                        <button class="btn btn-primary" type="button" id="corpusb-open">Ouvrir le Corpus Premium</button>
+                        <button class="btn btn-ghost" type="button" id="corpusb-license">Activer Premium</button>
+                    </div>
+                    <div class="ds-meta" id="corpusb-hint" style="margin-top:8px"></div>
+                </div>
+            </div>
+
+            <!-- ═══ Corpus (Premium) ═══ -->
+            <div class="page premium-page" id="page-premium-corpus">
                 
 
                 <div class="page-header" style="display:flex;align-items:flex-start;gap:var(--sp-4);flex-wrap:wrap">
@@ -2247,18 +2303,19 @@
     <script src="/admin/js/clients.js?v=20261212a"></script>
     <script src="/admin/js/metrics.js?v=6"></script>
     <script src="/admin/js/observability.js?v=4"></script>
-    <script src="/admin/js/corpus/state.js?v=5"></script>
+    <script src="/admin/js/corpus/state.js?v=6"></script>
     <script src="/admin/js/corpus/overview.js?v=20261212a"></script>
     <script src="/admin/js/corpus/collections.js?v=5"></script>
     <script src="/admin/js/corpus/explorer.js?v=6"></script>
     <script src="/admin/js/corpus/search.js?v=20261210a"></script>
     <script src="/admin/js/corpus/health.js?v=20261210a"></script>
     <script src="/admin/js/corpus.js?v=2"></script>
+    <script src="/admin/js/corpus-basic.js?v=1"></script>
     <script src="/admin/js/deepsearch.js?v=20261210b"></script>
     <script src="/admin/js/search-basic.js?v=1"></script>
-    <script src="/admin/js/premium.js?v=8"></script>
+    <script src="/admin/js/premium.js?v=9"></script>
     <script src="/admin/js/view-mode.js?v=1"></script>
-    <script src="/admin/js/init.js?v=20261212e"></script>
+    <script src="/admin/js/init.js?v=20261212f"></script>
 
     <script>
       // Coquille PWA / TWA : le dashboard est le point d'entree installable.

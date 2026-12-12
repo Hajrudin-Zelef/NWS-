@@ -6,7 +6,7 @@ const PREMIUM_PAGE_IDS = {
     logs: 'page-premium-logs',
     activity: 'page-premium-activity',
     deepsearch: 'page-premium-deepsearch',
-    corpus: 'page-corpus',
+    corpus: 'page-premium-corpus',
     rag: 'page-rag',
     sources: 'page-premium-sources',
     models: 'page-models',
@@ -69,19 +69,6 @@ async function premiumRefreshState() {
 function applyPremiumState() {
     const locked = !premiumIsLicensed();
     document.body.classList.toggle('premium-locked', locked);
-
-    $$('.nav-item[data-page="corpus"]').forEach((item) => {
-        item.classList.toggle('premium-locked', locked);
-        let badge = item.querySelector('.premium-lock');
-        if (locked && !badge) {
-            badge = document.createElement('span');
-            badge.className = 'badge badge-warning premium-lock';
-            badge.textContent = 'Premium';
-            item.appendChild(badge);
-        } else if (!locked && badge) {
-            badge.remove();
-        }
-    });
 
     const status = document.getElementById('premium-brand-status');
     if (status) status.textContent = premiumIsLicensed() ? 'Licence active' : 'Licence à activer';

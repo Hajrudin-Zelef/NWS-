@@ -25,6 +25,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | `/search` (SearXNG + sources sans clé) | ✅ | ✅ |
 | Recherche web — page admin (résultats) | ✅ | ✅ |
 | DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
+| Corpus — page d'état (installé, compteurs, add-on) | ✅ | ✅ |
+| Corpus — collections, explorateur, recherche, santé, édition | ❌ | ✅ |
 | `/chat` (clé LLM côté serveur) | ✅ | ✅ |
 | Dashboard — santé opérationnelle | ✅ | ✅ |
 | Dashboard — analytique LLM (tokens, coût, modèles, tendances) | ❌ | ✅ |

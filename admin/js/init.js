@@ -34,12 +34,6 @@ function initNavigation() {
         item.addEventListener('click', () => {
             const page = item.dataset.page;
             if (!page) return; // lien non-nav (ex: Documentation)
-            if (page === 'corpus'
-                && typeof premiumIsLicensed === 'function' && !premiumIsLicensed()) {
-                if (typeof openPremium === 'function') openPremium('license');
-                if (window.innerWidth <= 768) closeSidebar();
-                return;
-            }
             if (page === 'settings') {
                 openSettingsModal();
                 if (window.innerWidth <= 768) closeSidebar();
@@ -56,7 +50,7 @@ function initNavigation() {
                 if (typeof initIcons === 'function') initIcons();
             }
             if (page === 'threads') loadActivityBasic();
-            if (page === 'corpus') loadCorpus();
+            if (page === 'corpus' && typeof corpusBasicInit === 'function') corpusBasicInit();
             if (page === 'deepsearch' && typeof searchBasicInit === 'function') searchBasicInit();
             if (page === 'logs') loadLogsBasic();
             if (page === 'metrics') { startMetricsPolling(); if (typeof obInit === 'function') obInit(); }
