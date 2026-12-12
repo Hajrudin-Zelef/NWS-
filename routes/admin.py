@@ -321,6 +321,12 @@ async def set_env(request: Request):
 
 @router.get("/admin/sources")
 async def get_sources():
+    """Liste les sources avec etat, quota, pool et metadonnees Premium.
+
+    Champs : name, description, requires_key, enabled, group, state,
+    last_latency_ms, last_error, quota, remaining, pool_size, pool_base,
+    counts, last_seen, canary, priority, next.
+    """
     from sources import budget
     from sources.groups import group_of, peek
     from sources.registry import REGISTRY
@@ -373,6 +379,10 @@ def _provider_of(base: str) -> str:
 
 @router.get("/admin/sources/pools", summary="Pools de cles par provider")
 async def get_pools():
+    """Pools de cles par provider (valeurs toujours masquees).
+
+    Champs : total, alive, keys (slot, masked, state, until, now).
+    """
     import time as _time
 
     from core.secrets import get_secret, mask
@@ -589,6 +599,11 @@ async def update_models(request: Request):
 
 @router.get("/admin/router")
 async def get_router():
+    """Groupe actif, budget payant et etat de chaque groupe.
+
+    Champs : active_group, paid_used, paid_cap, groups (members, tools,
+    last_used).
+    """
     from sources.groups import GROUPS, active_group, group_of, last_used, members
     from sources.registry import REGISTRY
 

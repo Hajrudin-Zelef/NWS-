@@ -135,6 +135,99 @@ def _public_api(tree: ast.Module) -> list[str]:
     return lines or ["- Aucune API publique (module interne)."]
 
 
+ROUTE_METHODS = {"get", "post", "put", "delete", "patch"}
+
+
+def _routes(tree: ast.Module) -> list[str]:
+    """Extrait les routes HTTP declarees par les decorateurs FastAPI."""
+    lines: list[str] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for dec in node.decorator_list:
+            if not (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)):
+                continue
+            method = dec.func.attr
+            if method not in ROUTE_METHODS or not dec.args:
+                continue
+            try:
+                path = ast.literal_eval(dec.args[0])
+            except Exception:
+                continue
+            summary = ""
+            for kw in dec.keywords:
+                if kw.arg in ("summary", "description") and isinstance(kw.value, ast.Constant):
+                    value = kw.value.value
+                    if isinstance(value, str) and value.strip():
+                        summary = value.strip().splitlines()[0]
+                        break
+            prefix = "async def" if isinstance(node, ast.AsyncFunctionDef) else "def"
+            line = f"- `{method.upper()} {path}` → `{prefix} {node.name}()`"
+            if summary:
+                line += f" — {summary}"
+            lines.append(line)
+    return lines
+
+
+def _response_fields(tree: ast.Module) -> list[str]:
+    """Lit les blocs `Champs : ...` des docstrings de fonctions."""
+    lines: list[str] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        doc = ast.get_docstring(node) or ""
+        match = re.search(r"Champs\s*:\s*(.+)", doc, re.DOTALL)
+        if not match:
+            continue
+        fields = " ".join(match.group(1).split("\n\n", 1)[0].split())
+        lines.append(f"- `{node.name}` : {fields}")
+    return lines
+
+
+def _static_models(text: str) -> list[str]:
+    """Liste les appels `_static(...)` du catalogue de modeles."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    rows: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if not (isinstance(node.func, ast.Name) and node.func.id == "_static"):
+            continue
+        args: list[str] = []
+        for arg in node.args[:4]:
+            args.append(str(arg.value) if isinstance(arg, ast.Constant) else "?")
+        if len(args) >= 3:
+            model_id, name, provider = args[0], args[1], args[2]
+            tier = args[3] if len(args) > 3 else "eco"
+            rows.append(f"| `{model_id}` | {name} | `{provider}` | `{tier}` |")
+    if not rows:
+        return []
+    return ["| ID | Nom | Provider | Tier |", "|---|---|---|---|"] + rows
+
+
+def _js_endpoints(text: str) -> list[str]:
+    """Endpoints `/admin/...` ou `/...` appelés par `api(...)`."""
+    found = set(re.findall(r"""api\(\s*['"]([^'"]+)""", text))
+    return sorted(found)
+
+
+def _css_selectors(text: str) -> tuple[list[str], list[str]]:
+    """Classes CSS et variables `--...` déclarées."""
+    classes = sorted(set(re.findall(r"\.([A-Za-z_-][A-Za-z0-9_-]*)", text)))
+    variables = sorted(set(re.findall(r"--([A-Za-z0-9_-]+)", text)))
+    return classes, variables
+
+
+def _html_pages(text: str) -> list[str]:
+    """Pages `#page-*` et scripts chargés par le HTML."""
+    pages = sorted(set(re.findall(r'id="(page-[A-Za-z0-9_-]+)"', text)))
+    scripts = sorted(set(re.findall(r'<script[^>]+src="([^"]+)"', text)))
+    return [f"- Page `#{page}`" for page in pages] + [f"- Script `{src}`" for src in scripts]
+
+
 def _events(text: str) -> list[str]:
     found = set(re.findall(r'"event"\s*:\s*"([a-z0-9_.]+)"', text))
     found.update(re.findall(r'log_event\(\s*[^,]+,\s*"([a-z0-9_.]+)"', text))
@@ -185,19 +278,25 @@ def _python_doc(source: Path) -> str:
     if "request" in text.lower():
         data_lines.append("Traite des requetes HTTP.")
     data = data_lines or ["Aucun effet de bord persistant identifie par l'analyse statique."]
-    return _render(
-        title=f"{rel}",
-        role=role,
-        source=rel,
-        body={
-            "## API publique": "\n".join(_public_api(tree)),
-            "## Dépendances": "\n".join(f"- `{dep}`" for dep in deps) or "- Aucune dependance interne.",
-            "## Données et effets de bord": "\n".join(f"- {line}" for line in data),
-            "## Événements loggés": "\n".join(f"- `{event}`" for event in events) or "- Aucun evenement dedie (erreurs via `exception.suppressed`).",
-            "## Tests associés": "\n".join(f"- `tests/{name}`" for name in tests) or "- Aucun test dedie.",
-            "## Points de vigilance": "\n".join(f"- {line}" for line in _vigilance(text)),
-        },
-    )
+    body = {
+        "## API publique": "\n".join(_public_api(tree)),
+        "## Dépendances": "\n".join(f"- `{dep}`" for dep in deps) or "- Aucune dependance interne.",
+        "## Données et effets de bord": "\n".join(f"- {line}" for line in data),
+        "## Événements loggés": "\n".join(f"- `{event}`" for event in events) or "- Aucun evenement dedie (erreurs via `exception.suppressed`).",
+        "## Tests associés": "\n".join(f"- `tests/{name}`" for name in tests) or "- Aucun test dedie.",
+        "## Points de vigilance": "\n".join(f"- {line}" for line in _vigilance(text)),
+    }
+    routes = _routes(tree)
+    if routes:
+        body["## Routes HTTP"] = "\n".join(routes)
+    fields = _response_fields(tree)
+    if fields:
+        body["## Champs de réponse"] = "\n".join(fields)
+    if source.name == "model_catalog.py":
+        models = _static_models(text)
+        if models:
+            body["## Catalogue de modèles"] = "\n".join(models)
+    return _render(title=f"{rel}", role=role, source=rel, body=body)
 
 
 def _render(title: str, role: str, source: str, body: dict[str, str]) -> str:
@@ -214,6 +313,13 @@ def _render(title: str, role: str, source: str, body: dict[str, str]) -> str:
         lines.append(section)
         lines.append("")
         lines.append(body.get(section, "-"))
+        lines.append("")
+    for section, content in body.items():
+        if section in SECTIONS:
+            continue
+        lines.append(section)
+        lines.append("")
+        lines.append(content)
         lines.append("")
     return "\n".join(lines)
 
@@ -243,6 +349,26 @@ def _non_python_doc(source: Path) -> str:
             "## Tests associés": "- Verifie par les tests d'integration (`tests/test_integration.py`).",
             "## Points de vigilance": "- Appliquer sur une copie avant production.",
         }
+    if source.suffix == ".js":
+        endpoints = _js_endpoints(text)
+        if endpoints:
+            body["## Endpoints appelés"] = "\n".join(f"- `{endpoint}`" for endpoint in endpoints)
+    elif source.suffix == ".css":
+        classes, variables = _css_selectors(text)
+        if classes:
+            items = "\n".join(f"- `.{name}`" for name in classes)
+            if len(classes) > 40:
+                items = f"<details>\n<summary>{len(classes)} classes</summary>\n\n{items}\n\n</details>"
+            body["## Sélecteurs CSS"] = items
+        if variables:
+            items = "\n".join(f"- `--{name}`" for name in variables)
+            if len(variables) > 40:
+                items = f"<details>\n<summary>{len(variables)} variables</summary>\n\n{items}\n\n</details>"
+            body["## Variables CSS"] = items
+    elif source.suffix == ".html":
+        pages = _html_pages(text)
+        if pages:
+            body["## Pages et scripts"] = "\n".join(pages)
     return _render(title=rel, role=role, source=rel, body=body)
 
 
