@@ -6,6 +6,7 @@ Fail-open : un pull en echec ne touche jamais la base courante.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -78,6 +79,8 @@ def test_apply_copies_files_then_reindexes(tmp_path: Path):
     assert called == [{"force": True}]
 
 
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0,
+                    reason="root ignore les permissions POSIX (chmod 0500)")
 def test_apply_refuses_unwritable_corpus(tmp_path: Path):
     repo = _repo(tmp_path)
     corpus_dir = tmp_path / "corpus"

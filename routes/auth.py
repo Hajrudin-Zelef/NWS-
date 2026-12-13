@@ -10,6 +10,7 @@ import hmac
 import logging
 import os
 import secrets
+import sys
 import threading
 import time
 from collections import defaultdict
@@ -37,14 +38,26 @@ if _migration["migrated"]:
     ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "")
     logger.warning("Migration ADMIN_PASSWORD → ADMIN_PASSWORD_HASH effectuée")
 
+_WEAK_PASSWORDS = frozenset({
+    "admin", "admin123", "admin1234", "administrator", "password", "password1",
+    "password123", "changeme", "changeit", "secret", "root", "toor", "123456",
+    "12345678", "123456789", "azerty", "azerty123", "qwerty", "qwerty123", "letmein",
+    "welcome", "motdepasse",
+})
+
 if ENVIRONMENT == "production":
     _has_password = ADMIN_PASSWORD_HASH or ADMIN_PASSWORD
-    _is_weak = ADMIN_PASSWORD and ADMIN_PASSWORD in ("admin123", "password", "changeme")
+    _is_weak = ADMIN_PASSWORD and ADMIN_PASSWORD.lower() in _WEAK_PASSWORDS
     if not _has_password or _is_weak:
         raise RuntimeError(
             "ADMIN_PASSWORD must be set to a strong value in production. "
             "Refusing to start with default/empty password."
         )
+    # Avertissements seulement : un refus casserait des deploiements existants.
+    if ADMIN_PASSWORD and len(ADMIN_PASSWORD) < 12:
+        logger.warning("ADMIN_PASSWORD fait moins de 12 caracteres : a renforcer")
+    if ADMIN_USER == "admin":
+        logger.warning("ADMIN_USER par defaut ('admin') : un nom dedie est recommande")
 
 _sessions: dict[str, float] = {}  # token -> expiry timestamp
 _SESSION_TTL = 86400  # 24 hours
@@ -150,12 +163,35 @@ def _set_rate_lock(lock: threading.Lock):
 _login_attempts: dict[str, list[float]] = defaultdict(list)
 _LOGIN_MAX_ATTEMPTS = 5
 _LOGIN_WINDOW = 300  # 5 minutes
+_LOGIN_MAX_KEYS = 10000  # borne memoire : une IP par cle
+
+
+def _purge_login_attempts_locked(now: float) -> None:
+    """Retire les IP sans tentative recente ; a appeler sous _rate_lock."""
+    stale = [k for k, ts in _login_attempts.items() if not ts or now - ts[-1] >= _LOGIN_WINDOW]
+    for key in stale:
+        del _login_attempts[key]
+    # Toujours trop de cles actives : on evince les plus anciennes inserees.
+    overflow = len(_login_attempts) - _LOGIN_MAX_KEYS + 1
+    for key in list(_login_attempts)[:max(0, overflow)]:
+        del _login_attempts[key]
 
 
 def _check_login_rate(ip: str) -> bool:
     """Verifie le rate limiting des tentatives de login."""
+    if _redis_sessions():
+        # Mode Echelle : compteur partage entre workers/instances.
+        try:
+            from infra.state import rate_limit_allow
+
+            allowed, _retry = rate_limit_allow(f"login:{ip}", _LOGIN_MAX_ATTEMPTS, _LOGIN_WINDOW)
+            return allowed
+        except Exception:  # silent-ok: repli memoire si Redis indisponible
+            logger.warning("rate limit login Redis indisponible, repli memoire", exc_info=True)
     now = time.time()
     with _rate_lock:
+        if ip not in _login_attempts and len(_login_attempts) >= _LOGIN_MAX_KEYS:
+            _purge_login_attempts_locked(now)
         attempts = _login_attempts[ip]
         _login_attempts[ip] = [t for t in attempts if now - t < _LOGIN_WINDOW]
         if len(_login_attempts[ip]) >= _LOGIN_MAX_ATTEMPTS:
@@ -174,12 +210,69 @@ class LoginRequest(BaseModel):
 # Jeton derive de la session (HMAC) : stable et multi-usage, sans stockage.
 # Un jeton a usage unique avec TTL 1 h cassait toutes les sauvegardes apres un
 # redemarrage, apres une heure d'inactivite, ou des mutations concurrentes.
-_CSRF_KEY = secrets.token_bytes(32)
+# La cle doit etre identique dans tous les workers/instances (mode Echelle),
+# sinon un jeton emis par un worker est refuse par un autre : Redis si actif,
+# sinon fichier data/csrf.key cree une seule fois.
+_CSRF_KEY_BYTES = 32
+_CSRF_KEY_FILE = Path(
+    os.getenv("NWS_CSRF_KEY_FILE") or Path(__file__).resolve().parent.parent / "data" / "csrf.key"
+)
+_CSRF_KEY: bytes | None = None
+_csrf_key_lock = threading.Lock()
+
+
+def _load_csrf_key(path: Path) -> bytes:
+    """Cree la cle (O_EXCL, 0600) ou relit celle d'un autre processus."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        for _ in range(100):  # un autre worker peut etre en train de l'ecrire
+            data = path.read_bytes()
+            if len(data) == _CSRF_KEY_BYTES:
+                return data
+            time.sleep(0.01)
+        raise ValueError(f"cle CSRF illisible: {path}") from None
+    key = secrets.token_bytes(_CSRF_KEY_BYTES)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(key)
+        fh.flush()
+        os.fsync(fh.fileno())
+    return key
+
+
+def _shared_csrf_key() -> bytes:
+    if _redis_sessions():
+        from infra.redis import get_sync_redis
+
+        client = get_sync_redis()
+        client.set("nws:csrf_key", secrets.token_hex(_CSRF_KEY_BYTES), nx=True)
+        value = client.get("nws:csrf_key")
+        if isinstance(value, bytes):
+            value = value.decode("ascii")
+        return bytes.fromhex(value)
+    return _load_csrf_key(_CSRF_KEY_FILE)
+
+
+def _csrf_key() -> bytes:
+    global _CSRF_KEY
+    if _CSRF_KEY is None:
+        with _csrf_key_lock:
+            if _CSRF_KEY is None:
+                if "pytest" in sys.modules:
+                    _CSRF_KEY = secrets.token_bytes(_CSRF_KEY_BYTES)
+                else:
+                    try:
+                        _CSRF_KEY = _shared_csrf_key()
+                    except Exception:  # silent-ok: cle locale, jetons limites a ce processus
+                        logger.error("cle CSRF partagee indisponible, cle locale", exc_info=True)
+                        _CSRF_KEY = secrets.token_bytes(_CSRF_KEY_BYTES)
+    return _CSRF_KEY
 
 
 def generate_csrf_token(session_token: str) -> str:
     """Jeton CSRF stable, lie a la session."""
-    return hmac.new(_CSRF_KEY, session_token.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(_csrf_key(), session_token.encode(), hashlib.sha256).hexdigest()
 
 
 def validate_csrf_token(session_token: str, csrf_token: str) -> bool:
@@ -204,7 +297,8 @@ ADMIN_STATIC_PATHS = [
     "/admin/vendor", "/admin/img", "/admin/js",
     "/admin/service-worker.js", "/admin/manifest.json",
     "/admin/pwa.css", "/admin/pwa.js",
-    "/admin/app.html", "/admin/test-pwa.html", "/admin/diag-pwa.html",
+    # test-pwa.html / diag-pwa.html : diagnostics, derriere la session admin.
+    "/admin/app.html",
     "/admin/install.html",
 ]
 ADMIN_API_LOGIN = "/admin/api/login"

@@ -12,6 +12,8 @@ from core.settings import _get_setting
 
 from infra.redis import enabled as _redis_enabled
 
+logger = logging.getLogger("websearch-agent.cache")
+
 _cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
 _CACHE_TTL = 300  # 5 minutes
 _CACHE_MAX_SIZE = 200

@@ -3,24 +3,40 @@
 from __future__ import annotations
 
 import logging
+import threading
 
 logger = logging.getLogger("websearch-agent.tokens")
 
-try:
-    import tiktoken
+# Chargement paresseux et tente une seule fois : sans fichier en cache
+# (TIKTOKEN_CACHE_DIR, pre-rempli dans l'image Docker), tiktoken telecharge
+# l'encodage ; a l'import, cela bloquait le demarrage hors-ligne.
+_UNLOADED = object()
+_ENC: object = _UNLOADED
+_enc_lock = threading.Lock()
 
-    _ENC = tiktoken.get_encoding("cl100k_base")
-except Exception as exc:  # pragma: no cover - dependance de secours
-    logger.warning("tiktoken indisponible, estimation par caracteres: %s", exc)
-    _ENC = None
+
+def _encoding():
+    global _ENC
+    if _ENC is _UNLOADED:
+        with _enc_lock:
+            if _ENC is _UNLOADED:
+                try:
+                    import tiktoken
+
+                    _ENC = tiktoken.get_encoding("cl100k_base")
+                except Exception as exc:  # silent-ok: estimation par caracteres
+                    logger.warning("tiktoken indisponible, estimation par caracteres: %s", exc)
+                    _ENC = None
+    return _ENC
 
 
 def count(text: str) -> int:
     if not text:
         return 0
-    if _ENC is None:
+    enc = _encoding()
+    if enc is None:
         return max(1, len(text) // 4)
-    return len(_ENC.encode(text, disallowed_special=()))
+    return len(enc.encode(text, disallowed_special=()))
 
 
 def count_message(message: dict) -> int:

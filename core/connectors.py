@@ -42,7 +42,7 @@ async def _request(
     json_body: dict | None = None,
     data: dict | None = None,
 ) -> tuple[int, str]:
-    validation = validate_url_for_fetch(url)
+    validation = await asyncio.to_thread(validate_url_for_fetch, url)
     if not validation["safe"]:
         raise ConnectorError(f"URL bloquée (SSRF): {validation.get('reason', 'non sûre')}")
     parsed = urlparse(url)
@@ -498,7 +498,7 @@ async def test_connector(plugin_id: str, config: dict, api_key: str) -> dict:
         url = str(config.get("base_url", "")).strip()
         if not url:
             return _missing("URL de webhook")
-        validation = validate_url_for_fetch(url)
+        validation = await asyncio.to_thread(validate_url_for_fetch, url)
         if not validation["safe"]:
             return {"ok": False, "message": "URL refusée (SSRF)."}
         return {"ok": True, "message": "URL de webhook valide (non déclenchée)."}
@@ -507,7 +507,7 @@ async def test_connector(plugin_id: str, config: dict, api_key: str) -> dict:
         url = str(config.get("base_url", "")).strip()
         if not url:
             return _missing("Endpoint MCP")
-        validation = validate_url_for_fetch(url)
+        validation = await asyncio.to_thread(validate_url_for_fetch, url)
         if not validation["safe"]:
             return {"ok": False, "message": "Endpoint refusé (SSRF)."}
         return {"ok": True, "message": "Endpoint MCP valide (négociation à la connexion)."}

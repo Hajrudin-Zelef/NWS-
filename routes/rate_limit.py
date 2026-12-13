@@ -94,12 +94,17 @@ def _get_rate_lock():
 
 
 def get_client_ip(request) -> str:
-    """IP reelle du client : X-Real-IP (pose par nginx), sinon peer direct."""
+    """IP reelle du client : X-Real-IP (pose par nginx), sinon peer direct.
+
+    Quand X-Forwarded-For est present, uvicorn (--proxy-headers) l'a deja
+    resolu en ne faisant confiance qu'a FORWARDED_ALLOW_IPS : le peer est
+    alors l'IP reelle et X-Real-IP, forgeable, est ignore.
+    """
     if request is None:
         return "unknown"
     peer = request.client.host if request.client else "unknown"
     cand = (request.headers.get("x-real-ip") or "").strip()
-    if cand:
+    if cand and not request.headers.get("x-forwarded-for"):
         try:
             if ipaddress.ip_address(peer).is_private:
                 return str(ipaddress.ip_address(cand))

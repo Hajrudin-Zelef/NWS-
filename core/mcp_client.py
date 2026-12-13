@@ -6,6 +6,7 @@ relayer `mcp_list_tools` / `mcp_call` vers un serveur installé.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any
@@ -25,7 +26,7 @@ class MCPClientError(Exception):
 
 
 async def _post(endpoint: str, token: str, payload: dict) -> Any:
-    validation = validate_url_for_fetch(endpoint)
+    validation = await asyncio.to_thread(validate_url_for_fetch, endpoint)
     if not validation["safe"]:
         raise MCPClientError(f"Endpoint bloqué (SSRF): {validation.get('reason', 'non sûr')}")
     parsed = urlparse(endpoint)

@@ -88,7 +88,7 @@ Un flag désactivé renvoie `403` (ou `402` si Premium/licence manque).
 
 | Action | Effet |
 |---|---|
-| Sauvegarder | Crée une archive tar.gz + SHA256 dans `backups/` |
+| Sauvegarder | Crée une archive tar.gz + SHA256 dans `data/backups/` |
 | Réindexer le corpus | Reconstruit l'index FTS5 |
 | Migrations | Affiche l'état et applique les migrations en attente (confirmation `MIGRER`) |
 | Vacuum | Compacte la base SQLite (confirmation `VACUUM`) |

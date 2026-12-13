@@ -66,15 +66,9 @@ def _read_env() -> dict[str, str]:
     """Lit le fichier .env et retourne un dict."""
     if not ENV_FILE.exists():
         return {}
-    env = {}
-    for line in ENV_FILE.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" in line:
-            key, _, value = line.partition("=")
-            env[key.strip()] = value.strip()
-    return env
+    from core.envfile import parse_env
+
+    return parse_env(ENV_FILE.read_text(encoding="utf-8"))
 
 
 def _write_env(data: dict[str, str]):
@@ -92,6 +86,7 @@ def _write_env(data: dict[str, str]):
         lines.append(f"{key}={value}")
     content = "\n".join(lines) + "\n"
     # Atomic write: temp file + os.replace
+    tmp_path: str | None = None
     try:
         ENV_FILE.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_path = tempfile.mkstemp(dir=ENV_FILE.parent, suffix=".tmp")
@@ -107,7 +102,7 @@ def _write_env(data: dict[str, str]):
         os.environ.update({k: str(v) for k, v in data.items()})
     except Exception as e:
         logger.error("Failed to write .env: %s", type(e).__name__)
-        if os.path.exists(tmp_path):
+        if tmp_path and os.path.exists(tmp_path):
             os.unlink(tmp_path)
         raise
 
@@ -201,22 +196,14 @@ async def check_auth(request: Request):
 
 @router.get("/admin/api/2fa/setup")
 async def setup_2fa(request: Request):
-    """Retourne les informations de setup 2FA (pas de secret exposed)."""
+    """Etat 2FA. L'URI otpauth (qui contient le secret) n'est remise qu'une
+    fois, a l'activation (POST /admin/security/2fa)."""
     token = auth_mod.require_admin_session(request)
     if not token:
         raise HTTPException(status_code=401, detail="Non authentifie")
     if not auth_mod.ADMIN_TOTP_SECRET:
         return {"enabled": False, "message": "2FA non configure"}
-    import pyotp
-    totp = pyotp.TOTP(auth_mod.ADMIN_TOTP_SECRET)
-    provisioning_uri = totp.provisioning_uri(
-        name=auth_mod.ADMIN_USER,
-        issuer_name="WebSearch Agent"
-    )
-    return {
-        "enabled": True,
-        "qr_url": provisioning_uri,
-    }
+    return {"enabled": True}
 
 
 # ============================================================================
@@ -284,12 +271,23 @@ async def get_env():
 
 @router.post("/admin/env", summary="Mettre a jour l'environnement", description="Ecrit les variables d'environnement dans le fichier .env.")
 async def set_env(request: Request):
+    from core.envfile import is_protected_key
+
     data = await request.json()
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="Objet JSON attendu")
     clean = {}
-    for key, value in data.items():
+    rejected: list[str] = []
+    for key, value in list(data.items()):
         # Validate key format
         if not re.match(r'^[A-Z][A-Z0-9_]{0,80}$', key):
             logger.warning("Invalid env key rejected: %s", key)
+            continue
+        # Auth/securite/processus : endpoints dedies ou deploiement uniquement.
+        if is_protected_key(key):
+            logger.warning("Protected env key rejected: %s", key)
+            rejected.append(key)
+            data.pop(key)
             continue
         # Reject masked values ("***", "...", "abcd***")
         if isinstance(value, str) and ("***" in value or "..." in value):
@@ -317,7 +315,7 @@ async def set_env(request: Request):
     if clean:
         _write_env(clean)
     saved = [k for k in data if k in KNOWN_KEYS or family(k) or k in clean]
-    return {"status": "ok", "saved": saved}
+    return {"status": "ok", "saved": saved, "rejected": rejected}
 
 
 @router.get("/admin/sources")
@@ -855,7 +853,7 @@ def get_logs_v2(
                 except (TypeError, ValueError):  # silent-ok: duree illisible
                     dur = None
             out.append({
-                "id": _lg_hl.sha1(line.encode("utf-8", "replace")).hexdigest()[:12],
+                "id": _lg_hl.sha1(line.encode("utf-8", "replace"), usedforsecurity=False).hexdigest()[:12],
                 "ts": ts,
                 "level": lvl,
                 "stream": stream,
@@ -1726,7 +1724,7 @@ async def update_settings(request: Request):
     if "developer" in changed and webhook:
         from core.ssrf import validate_url_for_fetch
 
-        validation = validate_url_for_fetch(webhook)
+        validation = await run_in_threadpool(validate_url_for_fetch, webhook)
         if not validation["safe"]:
             raise HTTPException(
                 status_code=400,
@@ -2208,7 +2206,7 @@ def _usage_summary(days: int = 30) -> dict:
                 "cost": 0.0, "llm_calls": 0, "llm_errors": 0, "by_model": []}
     cutoff = time.time() - max(1, int(days)) * 86400
     try:
-        conn = sqlite3.connect(path)
+        conn = sqlite3.connect(path, timeout=10)
         row = conn.execute(
             "SELECT COUNT(*), COALESCE(SUM(tokens_in),0), COALESCE(SUM(tokens_out),0), "
             "COALESCE(SUM(cost),0), COALESCE(SUM(llm_calls),0), COALESCE(SUM(llm_errors),0) "
@@ -2458,7 +2456,7 @@ async def update_developer(request: Request):
     # SSRF guard: valider l'URL webhook avant sauvegarde
     if data.get("webhook_url"):
         from core.ssrf import validate_url_for_fetch
-        validation = validate_url_for_fetch(data["webhook_url"])
+        validation = await run_in_threadpool(validate_url_for_fetch, data["webhook_url"])
         if not validation["safe"]:
             raise HTTPException(
                 status_code=400,
@@ -2648,29 +2646,33 @@ async def data_overview():
     import shutil
 
     data_dir = BASE_DIR / "data"
-    backups_dir = BASE_DIR / "backups"
     usage = shutil.disk_usage(data_dir if data_dir.exists() else BASE_DIR)
-    backups = sorted(backups_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True) if backups_dir.exists() else []
+    backups = _all_backups()
     last = None
     if backups:
         stat = backups[0].stat()
         last = {"name": backups[0].name, "ts": int(stat.st_mtime), "size_mb": round(stat.st_size / (1024 * 1024), 1)}
+    backups_size = sum(_dir_size(d) for d in _backup_dirs())
+    # data/backups est sous data/ : ne pas le compter deux fois.
+    inner_backups = sum(
+        _dir_size(d) for d in _backup_dirs() if d.resolve().is_relative_to(data_dir.resolve())
+    )
     return {
         "sizes": {
-            "data_mb": round(_dir_size(data_dir) / (1024 * 1024), 2),
+            "data_mb": round(max(0, _dir_size(data_dir) - inner_backups) / (1024 * 1024), 2),
             "logs_mb": round(_dir_size(data_dir / "logs") / (1024 * 1024), 2),
             "corpus_mb": round(_dir_size(BASE_DIR / "corpus") / (1024 * 1024), 2),
-            "backups_mb": round(_dir_size(backups_dir) / (1024 * 1024), 2),
+            "backups_mb": round(backups_size / (1024 * 1024), 2),
         },
         "disk": {"total_mb": usage.total // (1024 * 1024), "free_mb": usage.free // (1024 * 1024)},
         "last_backup": last,
-        "usage": _usage_summary(30),
+        "usage": await run_in_threadpool(_usage_summary, 30),
     }
 
 
 @router.get("/admin/data/usage", summary="Usage API et LLM")
 async def data_usage(days: int = 30):
-    return _usage_summary(days)
+    return await run_in_threadpool(_usage_summary, days)
 
 
 @router.post("/admin/data/import", summary="Importer conversations ou reglages")
@@ -2735,36 +2737,109 @@ async def purge_data(request: Request):
     return await run_in_threadpool(purge_older_than, days, dry)
 
 
-@router.post("/admin/data/backup", summary="Creer une sauvegarde")
-async def create_backup():
-    import hashlib
-    import tarfile
+_BACKUP_ITEMS = ("data/settings.json", "data/threads.db", "data/api_calls.db", "data/logs", "data/corpus-overlay")
 
-    backups_dir = BASE_DIR / "backups"
+
+def _backups_dir() -> Path:
+    """Dossier d'ecriture des sauvegardes : dans data/ (seul volume inscriptible
+    en Docker read_only et sous systemd ProtectSystem=strict)."""
+    custom = os.getenv("NWS_BACKUP_DIR", "").strip()
+    return Path(custom) if custom else BASE_DIR / "data" / "backups"
+
+
+def _backup_dirs() -> list[Path]:
+    """Dossiers lus : le courant, puis l'ancien BASE_DIR/backups (compatibilite)."""
+    dirs = [_backups_dir()]
+    legacy = BASE_DIR / "backups"
+    if legacy.resolve() != dirs[0].resolve():
+        dirs.append(legacy)
+    return [d for d in dirs if d.is_dir()]
+
+
+def _sha256_file(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _sqlite_snapshot(src: Path, dest: Path) -> None:
+    """Copie coherente d'une base vivante (WAL inclus) via l'API backup."""
+    import sqlite3
+
+    source = sqlite3.connect(f"file:{src}?mode=ro", uri=True, timeout=30)
+    try:
+        target = sqlite3.connect(dest)
+        try:
+            source.backup(target)
+        finally:
+            target.close()
+    finally:
+        source.close()
+
+
+def _create_backup_sync() -> dict:
+    import tarfile
+    import tempfile
+
+    backups_dir = _backups_dir()
     backups_dir.mkdir(parents=True, exist_ok=True)
-    name = f"backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    name = f"backup-{stamp}.tar.gz"
+    n = 1
+    while (backups_dir / name).exists():  # deux sauvegardes dans la meme seconde
+        n += 1
+        name = f"backup-{stamp}-{n}.tar.gz"
     path = backups_dir / name
-    with tarfile.open(path, "w:gz") as tar:
-        for rel in ("data/settings.json", "data/threads.db", "data/api_calls.db", "data/logs", "data/corpus-overlay"):
-            item = BASE_DIR / rel
-            if item.exists():
-                tar.add(item, arcname=rel)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    tmp_archive = backups_dir / f".{name}.part"
+    with tempfile.TemporaryDirectory(prefix="nws-backup-") as staging:
+        try:
+            with tarfile.open(tmp_archive, "w:gz") as tar:
+                for rel in _BACKUP_ITEMS:
+                    item = BASE_DIR / rel
+                    if not item.exists():
+                        continue
+                    if item.suffix == ".db" and item.is_file():
+                        snap = Path(staging) / item.name
+                        _sqlite_snapshot(item, snap)
+                        tar.add(snap, arcname=rel)
+                    else:
+                        tar.add(item, arcname=rel)
+            os.replace(tmp_archive, path)
+        finally:
+            if tmp_archive.exists():
+                tmp_archive.unlink()
+    os.chmod(path, 0o600)
+    digest = _sha256_file(path)
     (backups_dir / f"{name}.sha256").write_text(digest, encoding="utf-8")
     return {"status": "ok", "name": name,
             "size_mb": round(path.stat().st_size / (1024 * 1024), 1), "sha256": digest}
 
 
+@router.post("/admin/data/backup", summary="Creer une sauvegarde")
+async def create_backup():
+    return await run_in_threadpool(_create_backup_sync)
+
+
 def _backup_path(name: str) -> Path:
     if not name.endswith(".tar.gz") or "/" in name or "\\" in name or ".." in name:
         raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
-    root = (BASE_DIR / "backups").resolve()
-    target = (root / name).resolve()
-    if target.parent != root:
-        raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
-    if not target.is_file():
-        raise HTTPException(status_code=404, detail="Sauvegarde introuvable.")
-    return target
+    for directory in _backup_dirs():
+        root = directory.resolve()
+        target = (root / name).resolve()
+        if target.parent != root:
+            raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
+        if target.is_file():
+            return target
+    raise HTTPException(status_code=404, detail="Sauvegarde introuvable.")
+
+
+def _all_backups() -> list[Path]:
+    items = [p for d in _backup_dirs() for p in d.glob("*.tar.gz")]
+    return sorted(items, key=lambda p: p.stat().st_mtime, reverse=True)
 
 
 @router.get("/admin/data/backups/{name}", summary="Telecharger une sauvegarde")
@@ -2773,47 +2848,47 @@ async def download_backup(name: str):
     return FileResponse(path, media_type="application/gzip", filename=name)
 
 
-@router.post("/admin/data/backups/{name}/restore", summary="Preparer une restauration")
-async def stage_backup_restore(name: str, request: Request):
-    await _confirm(request, "RESTAURER")
-    import hashlib
+def _stage_restore_sync(path: Path) -> tuple[Path, list[str]]:
     import tarfile
 
-    path = _backup_path(name)
     sidecar = path.with_name(f"{path.name}.sha256")
     if sidecar.is_file():
         expected = sidecar.read_text(encoding="utf-8").strip()
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if expected and actual != expected:
+        if expected and _sha256_file(path) != expected:
             raise HTTPException(status_code=400, detail="Checksum de sauvegarde invalide.")
     dest = BASE_DIR / "data" / f"restore-{time.strftime('%Y%m%d-%H%M%S')}"
-    dest.mkdir(parents=True, exist_ok=True)
     with tarfile.open(path, "r:gz") as tar:
         members = tar.getmembers()
         for member in members:
             parts = Path(member.name).parts
             if member.name.startswith("/") or ".." in parts:
                 raise HTTPException(status_code=400, detail="Archive non sure.")
+        dest.mkdir(parents=True, exist_ok=True)
         tar.extractall(dest, members=members, filter="data")
+    return dest, [member.name for member in members]
+
+
+@router.post("/admin/data/backups/{name}/restore", summary="Preparer une restauration")
+async def stage_backup_restore(name: str, request: Request):
+    await _confirm(request, "RESTAURER")
+    path = _backup_path(name)
+    dest, members = await run_in_threadpool(_stage_restore_sync, path)
     log_event(logger, "data.restore.staged", backup=name, dest=str(dest.relative_to(BASE_DIR)))
     return {
         "status": "staged",
         "backup": name,
         "path": str(dest.relative_to(BASE_DIR)),
-        "files": [member.name for member in members][:50],
+        "files": members[:50],
         "message": "Restauration preparee hors ligne. Arreter le service avant de remplacer data/.",
     }
 
 
 @router.get("/admin/data/backups", summary="Lister les sauvegardes")
 async def list_backups():
-    backups_dir = BASE_DIR / "backups"
-    if not backups_dir.exists():
-        return {"backups": []}
     out = []
-    for path in sorted(backups_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True)[:50]:
+    for path in _all_backups()[:50]:
         stat = path.stat()
-        sidecar = backups_dir / f"{path.name}.sha256"
+        sidecar = path.with_name(f"{path.name}.sha256")
         out.append({
             "name": path.name,
             "ts": int(stat.st_mtime),
@@ -2880,20 +2955,28 @@ async def purge_logs(request: Request):
     return {"status": "ok", "client_logs": removed, "files": files, "backup": backup.get("name")}
 
 
+def _clear_api_usage() -> int:
+    """Vide api_calls/api_spans (bloquant : appeler hors boucle)."""
+    import sqlite3
+
+    path = BASE_DIR / "data" / "api_calls.db"
+    if not path.exists():
+        return 0
+    conn = sqlite3.connect(path, timeout=10)
+    try:
+        removed = conn.execute("DELETE FROM api_calls").rowcount
+        conn.execute("DELETE FROM api_spans")
+        conn.commit()
+        return removed
+    finally:
+        conn.close()
+
+
 @router.post("/admin/danger/reset-usage", summary="Reinitialiser l'usage")
 async def reset_usage(request: Request):
     await _confirm(request)
     backup = await _danger_backup("reset-usage")
-    import sqlite3
-
-    path = BASE_DIR / "data" / "api_calls.db"
-    removed = 0
-    if path.exists():
-        conn = sqlite3.connect(path)
-        removed = conn.execute("DELETE FROM api_calls").rowcount
-        conn.execute("DELETE FROM api_spans")
-        conn.commit()
-        conn.close()
+    removed = await run_in_threadpool(_clear_api_usage)
     deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
     if deepsearch.exists():
         deepsearch.write_text("", encoding="utf-8")
@@ -2999,8 +3082,6 @@ async def danger_reset_db(request: Request):
 async def factory_reset(request: Request):
     await _confirm(request)
     backup = await _danger_backup("factory-reset")
-    import sqlite3
-
     import clients as clients_mod
     from sqlalchemy import delete
 
@@ -3008,20 +3089,18 @@ async def factory_reset(request: Request):
     from infra.models import ClientLog
     from infra.repositories.threads import delete_all
 
-    delete_all()
-    with session_scope() as session:
-        session.execute(delete(ClientLog))
-    removed_clients = 0
-    for item in clients_mod.list_clients(include_inactive=True):
-        if clients_mod.delete_client(item["id"]):
-            removed_clients += 1
-    path = BASE_DIR / "data" / "api_calls.db"
-    if path.exists():
-        conn = sqlite3.connect(path)
-        conn.execute("DELETE FROM api_calls")
-        conn.execute("DELETE FROM api_spans")
-        conn.commit()
-        conn.close()
+    def _wipe() -> int:
+        delete_all()
+        with session_scope() as session:
+            session.execute(delete(ClientLog))
+        removed = 0
+        for item in clients_mod.list_clients(include_inactive=True):
+            if clients_mod.delete_client(item["id"]):
+                removed += 1
+        _clear_api_usage()
+        return removed
+
+    removed_clients = await run_in_threadpool(_wipe)
     deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
     if deepsearch.exists():
         deepsearch.write_text("", encoding="utf-8")
@@ -3097,10 +3176,7 @@ async def diagnostic(request: Request):
 
     data_dir = BASE_DIR / "data"
     usage = shutil.disk_usage(data_dir if data_dir.is_dir() else BASE_DIR)
-    backups = []
-    backup_dir = BASE_DIR / "backups"
-    if backup_dir.is_dir():
-        backups = sorted(backup_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True)
+    backups = _all_backups()
     last = None
     if backups:
         newest = backups[0]

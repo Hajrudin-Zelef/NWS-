@@ -69,7 +69,7 @@ class SearchResponseCache:
 
     def _make_key(self, query: str, max_results: int, time_range: str | None) -> str:
         normalized = query.lower().strip()
-        return hashlib.md5(f"{normalized}|{max_results}|{time_range or ''}".encode()).hexdigest()
+        return hashlib.md5(f"{normalized}|{max_results}|{time_range or ''}".encode(), usedforsecurity=False).hexdigest()
 
     def _is_expired(self, entry: dict) -> bool:
         return time.time() > entry.get("expires_at", 0)
@@ -140,7 +140,7 @@ def _search_cache_key(
     """
     normalized = query.lower().strip()
     raw = f"{normalized}|{max_results}|{time_range or ''}|{include}|{exclude}|{group}|{enrich}"
-    return hashlib.md5(raw.encode()).hexdigest()
+    return hashlib.md5(raw.encode(), usedforsecurity=False).hexdigest()
 
 
 search_cache = SearchResponseCache(max_entries=1000, ttl_seconds=60)

@@ -121,7 +121,7 @@ async def _fetch_and_extract(url: str) -> dict | None:
         return None
 
     # Validation SSRF avant fetch — resout le DNS une seule fois
-    validation = _validate_url_for_fetch(url)
+    validation = await asyncio.to_thread(_validate_url_for_fetch, url)
     if not validation["safe"]:
         logger.warning("SSRF blocked: %s — %s", url, validation["reason"])
         return None
@@ -150,7 +150,7 @@ async def _fetch_and_extract(url: str) -> dict | None:
                 if resp.status in (301, 302, 303, 307, 308):
                     redirect_url = resp.headers.get("Location", "")
                     if redirect_url:
-                        redirect_validation = _validate_url_for_fetch(redirect_url)
+                        redirect_validation = await asyncio.to_thread(_validate_url_for_fetch, redirect_url)
                         if not redirect_validation["safe"]:
                             logger.warning("SSRF blocked redirect: %s -> %s — %s",
                                            url, redirect_url, redirect_validation["reason"])

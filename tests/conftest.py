@@ -145,3 +145,24 @@ def _premium_license_for_tests(request, monkeypatch):
         "v": 3,
     }
     monkeypatch.setattr(premium_license, "license_payload", lambda: payload)
+
+
+# Tests hermetiques : `example.com` resout vers une IP publique fixe, sans DNS
+# reel (CI/conteneurs hors-ligne). Les autres noms passent au resolveur systeme.
+_HERMETIC_HOSTS = {"example.com": "93.184.215.14"}
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_dns(monkeypatch):
+    import socket
+
+    real = socket.getaddrinfo
+
+    def fake(host, *args, **kwargs):
+        ip = _HERMETIC_HOSTS.get(str(host).lower().rstrip("."))
+        if ip is None:
+            return real(host, *args, **kwargs)
+        port = args[0] if args else kwargs.get("port") or 0
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port or 0))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake)

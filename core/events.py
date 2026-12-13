@@ -119,7 +119,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
         return
 
     max_attempts = _max_attempts()
-    validation = validate_url_for_fetch(url)
+    validation = await asyncio.to_thread(validate_url_for_fetch, url)
     if not validation["safe"]:
         logger.warning(
             "Webhook %s blocked (SSRF): %s — %s",
@@ -161,7 +161,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
                 if status in (301, 302, 303, 307, 308):
                     if not location:
                         return
-                    redirect_validation = validate_url_for_fetch(location)
+                    redirect_validation = await asyncio.to_thread(validate_url_for_fetch, location)
                     if not redirect_validation["safe"]:
                         logger.warning(
                             "Webhook %s blocked redirect: %s -> %s — %s",
@@ -200,7 +200,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
 
 async def send_test_webhook(url: str, secret: str = "") -> dict:
     """Envoie un evenement de test unique et retourne le statut."""
-    validation = validate_url_for_fetch(url)
+    validation = await asyncio.to_thread(validate_url_for_fetch, url)
     if not validation["safe"]:
         return {"ok": False, "message": f"URL refusee (SSRF): {validation.get('reason', 'non sure')}"}
     payload = {"event": "webhook.test", "timestamp": time.time(), "data": {"message": "Test NWS"}}

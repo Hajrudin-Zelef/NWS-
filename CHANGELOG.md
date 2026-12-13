@@ -6,6 +6,51 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### Durcissement — audit stabilité / Linux / sécurité (2026-12)
+
+**Sécurité**
+- IP client non usurpable : uvicorn ne fait plus confiance à `X-Forwarded-For`
+  depuis `*` (`FORWARDED_ALLOW_IPS` = réseaux privés), port 4500 publié sur
+  `127.0.0.1` (`NWS_BIND_ADDR`), Nginx transmet `$remote_addr`, `X-Real-IP`
+  ignoré si `X-Forwarded-For` est présent ; `limit_req` sur le login admin.
+- `POST /admin/env` refuse les clés d'auth/sécurité et les variables du
+  processus (`rejected` dans la réponse) ; `data/.env` n'applique plus
+  `PATH`/`LD_*`/`PYTHON*` au démarrage ; guillemets retirés à la lecture.
+- Dépendances : aiohttp 3.14.5, cryptography 51.0.1, PyJWT 2.15.1,
+  lxml_html_clean 0.4.7, urllib3 2.8.0, multidict 6.9.1, filelock 4.3.0,
+  yarl 1.25.1 (`pip-audit` : 0 vulnérabilité connue).
+- SSRF : refus de toute IP non globale (multicast, réservé, NAT64, 6to4…).
+- `GET /admin/api/2fa/setup` ne renvoie plus l'URI otpauth (secret).
+- Pages `test-pwa.html` / `diag-pwa.html` derrière la session admin.
+- Liste de mots de passe triviaux élargie (refus en production).
+
+**Stabilité**
+- Plug-ins code, résolution DNS SSRF, sauvegardes, reset usage/usine et
+  résumé d'usage exécutés hors boucle d'événements.
+- Repli cache sur panne Redis (`logger` manquant → `NameError`).
+- Clé CSRF partagée entre workers (`data/csrf.key` ou Redis) ; `JWT_SECRET`
+  généré une seule fois sous verrou ; anti brute-force login partagé (Redis)
+  et borné en mémoire.
+- Sauvegardes UI dans `data/backups/` (`NWS_BACKUP_DIR`), copie SQLite
+  cohérente, nom unique, hash en flux ; l'ancien `backups/` reste lu.
+- Migration du mot de passe legacy atomique et tolérante au `.env` en
+  lecture seule (plus de crash-loop systemd).
+- Corps de requête chunked lu en flux et coupé à la limite ; limite de
+  512 Kio pour `/admin/code-plugins/install`.
+- tiktoken chargé paresseusement, encodage embarqué dans l'image.
+- `UVICORN_LIMIT_CONCURRENCY=400` (au lieu de 100), healthcheck compose en
+  `127.0.0.1`, images SearXNG/Nginx épinglées par digest.
+- `sqlite3.connect` avec `timeout` dans l'admin et la rétention.
+
+**Linux**
+- Unité systemd : `PrivateDevices`, `ProtectKernel*`, `ProtectControlGroups`,
+  `CapabilityBoundingSet=`, `RestrictAddressFamilies`, `UMask=0077`…,
+  `MemoryMax=1G`, suppression d'`ExecReload` (SIGHUP arrêtait uvicorn).
+- `install.sh` : `pipefail`, script Docker en `mktemp`, Docker Compose vérifié
+  par SHA-256 (nom d'asset en minuscules).
+- Hash non cryptographiques en `usedforsecurity=False` (compatibles FIPS).
+- Tests hermétiques (DNS simulé pour `example.com`, test chmod sauté en root).
+
 ### P4.9 — RGPD par client
 
 - `GET /admin/clients/{id}/gdpr-export` : app, conversations, logs, appels API

@@ -369,7 +369,7 @@ au rafraîchissement du navigateur.
   **nom de l'assistant**.
 - **Apparence** : thème, taille de police, animations, largeur des messages.
 - **Compte** : mot de passe, sessions actives.
-- **Sécurité** : 2FA avec secret TOTP affiché à l'activation.
+- **Sécurité** : 2FA avec secret TOTP affiché **uniquement** à l'activation (jamais relu ensuite).
 - **Danger** : déconnexion globale, réinitialisation des préférences.
 - Les sections Premium sont masquées, avec une carte d'upsell.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 
@@ -59,7 +60,7 @@ async def install_code_plugin(request: Request):
     if not isinstance(manifest, dict) or not isinstance(code, str):
         raise HTTPException(status_code=400, detail="manifest et code requis")
     try:
-        return code_plugins.install(manifest, code)
+        return await asyncio.to_thread(code_plugins.install, manifest, code)
     except CodePluginError as exc:  # silent-ok: converti en HTTPException
         _fail(exc)
 
@@ -68,7 +69,7 @@ async def install_code_plugin(request: Request):
 async def delete_code_plugin(plugin_id: str):
     _require_premium()
     try:
-        code_plugins.delete(plugin_id)
+        await asyncio.to_thread(code_plugins.delete, plugin_id)
     except CodePluginError as exc:  # silent-ok: converti en HTTPException
         _fail(exc)
     return {"status": "deleted", "plugin": plugin_id}
@@ -79,6 +80,7 @@ async def run_code_plugin(plugin_id: str, request: Request):
     _require_premium()
     body = await request.json()
     try:
-        return code_plugins.run(plugin_id, (body or {}).get("input"))
+        # Popen + communicate (<= 15 s) : hors boucle pour ne pas geler le serveur.
+        return await asyncio.to_thread(code_plugins.run, plugin_id, (body or {}).get("input"))
     except CodePluginError as exc:  # silent-ok: converti en HTTPException
         _fail(exc)
