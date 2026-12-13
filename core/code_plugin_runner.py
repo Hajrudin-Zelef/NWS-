@@ -7,7 +7,12 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import resource
 import sys
+
+MAX_MEMORY_BYTES = 256 * 1024 * 1024
+MAX_FILE_BYTES = 10 * 1024 * 1024
+MAX_CPU_SECONDS = 6
 
 
 def _fail(message: str) -> None:
@@ -15,7 +20,16 @@ def _fail(message: str) -> None:
     sys.stdout.flush()
 
 
+def _apply_limits() -> None:
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
+    resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    resource.setrlimit(resource.RLIMIT_NPROC, (32, 32))
+
+
 def main() -> None:
+    _apply_limits()
     if len(sys.argv) != 2:
         _fail("chemin du plug-in manquant")
         return

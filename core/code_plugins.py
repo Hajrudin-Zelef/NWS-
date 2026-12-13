@@ -25,7 +25,6 @@ import json
 import logging
 import os
 import re
-import resource
 import shutil
 import signal
 import subprocess
@@ -274,14 +273,6 @@ def isolation() -> dict:
     }
 
 
-def _limits() -> None:
-    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
-    resource.setrlimit(resource.RLIMIT_CPU, (int(DEFAULT_TIMEOUT) + 1, int(DEFAULT_TIMEOUT) + 1))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
-    resource.setrlimit(resource.RLIMIT_NPROC, (32, 32))
-
-
 def _parse_output(stdout: str) -> Any:
     lines = [line for line in (stdout or "").splitlines() if line.strip()]
     if not lines:
@@ -342,7 +333,6 @@ def run(plugin_id: str, payload: Any, timeout: float = DEFAULT_TIMEOUT) -> dict:
                 stderr=subprocess.PIPE,
                 text=True,
                 start_new_session=True,
-                preexec_fn=_limits,
             )
         except OSError as exc:
             raise CodePluginError(f"Execution impossible: {exc}", 500) from exc
