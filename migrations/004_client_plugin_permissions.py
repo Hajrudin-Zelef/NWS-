@@ -14,6 +14,7 @@ from sqlalchemy import inspect, text
 logger = logging.getLogger("websearch-agent.migrations")
 
 PLUGIN_SCOPES = ("connector:read", "mcp:tools")
+ALEMBIC_HEAD = "b7c1d2e3f4a5"
 
 
 def _add_column(conn, columns: set[str], name: str) -> None:
@@ -35,6 +36,15 @@ def migrate_004_client_plugin_permissions() -> None:
 
     columns = {column["name"] for column in inspector.get_columns("clients")}
     with engine.begin() as conn:
+        if "alembic_version" in inspector.get_table_names():
+            version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
+            if version and version != ALEMBIC_HEAD:
+                logger.info(
+                    "Migration 004 deleguee a Alembic (version %s -> %s)",
+                    version,
+                    ALEMBIC_HEAD,
+                )
+                return
         _add_column(conn, columns, "allowed_plugins")
         _add_column(conn, columns, "allowed_tools")
 

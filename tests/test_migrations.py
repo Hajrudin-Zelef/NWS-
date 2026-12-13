@@ -86,3 +86,35 @@ def test_migration_004_adds_columns_and_scopes(tmp_path, monkeypatch):
     scopes = json.loads(raw)
     assert scopes.count("connector:read") == 1
     assert scopes.count("mcp:tools") == 1
+
+
+def test_migration_004_defers_to_alembic_when_versioned(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, inspect, text
+
+    import infra.db
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'alembic.db'}")
+    with engine.begin() as conn:
+        conn.execute(
+            text("CREATE TABLE clients (id TEXT PRIMARY KEY, scopes TEXT NOT NULL DEFAULT '[]')")
+        )
+        conn.execute(
+            text("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY)")
+        )
+        conn.execute(
+            text("INSERT INTO alembic_version (version_num) VALUES ('9a1b2c3d4e5f')")
+        )
+
+    monkeypatch.setattr(infra.db, "get_engine", lambda url=None: engine)
+    module = registry._load_module(
+        {
+            "version": 4,
+            "file": "004_client_plugin_permissions.py",
+            "func": "migrate_004_client_plugin_permissions",
+        }
+    )
+    module.migrate_004_client_plugin_permissions()
+
+    columns = {column["name"] for column in inspect(engine).get_columns("clients")}
+    assert "allowed_plugins" not in columns
+    assert "allowed_tools" not in columns

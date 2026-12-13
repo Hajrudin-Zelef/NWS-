@@ -6,7 +6,7 @@
 
 ## 1. Migrations SQLite
 
-Deux migrations sont exécutées au démarrage. Leur application est enregistrée
+Les migrations applicatives sont exécutées au démarrage. Leur application est enregistrée
 dans `data/schema_version.json` par `migrations/registry.py` ; `scripts/migrate.py
 --status` affiche l'état, `scripts/migrate.py` applique les migrations en attente
 (utilisé par `scripts/upgrade.sh`).
@@ -25,6 +25,13 @@ dans `data/schema_version.json` par `migrations/registry.py` ; `scripts/migrate.
 - Mappe certains noms de clients vers `standard` ou `unlimited`.
 - Réaligne le `rate_limit` correspondant.
 - Idempotente, mais réappliquée à chaque démarrage : elle peut écraser un changement de plan effectué dans l'admin sur ces clients nommés.
+
+### `004_client_plugin_permissions.py`
+
+- Ajoute `allowed_plugins` et `allowed_tools` sur `clients` (listes JSON).
+- Accorde les scopes `connector:read` et `mcp:tools` aux clients existants.
+- Idempotente. Si la base est déjà gérée par Alembic, la migration délègue
+  l'ajout des colonnes à la révision `b7c1d2e3f4a5` pour éviter un doublon.
 
 ---
 
@@ -139,6 +146,7 @@ alembic revision --autogenerate -m "..."   # nouvelle migration après un change
 alembic current                            # version appliquée
 ```
 
-Les migrations SQLite historiques `002`/`003` restent prises en charge pour les
-anciennes installations (mode Simple) ; Alembic devient la référence pour les
-évolutions de schéma. Tests dédiés : `tests/test_alembic.py`.
+Les migrations SQLite historiques `002`/`003`/`004` restent prises en charge
+pour les anciennes installations (mode Simple) ; Alembic devient la référence
+pour les évolutions de schéma. Tests dédiés : `tests/test_alembic.py` et
+`tests/test_migrations.py`.
