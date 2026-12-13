@@ -372,3 +372,25 @@ body.nws-auth > * { position: relative; z-index: 1; }
     color: #ffffff !important;
     border-color: #3f3f46 !important;
 }
+
+/* Sidebar = meme noir que le topbar (pas noir pur). */
+.sidebar, .premium-sidebar {
+    --bg-sidebar: var(--nws-topbar) !important;
+    background: var(--nws-topbar) !important;
+    border-right-color: var(--nws-line) !important;
+}
+html[data-theme="light"] .sidebar, html[data-theme="light"] .premium-sidebar {
+    --nws-group: #333333 !important;
+    --nws-line: #4a4a4a !important;
+    --bg-hover: #484848 !important;
+    --nws-active: #505050 !important;
+}
+html[data-theme="dark"] .sidebar, html[data-theme="dark"] .premium-sidebar {
+    --nws-group: #1a1a1a !important;
+    --nws-line: #2b2b2b !important;
+    --bg-hover: #262626 !important;
+    --nws-active: #303030 !important;
+}
+.sidebar .btn-premium, .premium-sidebar .btn-premium {
+    background: transparent !important;
+}
