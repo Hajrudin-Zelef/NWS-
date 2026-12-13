@@ -2251,6 +2251,57 @@ async def get_developer(request: Request):
     return _developer_payload(request)
 
 
+@router.get("/admin/developer/requests", summary="Dernieres requetes API")
+async def get_recent_requests(limit: int = Query(50, ge=1, le=200)):
+    from clients import list_recent_logs
+
+    return {"requests": await run_in_threadpool(list_recent_logs, limit)}
+
+
+@router.post("/admin/developer/playground", summary="Playground API en lecture")
+async def api_playground(request: Request):
+    body = await request.json()
+    path = str((body or {}).get("path") or "/health").strip()
+    allowed = {"/health", "/search", "/datasets", "/metrics"}
+    if path not in allowed:
+        raise HTTPException(status_code=400, detail="Endpoint non autorise.")
+    params: dict = {}
+    if path == "/search":
+        query = str((body or {}).get("query") or "").strip()
+        if not query:
+            raise HTTPException(status_code=400, detail="query requise pour /search.")
+        try:
+            max_results = max(1, min(int((body or {}).get("max_results") or 5), 10))
+        except (TypeError, ValueError):  # silent-ok: valeur invalide -> defaut
+            max_results = 5
+        params = {"q": query, "max_results": max_results}
+
+    import httpx
+
+    headers = {}
+    cookie = request.headers.get("cookie")
+    if cookie:
+        headers["cookie"] = cookie
+    started = time.perf_counter()
+    try:
+        transport = httpx.ASGITransport(app=request.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://playground") as client:
+            response = await client.get(path, params=params, headers=headers, timeout=30.0)
+    except Exception as exc:
+        logger.warning("playground %s echoue: %s", path, type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Playground indisponible.") from exc
+
+    latency = round((time.perf_counter() - started) * 1000)
+    log_event(logger, "developer.playground", path=path, status=response.status_code)
+    return {
+        "ok": response.status_code < 400,
+        "status": response.status_code,
+        "path": path,
+        "latency_ms": latency,
+        "body": response.text[:4000],
+    }
+
+
 @router.get("/admin/developer/migrations", summary="Etat des migrations")
 async def get_migrations():
     return _migrations_status()

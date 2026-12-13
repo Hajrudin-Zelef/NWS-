@@ -6,6 +6,13 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.6 — Playground et inspecteur API
+
+- Playground admin en lecture : `/health`, `/search`, `/datasets`, `/metrics`,
+  avec statut, latence et corps tronqué.
+- Inspecteur des dernières requêtes API (méthode, endpoint, client, statut,
+  latence, modèles).
+
 ### P4.5 — Développeur enrichi
 
 - Carte **Clés & providers** : clés configurées, état des providers, valeurs

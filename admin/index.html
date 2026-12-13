@@ -2433,6 +2433,31 @@
                                     </div>
                                 </div>
                                 <div id="developer-api-examples" class="settings-form-hint"></div>
+                                <div class="settings-form-group" style="margin-top:var(--sp-4)">
+                                    <label class="settings-form-label">Playground (lecture)</label>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                        <select id="developer-playground-path" class="settings-form-select" style="width:160px" onchange="playgroundEndpointChanged()">
+                                            <option value="/health">/health</option>
+                                            <option value="/search">/search</option>
+                                            <option value="/datasets">/datasets</option>
+                                            <option value="/metrics">/metrics</option>
+                                        </select>
+                                        <input id="developer-playground-query" class="settings-form-input" style="display:none;flex:1;min-width:180px" placeholder="Requete">
+                                        <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="runPlayground(this)">Envoyer</button>
+                                    </div>
+                                    <pre id="developer-playground-result" class="developer-pre">Aucun appel.</pre>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Dernieres requetes</div>
+                                        <div class="settings-card-desc">Inspecteur des appels API recents</div>
+                                    </div>
+                                </div>
+                                <div id="developer-requests" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDeveloperRequests(this)">Rafraichir</button>
                             </div>
 
                             <div class="settings-card">

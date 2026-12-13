@@ -388,6 +388,15 @@ def get_client_logs(client_id: str, limit: int = 50) -> list[dict]:
         return [_log_to_dict(r) for r in rows]
 
 
+def list_recent_logs(limit: int = 50) -> list[dict]:
+    """Derniers appels toutes apps confondues (inspecteur admin)."""
+    with session_scope() as session:
+        rows = session.execute(
+            select(ClientLog).order_by(ClientLog.timestamp.desc()).limit(max(1, min(limit, 200)))
+        ).scalars()
+        return [_log_to_dict(row) for row in rows]
+
+
 def get_last_client_log(client_id: str, endpoint: str) -> dict | None:
     """Dernier log pour un client/endpoint (tests, diagnostic)."""
     with session_scope() as session:

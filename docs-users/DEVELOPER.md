@@ -77,7 +77,9 @@ Un flag désactivé renvoie `403` (ou `402` si Premium/licence manque).
 - **Limites effectives** : concurrence LLM, attente, rate-limit par défaut,
   timeouts outils et synthèse (lecture seule).
 - **Système** : version, commit, mode de base, état Redis, uptime.
-- **API** : liens OpenAPI/Docs (si activés) et exemples cURL.
+- **API** : liens OpenAPI/Docs (si activés), exemples cURL, **playground**
+  en lecture (`/health`, `/search`, `/datasets`, `/metrics`) et **inspecteur**
+  des dernières requêtes.
 - **Rafraîchir** relit l'état courant.
 
 ---
@@ -110,6 +112,8 @@ La sauvegarde complète et la purge sont détaillées dans [DATA](./DATA.md).
 | `GET` | `/admin/developer/migrations` | État des migrations |
 | `POST` | `/admin/developer/migrations/apply` | Appliquer (confirmation `MIGRER`) |
 | `POST` | `/admin/developer/vacuum` | Vacuum SQLite (confirmation `VACUUM`) |
+| `GET` | `/admin/developer/requests` | Dernières requêtes API (inspecteur) |
+| `POST` | `/admin/developer/playground` | Appel interne en lecture (health/search/datasets/metrics) |
 
 ---
 

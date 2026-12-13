@@ -76,3 +76,33 @@ def test_vacuum_sqlite():
     assert body["ok"] is True
     assert body["after_bytes"] >= 0
     clients.delete_client(created["id"])
+
+
+def test_playground_health():
+    client = _client()
+    response = _post(client, "/admin/developer/playground", json={"path": "/health"})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["ok"] is True
+    assert body["status"] == 200
+    assert "status" in body["body"]
+
+
+def test_playground_rejects_unknown_path():
+    client = _client()
+    response = _post(client, "/admin/developer/playground", json={"path": "/admin/danger/reset"})
+    assert response.status_code == 400
+
+
+def test_playground_search_requires_query():
+    client = _client()
+    response = _post(client, "/admin/developer/playground", json={"path": "/search"})
+    assert response.status_code == 400
+
+
+def test_recent_requests_endpoint():
+    client = _client()
+    _csrf(client)
+    response = client.get("/admin/developer/requests?limit=5")
+    assert response.status_code == 200
+    assert isinstance(response.json().get("requests"), list)

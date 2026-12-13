@@ -472,7 +472,67 @@ async function loadDeveloper() {
             migEl.textContent = `Migrations appliquees : ${(mig.applied || []).join(', ') || '—'} · en attente : ${(mig.pending || []).join(', ') || 'aucune'} · Alembic : ${mig.alembic || '—'}`;
         }
         loadDeveloperKeys();
+        loadDeveloperRequests();
     } catch (e) { console.error('[settings.js]', e); }
+}
+
+function playgroundEndpointChanged() {
+    const path = document.getElementById('developer-playground-path')?.value;
+    const query = document.getElementById('developer-playground-query');
+    if (query) query.style.display = path === '/search' ? 'block' : 'none';
+}
+
+async function runPlayground(btn) {
+    const path = document.getElementById('developer-playground-path')?.value || '/health';
+    const query = document.getElementById('developer-playground-query')?.value || '';
+    const out = document.getElementById('developer-playground-result');
+    if (btn) btn.disabled = true;
+    if (out) out.textContent = 'Appel en cours...';
+    try {
+        const payload = { path };
+        if (path === '/search') payload.query = query;
+        const data = await api('/admin/developer/playground', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+        if (out) {
+            out.textContent = `HTTP ${data.status} · ${data.latency_ms} ms\n\n${data.body || ''}`;
+        }
+    } catch (e) {
+        if (out) out.textContent = `Echec · ${e.message || 'erreur'}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function loadDeveloperRequests(btn) {
+    const host = document.getElementById('developer-requests');
+    if (!host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/developer/requests?limit=50');
+        const rows = data.requests || [];
+        if (!rows.length) {
+            host.textContent = 'Aucune requete enregistree.';
+            return;
+        }
+        host.innerHTML = rows.map((r) => {
+            const status = r.status_code || 0;
+            const badge = status >= 500 ? 'error' : status >= 400 ? 'warning' : 'success';
+            const when = r.timestamp ? new Date(r.timestamp * 1000).toLocaleTimeString() : '—';
+            return `<div class="code-plugin-row">
+                <div>
+                    <div><strong>${escapeHtml(r.method || 'GET')} ${escapeHtml(r.endpoint || '')}</strong></div>
+                    <div class="input-hint">${escapeHtml(r.client_id || 'anonyme')} · ${when} · ${r.response_time_ms || 0} ms${r.models_used ? ' · ' + escapeHtml(r.models_used) : ''}</div>
+                </div>
+                <div><span class="status-badge ${badge}">${status || '—'}</span></div>
+            </div>`;
+        }).join('');
+    } catch (e) {
+        host.textContent = 'Requetes indisponibles.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function loadDeveloperKeys(btn) {
