@@ -25,6 +25,8 @@ AVAILABLE_SCOPES = {
     "read": "Lire les conversations et rechercher",
     "write": "Envoyer des messages et creer des threads",
     "admin": "Gerer les settings, clients et administration",
+    "connector:read": "Utiliser les connecteurs installes",
+    "mcp:tools": "Appeler les serveurs MCP installes",
 }
 DEFAULT_SCOPES = ["read", "write"]
 DEFAULT_RATE_LIMIT = 30
@@ -76,6 +78,8 @@ def _client_to_dict(client: Client) -> dict:
         "daily_request_cap": client.daily_request_cap or 0,
         "allowed_models": _json_list(client.allowed_models),
         "allowed_sources": _json_list(client.allowed_sources),
+        "allowed_plugins": _json_list(client.allowed_plugins),
+        "allowed_tools": _json_list(client.allowed_tools),
     }
 
 
@@ -135,6 +139,10 @@ def create_client(
         "created_at": now,
         "active": True,
         "request_count": 0,
+        "allowed_models": [],
+        "allowed_sources": [],
+        "allowed_plugins": [],
+        "allowed_tools": [],
     }
 
 
@@ -279,19 +287,26 @@ def _clean_list(values: list[str] | None, label: str) -> list[str]:
 
 def update_client_restrictions(
     client_id: str,
-    allowed_models: list[str] | None,
-    allowed_sources: list[str] | None,
+    allowed_models: list[str] | None = None,
+    allowed_sources: list[str] | None = None,
+    allowed_plugins: list[str] | None = None,
+    allowed_tools: list[str] | None = None,
 ) -> dict | None:
+    """Met a jour les restrictions fournies (None = laisser inchange)."""
     if not get_client(client_id):
         return None
-    models = _clean_list(allowed_models, "allowed_models")
-    sources = _clean_list(allowed_sources, "allowed_sources")
-    with session_scope() as session:
-        session.execute(
-            update(Client)
-            .where(Client.id == client_id)
-            .values(allowed_models=json.dumps(models), allowed_sources=json.dumps(sources))
-        )
+    values: dict[str, str] = {}
+    if allowed_models is not None:
+        values["allowed_models"] = json.dumps(_clean_list(allowed_models, "allowed_models"))
+    if allowed_sources is not None:
+        values["allowed_sources"] = json.dumps(_clean_list(allowed_sources, "allowed_sources"))
+    if allowed_plugins is not None:
+        values["allowed_plugins"] = json.dumps(_clean_list(allowed_plugins, "allowed_plugins"))
+    if allowed_tools is not None:
+        values["allowed_tools"] = json.dumps(_clean_list(allowed_tools, "allowed_tools"))
+    if values:
+        with session_scope() as session:
+            session.execute(update(Client).where(Client.id == client_id).values(**values))
     return get_client(client_id)
 
 

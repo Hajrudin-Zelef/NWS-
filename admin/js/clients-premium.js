@@ -122,11 +122,12 @@ async function loadClientSecurity() {
     if (!clientPremiumState.id) return;
     clientPremiumLoading();
     try {
-        const [client, scopes, models, sources] = await Promise.all([
+        const [client, scopes, models, sources, catalogData] = await Promise.all([
             api(`/admin/clients/${clientPremiumState.id}`),
             api('/admin/scopes').catch(() => ({ scopes: {} })),
             api('/admin/models').catch(() => ({ catalog: [] })),
             api('/admin/sources').catch(() => []),
+            api('/admin/plugins/catalog').catch(() => ({ plugins: [] })),
         ]);
         const body = clientPremiumBody();
         if (!body) return;
@@ -135,6 +136,11 @@ async function loadClientSecurity() {
         const selectedModels = new Set(client.allowed_models || []);
         const selectedSources = new Set(client.allowed_sources || []);
         const catalog = (models.catalog || []).slice(0, 80);
+        const selectedPlugins = new Set(client.allowed_plugins || []);
+        const pluginEntries = (catalogData.plugins || []).filter(
+            (p) => p.installed && (p.type === 'connector' || p.type === 'mcp')
+        );
+        const allowedTools = (client.allowed_tools || []).join(', ');
         body.innerHTML = `
             <div class="client-premium-section">
                 <div class="client-premium-section-title">Scopes</div>
@@ -142,6 +148,19 @@ async function loadClientSecurity() {
                     ${scopeKeys.map((scope) => `<label><input type="checkbox" value="${escapeHtml(scope)}" ${selectedScopes.has(scope) ? 'checked' : ''}> ${escapeHtml(scope)}</label>`).join('')}
                 </div>
                 <button type="button" class="btn btn-sm btn-primary" onclick="saveClientScopes()">Sauvegarder les scopes</button>
+            </div>
+            <div class="client-premium-section">
+                <div class="client-premium-section-title">Plug-ins autorisés</div>
+                <div class="client-premium-checks" id="cp-plugins">
+                    ${pluginEntries.length
+                        ? pluginEntries.map((p) => `<label><input type="checkbox" value="${escapeHtml(p.id)}" ${selectedPlugins.has(p.id) ? 'checked' : ''}> ${escapeHtml(p.name)} <span class="input-hint">(${p.type})</span></label>`).join('')
+                        : '<span class="input-hint">Aucun connecteur ou serveur MCP installé.</span>'}
+                </div>
+                <label>Outils MCP autorisés
+                    <input id="cp-allowed-tools" type="text" value="${escapeHtml(allowedTools)}" placeholder="serveur:outil, serveur:*">
+                </label>
+                <p class="input-hint">Aucune sélection de plug-in = aucun accès. Outils vides = tous les outils des serveurs autorisés.</p>
+                <button type="button" class="btn btn-sm btn-primary" onclick="saveClientRestrictions()">Sauvegarder les permissions</button>
             </div>
             <div class="client-premium-section">
                 <div class="client-premium-section-title">Restrictions</div>
@@ -199,10 +218,18 @@ async function saveClientScopes() {
 async function saveClientRestrictions() {
     const models = Array.from(document.getElementById('cp-models')?.selectedOptions || []).map((option) => option.value);
     const sources = Array.from(document.getElementById('cp-sources')?.selectedOptions || []).map((option) => option.value);
+    const plugins = Array.from(document.querySelectorAll('#cp-plugins input:checked')).map((input) => input.value);
+    const tools = (document.getElementById('cp-allowed-tools')?.value || '')
+        .split(/[,\n]/).map((value) => value.trim()).filter(Boolean);
     try {
         await api(`/admin/clients/${clientPremiumState.id}/restrictions`, {
             method: 'PUT',
-            body: JSON.stringify({ allowed_models: models, allowed_sources: sources }),
+            body: JSON.stringify({
+                allowed_models: models,
+                allowed_sources: sources,
+                allowed_plugins: plugins,
+                allowed_tools: tools,
+            }),
         });
         toast('Restrictions enregistrées', 'success');
         loadClientSecurity();

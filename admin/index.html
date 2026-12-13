@@ -1710,7 +1710,7 @@
                             <button class="settings-sidebar-item" data-settings="modules" data-premium-only data-group="Application">
                                 <i data-lucide="blocks"></i> Modules
                             </button>
-                            <button class="settings-sidebar-item" data-settings="plugins" data-premium-only data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="plugins" data-group="Application">
                                 <i data-lucide="puzzle"></i> Plug-ins
                             </button>
                             <button class="settings-sidebar-item" data-settings="developer" data-premium-only data-group="Application">
@@ -2215,7 +2215,7 @@
                         </div>
 
                         <!-- ═══ Plug-ins (catalogue) ═══ -->
-                        <div class="settings-section" data-premium-only id="settings-plugins">
+                        <div class="settings-section" id="settings-plugins">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2263,6 +2263,7 @@
                                 <div class="settings-form-group">
                                     <label class="settings-form-label">Retries (0-5)</label>
                                     <input id="set-webhook-retries" type="number" min="0" max="5" class="settings-form-input" style="width:90px" onchange="saveDeveloper()">
+                                    <div class="settings-form-hint">Tentatives supplementaires (0 = une seule tentative).</div>
                                 </div>
                                 <div class="settings-form-group">
                                     <label class="settings-form-label">Evenements</label>
@@ -2302,6 +2303,7 @@
                                         <option value="text">Texte</option>
                                         <option value="json">JSON</option>
                                     </select>
+                                    <div class="settings-form-hint">JSON = logs structures (recommande). Texte desactive les vues structurees (logs, dernier modele). Les secrets restent toujours masques.</div>
                                 </div>
                                 <div class="toggle-row">
                                     <div class="toggle-row-left">

@@ -131,12 +131,30 @@ processus local : il relaie les appels (`mcp_list_tools`, `mcp_call`).
 Le connecteur doit être **installé et activé**. Sinon, le résultat renvoie
 `isError: true`.
 
+### Permissions par application
+
+Chaque app dispose de deux niveaux de contrôle, modifiables dans
+**Apps → Scopes & restrictions** :
+
+1. **Scopes** : `connector:read` pour les connecteurs, `mcp:tools` pour les
+   serveurs MCP distants. Sans le scope, l'outil est refusé.
+2. **Allowlist** : `allowed_plugins` liste les identifiants de connecteurs et
+   serveurs MCP autorisés (`*` = tous). Une liste vide refuse tout.
+   `allowed_tools` peut restreindre les outils d'un serveur MCP
+   (`serveur:outil`, `serveur:*`).
+
+`tools/list` ne renvoie que les outils réellement autorisés pour l'app.
+Un appel hors allowlist retourne `isError: true` avec un message explicite.
+Chaque appel est journalisé dans les logs de l'app.
+
 ---
 
 ## 4. Sécurité
 
 - Auth obligatoire pour `/mcp` (clé API ou JWT), scope `read`.
-- Rate-limit par client, quotas et audit.
+- Scopes dédiés `connector:read` et `mcp:tools`, allowlist de plug-ins et
+  d'outils par application.
+- Rate-limit par client, quotas et audit des appels d'outils.
 - Connecteurs : URL validée contre le SSRF, timeout 8 s, redirections refusées.
 - Secrets : stockés dans `settings.json` (0600), masqués dans l'API.
 - Aucun code tiers exécuté ; les skills sont des prompts.

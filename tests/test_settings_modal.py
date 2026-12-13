@@ -79,9 +79,12 @@ def test_settings_free_premium_split():
     assert 'id="set-ai-name"' in general
     assert 'id="set-ai-name"' not in ai
     assert 'id="settings-premium-upsell"' in html
-    for section in ("ai", "integrations", "modules", "plugins", "developer", "data"):
+    for section in ("ai", "integrations", "modules", "developer", "data"):
         assert f'data-settings="{section}" data-premium-only' in html
         assert f'data-premium-only id="settings-{section}"' in html
+    # Le catalogue de plug-ins reste visible en gratuit (lecture seule).
+    assert 'data-settings="plugins" data-group="Application"' in html
+    assert 'data-premium-only id="settings-plugins"' not in html
     assert 'id="new-app-name"' not in html
     assert 'id="api-clients-list"' not in html
     assert 'id="set-webhook-url"' in html

@@ -68,6 +68,8 @@ class Client(Base):
     daily_request_cap: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     allowed_models: Mapped[str] = mapped_column(Text, nullable=False, default="")
     allowed_sources: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    allowed_plugins: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    allowed_tools: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
 
 
 class ClientLog(Base):

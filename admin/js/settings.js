@@ -216,6 +216,7 @@ async function toggleModule(name, enabled) {
 
 // ── Catalogue de plug-ins ──────────────────────────────────────────────
 let pluginCatalog = [];
+let pluginCatalogPremium = true;
 let pluginFilter = 'all';
 let pluginEditingId = null;
 
@@ -223,6 +224,7 @@ async function loadCatalog() {
     try {
         const data = await api('/admin/plugins/catalog');
         pluginCatalog = data.plugins || [];
+        pluginCatalogPremium = data.premium !== false;
         renderCatalog();
     } catch (e) {
         console.error('[settings.js] catalog', e);
@@ -269,7 +271,11 @@ function pluginRow(p) {
     const verified = p.verified ? '<i data-lucide="badge-check" class="plugin-verified" title="Vérifié"></i>' : '';
     const locked = p.locked ? '<span class="plugin-locked">Premium</span>' : '';
     let actions;
-    if (p.status === 'coming_soon') {
+    if (!pluginCatalogPremium) {
+        actions = p.status === 'included'
+            ? '<span class="plugin-included">Inclus</span>'
+            : '<span class="plugin-locked">Lecture seule</span>';
+    } else if (p.status === 'coming_soon') {
         actions = '<span class="plugin-soon">Bientôt</span>';
     } else if (p.installed) {
         actions = `<label class="toggle"><input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="catalogToggle('${p.id}', this.checked)"><span class="toggle-slider"></span></label>
@@ -302,6 +308,9 @@ function renderCatalog() {
     }
     const order = ['Inclus', 'Recherche web', 'Productivité', 'Données', 'MCP', 'Skills'];
     let html = '';
+    if (!pluginCatalogPremium) {
+        html += '<div class="plugin-catalog-empty">Catalogue en lecture seule — une licence Premium est requise pour installer ou configurer un plug-in.</div>';
+    }
     const seen = new Set();
     for (const category of order) {
         const rows = items.filter((p) => p.category === category);
@@ -320,6 +329,7 @@ function renderCatalog() {
 function catalogOpenConfig(id) {
     const p = pluginCatalog.find((x) => x.id === id);
     if (!p) return;
+    if (!pluginCatalogPremium) { toast('Catalogue en lecture seule — Premium requis', 'warning'); return; }
     if (p.locked) { toast('Premium requis pour ce plug-in', 'warning'); return; }
     if (p.status === 'coming_soon') { toast('Ce plug-in sera disponible en v2', 'info'); return; }
     pluginEditingId = id;

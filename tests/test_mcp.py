@@ -46,7 +46,10 @@ def test_mcp_initialize_and_tools():
         )
         assert response.status_code == 200
         names = {tool["name"] for tool in response.json()["result"]["tools"]}
-        assert {"search", "corpus_search", "connector_search", "deepsearch"} <= names
+        assert {"search", "corpus_search", "deepsearch"} <= names
+        # Aucune permission plug-in par defaut : les outils connecteur/MCP sont masques.
+        assert "connector_search" not in names
+        assert "mcp_call" not in names
 
         response = client.post(
             "/mcp",

@@ -37,7 +37,8 @@ NWS est un service de recherche et d'assistance basé sur un LLM :
 - **Agent avec outils** : le modèle choisit dynamiquement les sources et les
   outils (recherche web, extraction de contenu, RAG, datasets…).
 - **Sources multiples** : moteurs de recherche, API spécialisées, corpus local.
-- **API externe** : clés API par client, scopes (`read`, `write`, `admin`),
+- **API externe** : clés API par client, scopes (`read`, `write`, `admin`,
+  `connector:read`, `mcp:tools`),
   plans et quotas configurables.
 - **Jetons JWT** : flux *client credentials* (style OAuth2) et jetons signés.
 - **Panneau d'administration** : clients, clés, plans, sources, réglages,
@@ -277,6 +278,7 @@ un **leader lock** pour ne pas s'exécuter en double.
 |---|---|---|
 | `POST` | `/chat` | Recherche conversationnelle (agent) |
 | `GET` | `/search` | Recherche structurée multi-sources |
+| `POST` | `/mcp` | Serveur MCP entrant (JSON-RPC 2.0) |
 | `GET` | `/datasets` | Recherche de datasets publics |
 | `GET` | `/threads` | Liste des conversations |
 | `GET` | `/threads/{id}` | Détail d'une conversation |
@@ -317,9 +319,15 @@ et `docs-users/LIMITS.md`.
 
 Le panneau `/admin` permet de gérer :
 
-- **clients** : création, clés API, secrets, scopes, plans, quotas ;
+- **clients / apps** : création, clés API, secrets, scopes, plans, quotas ;
+  permissions par app (connecteurs et outils MCP autorisés) ;
 - **sources** : grille de cartes + tiroir de détails, lecture seule (gratuit) ;
   pilotage complet en Premium (actions, pools de clés, routage) ;
+- **plug-ins** : catalogue de connecteurs, serveurs MCP et skills ; visible en
+  lecture seule en gratuit, installation et configuration en Premium ;
+- **développeur** : webhooks (URL, secret, événements, retries), niveau/format
+  des logs, redaction des PII, feature flags (`streaming`, `rag`, `deepsearch`,
+  `anonymous`, `debug`) ;
 - **réglages** : modèle par défaut, apparence, confidentialité ;
 - **activité** : appels, erreurs, latences (analyse complète tokens/coûts en Premium) ;
 - **export** : conversations (JSON/CSV) ;
@@ -419,6 +427,11 @@ docker compose logs -f
 journalctl -u websearch-agent -f
 ```
 
+Les logs applicatifs sont aussi écrits en **JSONL structuré** dans
+`data/logs/`. Le format, la redaction des PII, le niveau et les feature flags
+se règlent dans **Paramètres → Développeur** ; les secrets restent toujours
+masqués, même quand la redaction des PII est désactivée.
+
 ### Sauvegarde / restauration
 
 ```bash
@@ -458,7 +471,10 @@ Voir `docs-users/TROUBLESHOOT.md`.
 - Clés API **hachées** en base ; secrets jamais renvoyés après création.
 - Mots de passe admin **Argon2id** ; 2FA recommandée.
 - Rate limiting par client et par IP ; concurrence bornée.
-- Journalisation **sans contenu** (prompts/réponses exclus).
+- Permissions par app : scopes `connector:read` / `mcp:tools` **et** allowlist
+  de connecteurs/outils MCP ; `tools/list` ne montre que ce qui est autorisé.
+- Journalisation **sans contenu** (prompts/réponses exclus) ; secrets toujours
+  masqués.
 - En production : TLS terminé par un reverse proxy, port applicatif non exposé,
   docs restreintes, CORS explicite.
 

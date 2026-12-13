@@ -1110,6 +1110,8 @@ async def update_client_restrictions_route(client_id: str, request: Request):
             client_id,
             body.get("allowed_models"),
             body.get("allowed_sources"),
+            body.get("allowed_plugins"),
+            body.get("allowed_tools"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1118,11 +1120,15 @@ async def update_client_restrictions_route(client_id: str, request: Request):
     detail = json.dumps({
         "allowed_models": client["allowed_models"],
         "allowed_sources": client["allowed_sources"],
+        "allowed_plugins": client["allowed_plugins"],
+        "allowed_tools": client["allowed_tools"],
     })
     await run_in_threadpool(api_calls.log_client_event, client_id, "client.restrictions", detail)
     return {
         "allowed_models": client["allowed_models"],
         "allowed_sources": client["allowed_sources"],
+        "allowed_plugins": client["allowed_plugins"],
+        "allowed_tools": client["allowed_tools"],
     }
 
 
@@ -1703,6 +1709,14 @@ def _plugins_premium() -> bool:
     return premium_enabled("plugins") or premium_enabled("deepsearch")
 
 
+def _require_plugins_premium() -> None:
+    if not _plugins_premium():
+        raise HTTPException(
+            status_code=402,
+            detail="Premium requis pour installer ou configurer un plug-in.",
+        )
+
+
 def _installed_from(settings: dict) -> dict:
     plugins = settings.setdefault("plugins", {})
     installed = plugins.get("installed")
@@ -1758,6 +1772,7 @@ async def install_plugin(plugin_id: str, request: Request):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import set_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1795,6 +1810,7 @@ async def install_plugin(plugin_id: str, request: Request):
 async def toggle_catalog_plugin(plugin_id: str, request: Request):
     from core.plugin_catalog import get as get_plugin
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1815,6 +1831,7 @@ async def uninstall_plugin(plugin_id: str):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import set_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1835,6 +1852,7 @@ async def test_plugin(plugin_id: str):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import get_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -2008,6 +2026,7 @@ def _usage_summary(days: int = 30) -> dict:
 def _developer_payload() -> dict:
     settings = _load_settings()
     dev = settings.get("developer", {})
+    from core import features
     from core.secrets import KNOWN_KEYS, get_secret
 
     return {
@@ -2017,9 +2036,9 @@ def _developer_payload() -> dict:
         "webhook_url": dev.get("webhook_url", ""),
         "webhooks_enabled": dev.get("webhooks_enabled", False),
         "webhook_events": dev.get("webhook_events", ["chat.completed", "search.completed", "alert.*"]),
-        "webhook_retries": int(dev.get("webhook_retries", 3)),
+        "webhook_retries": int(dev.get("webhook_retries", 2)),
         "webhook_secret_set": bool(get_secret("WEBHOOK_SECRET") or dev.get("webhook_secret")),
-        "feature_flags": dev.get("feature_flags", {}),
+        "feature_flags": features.snapshot(),
         "api_keys": {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)},
         "cache": _cache_stats(),
         "system": _system_info(),
@@ -2070,12 +2089,11 @@ async def update_developer(request: Request):
         flags = dev.setdefault("feature_flags", {})
         for key, value in data["feature_flags"].items():
             flags[str(key)[:40]] = bool(value)
-    # Apply log level change
-    if "log_level" in data:
-        import logging
-        level = getattr(logging, str(data["log_level"]).upper(), logging.INFO)
-        logging.getLogger().setLevel(level)
     _save_settings(settings)
+    if any(key in data for key in ("log_level", "log_format", "log_redaction", "feature_flags")):
+        from core.logging_setup import reconfigure_from_settings
+
+        reconfigure_from_settings()
     # Secrets apres sauvegarde pour ne pas ecraser api_keys.
     if "webhook_secret" in data:
         from core.secrets import set_secret

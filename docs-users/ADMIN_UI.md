@@ -274,6 +274,10 @@ au rafraîchissement du navigateur.
 
 ### Apps Premium
 
+- **Scopes & restrictions** : modèles, sources, **plug-ins autorisés** et
+  **outils MCP autorisés** par application. Aucune sélection de plug-in =
+  aucun accès.
+
 - Bouton **⭐** sur chaque app → tiroir Premium avec trois onglets.
 - **Analytique** : tokens, coût, latence p50/p95, erreurs, tendances
   24 h / 7 j / 30 j, top modèles/sources, cache.
@@ -368,8 +372,12 @@ au rafraîchissement du navigateur.
 - **IA** : system prompt, style de réponse, vitesse de recherche, marqueurs de
   refus.
 - **Intégrations** : webhooks (les clients API sont gérés dans **Apps**).
-- **Plugins** : sources de recherche, modules métier.
-- **Développeur** : niveau de log.
+- **Plug-ins** : catalogue de connecteurs, serveurs MCP et skills.
+  En gratuit, le catalogue reste **visible en lecture seule** ; installation et
+  configuration exigent Premium.
+- **Développeur** : webhooks (URL, secret, événements, retries), niveau et
+  format des logs, redaction des PII, feature flags (`streaming`, `rag`,
+  `deepsearch`, `anonymous`, `debug`).
 - **Données** : anonymisation IP, rétention, export, suppression de
   l'historique.
 - Le **nom de l'assistant** reste dans **Général**, donc disponible dans les

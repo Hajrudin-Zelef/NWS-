@@ -6,6 +6,20 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P0 — Réglages réellement appliqués
+
+- Webhooks : filtre `webhook_events` (exact, `préfixe.*`, `*`) et
+  `webhook_retries` (0 à 5) appliqués à chaque livraison.
+- Logs : `log_format` (JSON/texte) et `log_redaction` appliqués sans
+  redémarrage. Les secrets restent toujours masqués ; le mode texte désactive
+  les vues structurées.
+- Feature flags `streaming`, `rag`, `deepsearch`, `anonymous`, `debug` branchés
+  comme interrupteurs, sans élargir les droits du plan ou de la licence.
+- Permissions par application : `allowed_plugins`, `allowed_tools`, scopes
+  `connector:read` / `mcp:tools` ; `tools/list` filtré ; audit des appels MCP.
+- Catalogue de plug-ins visible en gratuit en **lecture seule** ; mutations
+  réservées à Premium.
+
 ### Plug-ins, connecteurs et MCP
 
 - Catalogue de **47 plug-ins** (connecteurs, MCP, skills, natifs) avec 36

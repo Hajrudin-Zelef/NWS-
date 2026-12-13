@@ -51,6 +51,12 @@ _SECRET_PATTERNS = (
     (re.compile(r"(?i)sshpass\s+-p\s+\S+"), "sshpass -p ***"),
 )
 
+_EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+#: Redaction des PII (emails). Les secrets sont toujours masques, quel que
+#: soit ce reglage.
+_redaction_enabled = True
+
 _SECRET_KEYS = {
     "authorization",
     "cookie",
@@ -74,10 +80,22 @@ _SECRET_KEYS = {
 _RESERVED = {"ts", "level", "logger", "event", "msg", "request_id", "exc_type", "exc_msg", "stack"}
 
 
+def redaction_enabled() -> bool:
+    return _redaction_enabled
+
+
+def set_redaction_enabled(enabled: bool) -> None:
+    global _redaction_enabled
+    _redaction_enabled = bool(enabled)
+
+
 def redact_text(value: str) -> str:
     text = value if isinstance(value, str) else str(value)
+    # Les secrets ne sont jamais desactivables.
     for pattern, replacement in _SECRET_PATTERNS:
         text = pattern.sub(replacement, text)
+    if _redaction_enabled:
+        text = _EMAIL_PATTERN.sub("***", text)
     return text
 
 
@@ -208,6 +226,15 @@ def purge_old_logs(log_dir: Path | str | None = None, days: int | None = None) -
     return removed
 
 
+def _setting(section: str, key: str, default=None):
+    try:
+        from core.settings import _get_setting
+
+        return _get_setting(section, key, default)
+    except Exception:  # silent-ok: une config illisible ne casse pas les logs
+        return default
+
+
 def configure_logging(
     log_dir: Path | str | None = None,
     level: str | int | None = None,
@@ -215,14 +242,36 @@ def configure_logging(
     json_mode: bool | None = None,
     console: bool | None = None,
     force: bool = True,
+    log_format: str | None = None,
+    redaction: bool | None = None,
+    debug: bool | None = None,
 ) -> dict[str, str]:
-    """Configure les flux de logs et retourne les chemins ecrits."""
+    """Configure les flux de logs et retourne les chemins ecrits.
+
+    ``log_format`` : ``json`` (defaut) active les flux JSONL applicatifs ;
+    ``text`` les desactive (l'audit reste toujours structure). ``redaction``
+    controle uniquement les PII : les secrets sont toujours masques.
+    """
     directory = Path(log_dir or os.getenv("LOG_DIR", Path(__file__).parent.parent / "data" / "logs"))
     directory.mkdir(parents=True, exist_ok=True)
     base_dir = directory.parent
-    json_enabled = bool(json_mode) if json_mode is not None else os.getenv("LOG_JSON", "true").lower() in ("1", "true", "yes")
+    setting_format = str(_setting("developer", "log_format", "json") or "json").lower()
+    format_mode = str(log_format or setting_format).lower()
+    if format_mode not in ("json", "text"):
+        format_mode = "json"
+    json_enabled = bool(json_mode) if json_mode is not None else format_mode == "json"
+    redaction_on = (
+        bool(redaction)
+        if redaction is not None
+        else bool(_setting("developer", "log_redaction", True))
+    )
+    set_redaction_enabled(redaction_on)
+    if debug is None:
+        from core import features
+
+        debug = features.debug()
     console_enabled = bool(console) if console is not None else os.getenv("LOG_CONSOLE", "false").lower() in ("1", "true", "yes")
-    root_level = level if level is not None else os.getenv("LOG_LEVEL", "INFO")
+    root_level = "DEBUG" if debug else (level if level is not None else os.getenv("LOG_LEVEL", "INFO"))
 
     paths = {
         "app": str(directory / "app.jsonl"),
@@ -245,7 +294,9 @@ def configure_logging(
             logger.propagate = False
 
     app_logger = logging.getLogger("websearch-agent")
-    app_logger.setLevel(root_level if isinstance(root_level, int) else root_level.upper())
+    root_logger = logging.getLogger()
+    root_logger.setLevel(root_level if isinstance(root_level, int) else str(root_level).upper())
+    app_logger.setLevel(root_level if isinstance(root_level, int) else str(root_level).upper())
     app_logger.propagate = False
     if console_enabled:
         stream = logging.StreamHandler()
@@ -260,8 +311,8 @@ def configure_logging(
     audit_logger.setLevel(logging.WARNING)
     audit_logger.propagate = False
     audit_logger.addHandler(_rotating(Path(paths["legacy_audit"]), text_formatter, logging.WARNING))
-    if json_enabled:
-        audit_logger.addHandler(_rotating(Path(paths["audit"]), json_formatter, logging.WARNING))
+    # L'audit reste structure meme en mode texte.
+    audit_logger.addHandler(_rotating(Path(paths["audit"]), json_formatter, logging.WARNING))
 
     for name, filename in (("websearch-agent.access", "access"), ("websearch-agent.corpus", "corpus")):
         child = logging.getLogger(name)
@@ -419,3 +470,9 @@ class RequestContextMiddleware:
                 logger.debug("metriques http indisponibles", exc_info=True)
             _ac.call_ctx_var.reset(ctx_token)
             request_id_var.reset(token)
+
+
+def reconfigure_from_settings() -> dict[str, str]:
+    """Reapplique format, redaction, niveau et flag debug sans redemarrage."""
+    level = _setting("developer", "log_level", "INFO")
+    return configure_logging(level=level, force=True)

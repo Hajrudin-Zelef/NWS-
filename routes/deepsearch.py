@@ -194,6 +194,10 @@ def _log_client(request: Request, client_id: str, payload: DeepSearchRequest,
 
 async def _handle(payload: DeepSearchRequest, request: Request) -> dict:
     require_premium(FEATURE_DEEPSEARCH)
+    from core import features
+
+    if not features.deepsearch():
+        raise HTTPException(403, "DeepSearch desactive par l'administrateur.")
     is_admin = is_admin_request(request)
     client = extract_and_verify_client(request) if request else None
     if not is_admin:

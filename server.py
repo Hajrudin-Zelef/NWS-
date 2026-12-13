@@ -90,14 +90,14 @@ LOG_PATHS = configure_logging(log_dir=LOG_DIR)
 logger = logging.getLogger("websearch-agent")
 audit_logger = logging.getLogger("websearch-agent.audit")
 
-# Le niveau de log est une preference persistante : on la reapplique au boot.
+# Format, redaction, niveau et flag debug sont des preferences persistantes :
+# on les reapplique au boot.
 try:
-    from core.settings import _get_setting
+    from core.logging_setup import reconfigure_from_settings
 
-    _log_level = str(_get_setting("developer", "log_level", "INFO") or "INFO").upper()
-    logging.getLogger().setLevel(getattr(logging, _log_level, logging.INFO))
+    LOG_PATHS = reconfigure_from_settings()
 except Exception as exc:  # une config illisible ne doit pas empecher le demarrage
-    logger.debug("niveau de log non applique: %s", exc)
+    logger.debug("preferences de logs non appliquees: %s", exc)
 
 _docs_url = "/docs"
 _redoc_url = "/redoc"
@@ -473,6 +473,16 @@ def _run_sqlite_migrations() -> None:
             logger.warning("registre de migrations indisponible: %s", _reg_exc)
     except Exception as exc:
         logger.error("migration 003 (plan client) echouee: %s", exc)
+
+    # Migrations SQLAlchemy restantes (004 : permissions de plug-ins).
+    try:
+        from migrations import registry as _migrations
+
+        applied = _migrations.run_pending(start_version=4)
+        if applied:
+            logger.info("migrations appliquees: %s", applied)
+    except Exception as exc:  # silent-ok: ne bloque pas le demarrage
+        logger.error("migrations applicatives echouees: %s", exc)
 
 
 @app.on_event("startup")

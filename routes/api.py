@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from agent import run_agent_async
 from clients import log_request
-from core import llm_budget, model_catalog, plans
+from core import features, llm_budget, model_catalog, plans
 from core.events import fire_webhook
 from core.opencode import session_id as opencode_session
 from core.settings import _get_setting
@@ -307,7 +307,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
         # Pas de credentials — l'interface admin (cookie de session) reste
         # autorisee meme quand l'acces anonyme est ferme.
         admin_session = is_admin_request(request)
-        if not admin_session and ENVIRONMENT == "production" and not PUBLIC_API_ANONYMOUS:
+        if not admin_session and not features.anonymous(PUBLIC_API_ANONYMOUS):
             raise HTTPException(status_code=401, detail="Authentification requise en production.")
         if not admin_session:
             rate_limit_ok, retry_after = _check_rate(f"ip:{client_ip}")
@@ -364,6 +364,11 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
         skill_prompt = SKILL_PROMPTS[req.skill]
 
     if req.stream:
+        if not features.streaming():
+            raise HTTPException(
+                status_code=403,
+                detail="Streaming desactive par l'administrateur.",
+            )
         require_feature(plan_client, "streaming")
         return _chat_stream(req, plan_client, client_id, client_ip, thread_id, req_id, chosen_model, session, skill_prompt)
 
@@ -612,7 +617,7 @@ async def search(
         # Pas de credentials — l'interface admin (cookie de session) reste
         # autorisee meme quand l'acces anonyme est ferme.
         admin_session = is_admin_request(request)
-        if not admin_session and ENVIRONMENT == "production" and not PUBLIC_API_ANONYMOUS:
+        if not admin_session and not features.anonymous(PUBLIC_API_ANONYMOUS):
             raise HTTPException(status_code=401, detail="Authentification requise en production.")
         if not admin_session:
             rate_limit_ok, retry_after = _check_rate(f"ip:{client_ip}")
@@ -632,7 +637,7 @@ async def search(
     from core import search_enrich
     from routes.premium_license import premium_enabled
 
-    enrich_mode = search_enrich.effective_mode(client, premium_enabled("rag"))
+    enrich_mode = search_enrich.effective_mode(client, premium_enabled("rag") and features.rag())
     parsed_include_str = ",".join(parsed_include) if parsed_include else ""
     parsed_exclude_str = ",".join(parsed_exclude) if parsed_exclude else ""
     cache_key_full = _search_cache_key(

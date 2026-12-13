@@ -34,6 +34,12 @@ MIGRATIONS = [
         "file": "003_client_plan.py",
         "func": "migrate_003_client_plan",
     },
+    {
+        "version": 4,
+        "name": "client_plugin_permissions",
+        "file": "004_client_plugin_permissions.py",
+        "func": "migrate_004_client_plugin_permissions",
+    },
 ]
 
 
@@ -82,10 +88,12 @@ def _load_module(item: dict):
     return module
 
 
-def run_pending() -> list[int]:
-    """Applique les migrations en attente et les marque. Retourne les versions."""
+def run_pending(start_version: int = 0) -> list[int]:
+    """Applique les migrations en attente (>= ``start_version``) et les marque."""
     done = []
     for item in pending():
+        if item["version"] < start_version:
+            continue
         module = _load_module(item)
         getattr(module, item["func"])()
         mark(item["version"])

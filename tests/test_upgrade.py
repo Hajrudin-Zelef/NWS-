@@ -68,12 +68,18 @@ def _row(db):
 
 
 def test_upgrade_drops_plaintext_and_adds_plan(isolated):
-    applied = registry.run_pending()
+    from infra import db as infra_db
 
-    assert applied == [2, 3]
+    infra_db.dispose()
+    applied = registry.run_pending()
+    infra_db.dispose()
+
+    assert applied == [2, 3, 4]
     columns = _columns(isolated)
     assert "api_key" not in columns and "client_secret" not in columns
     assert "plan" in columns
+    assert "allowed_plugins" in columns
+    assert "allowed_tools" in columns
     row = _row(isolated)
     assert row["name"] == "client-a"
     assert row["api_key_hash"] == "hash-abc"
@@ -82,7 +88,7 @@ def test_upgrade_drops_plaintext_and_adds_plan(isolated):
     # rate_limit existant n'est pas réécrit au démarrage.
     assert row["plan"] == "basic"
     assert row["rate_limit"] == 30
-    assert json.loads((isolated.parent / "schema_version.json").read_text())["versions"] == [2, 3]
+    assert json.loads((isolated.parent / "schema_version.json").read_text())["versions"] == [2, 3, 4]
 
 
 def test_upgrade_is_idempotent(isolated):
