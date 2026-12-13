@@ -6,6 +6,7 @@
     <title>Documentation — WebSearch Agent</title>
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
+    <script>if ("scrollRestoration" in history) history.scrollRestoration = "manual";</script>
     <style>
         :root {
             --doc-bg: #0f1117;
@@ -362,7 +363,11 @@ html.ds #doc-content th,html.ds #doc-content td{border:1px solid var(--bd)!impor
 .ds-ct-bar button.on{color:var(--ac);border-bottom-color:var(--ac)}
 .ds-codetabs pre[hidden]{display:none!important}
 @media (max-width:1200px){html.ds #doc-scroll{grid-template-columns:minmax(0,1fr)}.ds-toc{display:none}}
-@media (max-width:900px){html.ds .doc-header{top:54px}}
+@media (max-width:900px){
+  html.ds .doc-main{overflow:visible}
+  html.ds .doc-header{top:54px;height:auto;flex:0 0 auto;min-height:52px}
+  html.ds #doc-content h1,html.ds #doc-content h2,html.ds #doc-content h3{scroll-margin-top:130px}
+}
 @media (max-width:768px){html.ds #doc-scroll{padding:20px 16px!important}html.ds #doc-content th,html.ds #doc-content td{font-size:14px!important}.ds-tabs button{padding:14px 10px;font-size:14px}}
 </style>
 </head>
@@ -581,6 +586,7 @@ html.ds #doc-content th,html.ds #doc-content td{border:1px solid var(--bd)!impor
             const scroller = document.getElementById("doc-scroll");
             if (scroller) scroller.scrollTop = 0;
             window.scrollTo(0, 0);
+            requestAnimationFrame(() => window.scrollTo(0, 0));
         }
 
         async function loadDoc(id, updateHash = true, anchor = null) {
