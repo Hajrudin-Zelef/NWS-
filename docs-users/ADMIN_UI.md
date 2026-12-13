@@ -379,11 +379,14 @@ au rafraîchissement du navigateur.
 - **Plug-ins** : catalogue de connecteurs, serveurs MCP et skills.
   En gratuit, le catalogue reste **visible en lecture seule** ; installation et
   configuration exigent Premium.
-- **Développeur** : webhooks (URL, secret, événements, retries), niveau et
-  format des logs, redaction des PII, feature flags (`streaming`, `rag`,
-  `deepsearch`, `anonymous`, `debug`).
-- **Données** : anonymisation IP, rétention, export, suppression de
-  l'historique.
+- **Développeur** : webhooks (URL, secret, événements, retries), niveau,
+  format, redaction et **sampling** des logs, feature flags (`streaming`, `rag`,
+  `deepsearch`, `anonymous`, `debug`), clés & providers, limites effectives,
+  playground/inspecteur API, migrations et vacuum.
+- **Données** : stockage, export JSON/CSV/**Markdown**, **import** de
+  conversations/réglages, rétention et **purge automatique**, sauvegardes
+  (création, téléchargement, préparation de restauration), vacuum, usage,
+  corpus et anonymisation IP.
 - Le **nom de l'assistant** reste dans **Général**, donc disponible dans les
   deux versions.
 

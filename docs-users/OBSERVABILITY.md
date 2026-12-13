@@ -30,6 +30,9 @@ Des fichiers texte legacy peuvent coexister.
 
 ### Caractéristiques
 
+- **Sampling** configurable des logs INFO/DEBUG (0–100 %) ; les WARNING et
+  erreurs sont toujours conservés (`developer.log_sampling`).
+
 - `request_id` propagé et renvoyé en `X-Request-ID`.
 - Rédaction des secrets par motif et par nom de champ.
 - Requête HTTP journalisée seulement si `LOG_QUERIES=true`.

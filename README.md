@@ -331,9 +331,11 @@ Le panneau `/admin` permet de gérer :
   lecture seule en gratuit, installation et configuration en Premium ;
 - **modèles** : modèle du chat, budgets/timeouts, test réel, état des
   providers, budget mensuel et alerte ;
-- **développeur** : webhooks (URL, secret, événements, retries), niveau/format
-  des logs, redaction des PII, feature flags (`streaming`, `rag`, `deepsearch`,
-  `anonymous`, `debug`) ;
+- **développeur** : webhooks (URL, secret, événements, retries), logs
+  (niveau/format/redaction/sampling), feature flags, clés & providers, limites,
+  playground/inspecteur API, migrations et vacuum ;
+- **données** : export JSON/CSV/Markdown, import, purge automatique,
+  sauvegardes (téléchargement/restauration), vacuum ;
 - **réglages** : modèle par défaut, apparence, confidentialité ;
 - **activité** : appels, erreurs, latences (analyse complète tokens/coûts en Premium) ;
 - **export** : conversations (JSON/CSV) ;
