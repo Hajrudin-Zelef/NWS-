@@ -6,6 +6,15 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P1 — Phase 7 IA
+
+- Premium → Modèles : bouton **Tester le modèle** (appel réel court, latence,
+  tokens, coût estimé) sans exposer de secret.
+- Carte **Providers** : clé configurée, endpoint, modèles disponibles, blocage
+  d'authentification.
+- **Budget mensuel** visible : dépensé / plafond / reste, jauge et alerte 80 %.
+- Paramètres → IA : résumé du modèle courant et accès direct à la page Modèles.
+
 ### P0 — Réglages réellement appliqués
 
 - Webhooks : filtre `webhook_events` (exact, `préfixe.*`, `*`) et

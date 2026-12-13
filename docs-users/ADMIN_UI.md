@@ -263,6 +263,10 @@ au rafraîchissement du navigateur.
 - Catalogue complet (exemples : Mistral, OpenCode, LiteLLM, endpoint custom).
   Le client peut utiliser d'autres modèles via LiteLLM ou un endpoint custom.
 - Choix du modèle de chat.
+- **Tester le modèle** : appel réel court, latence, tokens, coût estimé.
+- **Providers** : clé configurée ou absente, endpoint, nombre de modèles,
+  blocage d'authentification éventuel.
+- **Budget mensuel** : dépensé / plafond / reste, jauge, alerte à 80 %.
 - Budgets : `max_tokens` outils/synthèse, marge raisonnement, timeouts.
 - Dernier modèle servi.
 

@@ -70,7 +70,8 @@ Le pool est un mécanisme de repli : il ne doit pas être considéré comme le c
 | Fichier | `data/llm_usage.json` |
 | Réglage | `deepsearch.monthly_budget_usd` ou `LLM_MONTHLY_BUDGET_USD` |
 
-Le budget est vérifié et débité par le chat et le deepsearch.
+Le budget est vérifié et débité par le chat et le deepsearch. Il est visible
+dans **Premium → Modèles** (dépensé, plafond, reste, jauge et alerte à 80 %).
 
 ---
 
@@ -103,14 +104,20 @@ Deux vues :
 - **Gratuit — Modèles** : modèle courant + choix parmi les modèles **gratuits**
   (`Groq`, `NIM`, `Cetas`). Pas de budgets ni de timeouts.
 - **Premium — Modèles** : catalogue complet (Mistral, OpenCode, LiteLLM,
-  endpoint custom) + budgets et timeouts.
+  endpoint custom) + budgets, timeouts, **test réel**, **état des providers**
+  et **budget mensuel**.
 
 | Endpoint | Usage |
 |---|---|
-| `GET /admin/models` | Modèle courant, catalogue (champ `free`), réglages |
-| `POST /admin/models` | Changer le modèle du chat |
+| `GET /admin/models` | Modèle courant, catalogue (champ `free`), réglages, budget |
+| `POST /admin/models` | Changer le modèle du chat et les budgets/timeouts |
+| `POST /admin/models/test` | Test réel court : latence, tokens, coût estimé |
+| `GET /admin/models/providers` | Providers : clé configurée, endpoint, modèles, blocage |
 | `GET /admin/api/models/catalog` | Catalogue Zen/Go |
 | `GET/POST /admin/api/deepsearch/settings` | Modèle et budget deepsearch |
+
+Le test envoie un prompt minimal (`Réponds uniquement par: OK`, 8 tokens) et
+n'expose jamais de secret. Un provider bloqué (401 répété) est signalé.
 
 ---
 
@@ -182,3 +189,6 @@ Le routage s’applique au **chat** et à la **synthèse DeepSearch**.
 - **Réponse vide** : le modèle a répondu sans contenu ; une nouvelle tentative est faite.
 - **Coût anormal** : consulter **Métriques → Budget** et le journal d'appels.
 - **Modèle gratuit indisponible** : vérifier la clé du provider gratuit (Groq/NIM/Cetas) et le catalogue.
+- **Tester un modèle** : **Premium → Modèles → Tester le modèle**. Le résultat
+  affiche le provider, la latence, les tokens et le coût estimé ; un échec
+  indique la cause (clé absente, timeout, refus du provider) sans secret.

@@ -325,6 +325,8 @@ Le panneau `/admin` permet de gérer :
   pilotage complet en Premium (actions, pools de clés, routage) ;
 - **plug-ins** : catalogue de connecteurs, serveurs MCP et skills ; visible en
   lecture seule en gratuit, installation et configuration en Premium ;
+- **modèles** : modèle du chat, budgets/timeouts, test réel, état des
+  providers, budget mensuel et alerte ;
 - **développeur** : webhooks (URL, secret, événements, retries), niveau/format
   des logs, redaction des PII, feature flags (`streaming`, `rag`, `deepsearch`,
   `anonymous`, `debug`) ;

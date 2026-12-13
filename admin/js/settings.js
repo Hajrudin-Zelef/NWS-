@@ -156,6 +156,7 @@ async function loadSettings() {
         });
 
         initIcons();
+        if (typeof loadAIModelSummary === 'function') loadAIModelSummary();
     } catch (e) {
         toast('Erreur de chargement des parametres', 'error');
     }

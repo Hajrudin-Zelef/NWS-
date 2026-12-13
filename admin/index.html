@@ -971,6 +971,30 @@
                         <div class="settings-form-hint" id="models-current-hint"></div>
                         <div class="settings-form-hint" id="models-last-served"></div>
                     </div>
+                    <div class="flex gap-3 mt-4">
+                        <button onclick="testSelectedModel(this)" class="btn btn-secondary" id="models-test-btn">
+                            <i data-lucide="flask-conical"></i> Tester le modele
+                        </button>
+                        <div class="settings-form-hint" id="models-test-result"></div>
+                    </div>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="activity"></i> Providers</div>
+                    </div>
+                    <div id="models-providers" class="models-providers">
+                        <div class="settings-form-hint">Chargement...</div>
+                    </div>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="wallet"></i> Budget mensuel</div>
+                    </div>
+                    <div id="models-budget" class="models-budget">
+                        <div class="settings-form-hint">Chargement...</div>
+                    </div>
                 </div>
 
                 <div class="card-static">
@@ -1955,6 +1979,19 @@
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
+                                        <div class="settings-card-title">Modèle et budgets</div>
+                                        <div class="settings-card-desc">Modèle servi et enveloppe mensuelle</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-hint" id="set-ai-model-current">Chargement...</div>
+                                <button class="btn-save-settings" style="margin-top:var(--sp-3)" onclick="premiumNavigate('models')">
+                                    <i data-lucide="brain"></i> Gérer les modèles
+                                </button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
                                         <div class="settings-card-title">Marqueurs de refus</div>
                                         <div class="settings-card-desc">Expressions declenchant un refus</div>
                                     </div>
@@ -2603,6 +2640,7 @@
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
     <script src="/admin/js/sources.js?v=20261212f"></script>
     <script src="/admin/js/models-basic.js?v=1"></script>
+    <script src="/admin/js/models-premium.js?v=1"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
     <script src="/admin/js/activity-basic.js?v=3"></script>

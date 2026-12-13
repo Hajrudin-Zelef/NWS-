@@ -560,7 +560,112 @@ async def get_models():
             "tool_timeout": _get_tool_timeout(),
             "synthesis_timeout": _get_synthesis_timeout(),
         },
+        "budget": _model_budget(),
     }
+
+
+def _model_budget() -> dict:
+    from core import llm_budget
+
+    try:
+        return llm_budget.snapshot()
+    except Exception as exc:  # silent-ok: budget indisponible -> etat neutre
+        logger.warning("budget LLM indisponible: %s", exc)
+        return {"month": "", "spent_usd": 0.0, "cap_usd": 0.0, "remaining_usd": 0.0, "alert": False}
+
+
+@router.get("/admin/models/providers", summary="Etat des providers LLM")
+async def get_model_providers():
+    """Providers connus : cle configuree (booleen), endpoint et modeles."""
+    from core import model_catalog
+    from core.models import PROVIDER_CONFIG, provider_block_remaining
+    from core.secrets import get_secret
+
+    try:
+        catalog = model_catalog.models(ensure_fresh=False)
+    except Exception as exc:  # silent-ok: catalogue indisponible -> compteurs a zero
+        logger.warning("catalogue providers indisponible: %s", exc)
+        catalog = []
+
+    counts: dict[str, int] = {}
+    for item in catalog:
+        provider = str(item.get("provider") or "")
+        if provider:
+            counts[provider] = counts.get(provider, 0) + 1
+
+    labels = {
+        "openrouter": "OpenRouter",
+        "deepseek": "DeepSeek",
+        "groq": "Groq",
+        "nim": "NVIDIA NIM",
+        "cetas": "Cetas / FreeLLMAPI",
+        "go": "OpenCode Go",
+        "zen": "OpenCode Zen",
+        "litellm": "LiteLLM",
+        "custom": "Endpoint custom",
+    }
+    rows = []
+    for provider, cfg in PROVIDER_CONFIG.items():
+        env = cfg["api_key_env"]
+        endpoint = cfg["base_url"] or os.getenv("CETAS_URL", "")
+        rows.append({
+            "id": provider,
+            "label": labels.get(provider, provider),
+            "key_env": env,
+            "configured": bool(get_secret(env)),
+            "endpoint": endpoint,
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    opencode_key = bool(get_secret("OPENCODE_API_KEY"))
+    for provider in ("go", "zen"):
+        rows.append({
+            "id": provider,
+            "label": labels[provider],
+            "key_env": "OPENCODE_API_KEY",
+            "configured": opencode_key,
+            "endpoint": f"https://opencode.ai/inference/{'go/' if provider == 'go' else ''}openai/v1",
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    for provider, key_env, url_env in (
+        ("litellm", "LITELLM_API_KEY", "LITELLM_URL"),
+        ("custom", "CUSTOM_LLM_API_KEY", "CUSTOM_LLM_URL"),
+    ):
+        rows.append({
+            "id": provider,
+            "label": labels[provider],
+            "key_env": key_env,
+            "configured": bool(get_secret(key_env)),
+            "endpoint": os.getenv(url_env, ""),
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    return {"providers": rows}
+
+
+@router.post("/admin/models/test", summary="Tester un modele reellement")
+async def test_model_route(request: Request):
+    from core import model_catalog
+
+    data = await request.json()
+    model = str((data or {}).get("model") or "").strip()
+    if not model:
+        raise HTTPException(status_code=400, detail="Modele requis")
+    try:
+        meta = model_catalog.find(model)
+    except Exception as exc:
+        logger.warning("catalogue indisponible pour le test: %s", exc)
+        meta = None
+    if not meta:
+        raise HTTPException(status_code=400, detail="Modele inconnu ou indisponible")
+
+    from core.model_probe import test_model
+
+    return await test_model(meta)
 
 
 @router.post("/admin/models")
