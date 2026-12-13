@@ -86,7 +86,7 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 
 ### Authentification
 
-`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`.
+`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `ADMIN_RECOVERY_CODE`, `JWT_SECRET`, `ALLOW_DB_RESET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`.
 
 ### Stockage et journal
 

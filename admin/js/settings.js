@@ -170,6 +170,7 @@ async function loadSettings() {
     loadDataOverview();
     loadBackups();
     loadUsage();
+    loadDangerAudit();
     loadWebhookDeliveries();
 }
 
@@ -1100,7 +1101,47 @@ function dangerConfirm(label) {
 }
 
 async function dangerPost(path, payload = {}) {
+    toast('Action dans 3 s — rechargez la page pour annuler', 'warning');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     return api(path, { method: 'POST', body: JSON.stringify({ confirm: 'SUPPRIMER', ...payload }) });
+}
+
+async function vacuumDanger(btn) {
+    const confirm = prompt('Tapez VACUUM pour compacter la base SQLite');
+    if (confirm !== 'VACUUM') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/danger/vacuum', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Vacuum : ${Math.round((result.saved_bytes || 0) / 1024)} Ko liberes`, 'success');
+        loadDangerAudit();
+    } catch (e) { toast(e.message || 'Erreur vacuum', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadDangerAudit(btn) {
+    const host = document.getElementById('danger-audit');
+    if (!host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/danger/audit?limit=50');
+        const events = data.events || [];
+        host.innerHTML = events.length
+            ? events.map((e) => `<div class="code-plugin-row">
+                <div>
+                    <div class="code-plugin-name">${escapeHtml(e.event)}</div>
+                    <div class="input-hint">${e.ts ? new Date(e.ts * 1000).toLocaleString() : ''} · ${escapeHtml(e.client_id || '')}</div>
+                </div>
+                <div class="input-hint" style="max-width:50%;word-break:break-all">${escapeHtml((e.detail || '').slice(0, 160))}</div>
+            </div>`).join('')
+            : 'Aucune action enregistree.';
+    } catch (e) {
+        host.textContent = 'Journal indisponible.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function purgeLogs(btn) {
@@ -1148,9 +1189,11 @@ async function rotateKeys(btn) {
 
 async function reset2FA(btn) {
     if (!dangerConfirm('desactiver la 2FA')) return;
+    const code = prompt('Code de recuperation 2FA (ADMIN_RECOVERY_CODE)');
+    if (!code) return;
     if (btn) btn.disabled = true;
     try {
-        const result = await dangerPost('/admin/danger/reset-2fa');
+        const result = await dangerPost('/admin/danger/reset-2fa', { recovery_code: code });
         toast(result.warning || '2FA desactivee', 'warning');
         loadSecurity();
     } catch (e) { toast(e.message || 'Erreur', 'error'); }

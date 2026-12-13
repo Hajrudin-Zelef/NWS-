@@ -2676,6 +2676,21 @@
                                     <div class="danger-item-info"><div class="danger-item-title">Reinitialisation usine</div><div class="danger-item-desc">Conversations, clients, logs et usage. Licence, cles et securite conservees.</div></div>
                                     <button type="button" class="btn-danger" onclick="factoryReset(this)">Reinitialiser</button>
                                 </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Vacuum base SQLite</div><div class="danger-item-desc">Compacte le fichier de base (mode Simple)</div></div>
+                                    <button type="button" class="btn-danger" onclick="vacuumDanger(this)">Vacuum</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card" style="margin-top:var(--sp-5)">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Journal d'audit</div>
+                                        <div class="settings-card-desc">Dernieres actions de la zone danger</div>
+                                    </div>
+                                </div>
+                                <div id="danger-audit" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDangerAudit(this)">Rafraichir</button>
                             </div>
                         </div>
 

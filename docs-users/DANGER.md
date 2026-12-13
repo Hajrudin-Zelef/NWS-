@@ -13,6 +13,10 @@ exacte de `SUPPRIMER` et un clic de confirmation.
 > Une question n'est pas une confirmation. Lire chaque description avant
 > d'agir.
 
+Chaque action destructive crée **une sauvegarde automatique** avant exécution
+et écrit une ligne dans le **journal d'audit**. L'interface impose un **délai de
+grâce de 3 secondes** (recharger la page annule l'action).
+
 Accès : **Paramètres → Zone danger**. Les actions sont aussi disponibles via
 les endpoints `/admin/danger/*` (session admin + CSRF + confirmation).
 
@@ -32,6 +36,8 @@ les endpoints `/admin/danger/*` (session admin + CSRF + confirmation).
 | Désactiver la 2FA | Retire la double authentification du compte admin | À réactiver ensuite |
 | Vider l'overlay corpus | Supprime les ajouts et surcharges locales du corpus | Non |
 | Réinitialisation usine | Conversations, clients, logs et usage ; licence, clés et sécurité conservées | Non |
+| Vacuum SQLite | Compacte la base (mode Simple) | Non |
+| Reset schéma | Recrée les tables (nécessite `ALLOW_DB_RESET=1`, confirmation `RESET`) | Non |
 
 ---
 
@@ -42,9 +48,14 @@ les endpoints `/admin/danger/*` (session admin + CSRF + confirmation).
 3. Prévenir les utilisateurs des apps concernées.
 4. Pour une rotation de clés : prévoir la mise à jour des intégrations.
 5. Pour la 2FA : vérifier l'accès à l'application d'authentification.
+6. Pour désactiver la 2FA, saisir le **code de récupération**
+   `ADMIN_RECOVERY_CODE` : sans cette variable, l'action est refusée.
 
 La réinitialisation usine **ne supprime pas** la licence, les clés API LLM ni
 les réglages de sécurité. Elle ne remplace pas une sauvegarde.
+
+Le **journal d'audit** de la zone danger est visible dans **Paramètres → Zone
+danger** (`GET /admin/danger/audit`) et conserve les 50 dernières actions.
 
 ---
 
@@ -63,6 +74,9 @@ Tous les appels exigent une session admin valide et le jeton CSRF.
 | `POST` | `/admin/danger/reset-2fa` | `SUPPRIMER` |
 | `POST` | `/admin/danger/factory-reset` | `SUPPRIMER` |
 | `POST` | `/admin/danger/wipe-corpus-overlay` | `SUPPRIMER` |
+| `GET` | `/admin/danger/audit` | — |
+| `POST` | `/admin/danger/vacuum` | `VACUUM` |
+| `POST` | `/admin/danger/reset-db` | `RESET` + `ALLOW_DB_RESET=1` |
 
 ---
 

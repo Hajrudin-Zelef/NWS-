@@ -6,6 +6,16 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.8 — Zone danger durcie
+
+- **Sauvegarde automatique** avant chaque action destructive, avec nom renvoyé.
+- **Journal d'audit** des actions danger (`client_audit` + `GET /admin/danger/audit`).
+- **Délai de grâce** de 3 s côté interface (rechargement = annulation).
+- **Code de récupération** obligatoire pour désactiver la 2FA
+  (`ADMIN_RECOVERY_CODE`).
+- **Vacuum** SQLite depuis la zone danger.
+- **Reset schéma** gated (`ALLOW_DB_RESET=1`, confirmation `RESET`).
+
 ### P4.7 — Données enrichies
 
 - Export **Markdown** en plus de JSON/CSV.

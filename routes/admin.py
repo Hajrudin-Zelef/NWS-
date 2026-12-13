@@ -2238,6 +2238,21 @@ def _developer_payload(request: Request | None = None) -> dict:
     }
 
 
+def _danger_audit(action: str, detail: object = "") -> None:
+    from core import api_calls
+
+    try:
+        api_calls.log_client_event("admin", f"danger.{action}", json.dumps(detail, ensure_ascii=False)[:1000])
+    except Exception as exc:  # silent-ok: audit indisponible ne bloque pas l'action
+        logger.warning("audit danger indisponible: %s", exc)
+
+
+async def _danger_backup(action: str) -> dict:
+    backup = await create_backup()
+    _danger_audit(action, {"backup": backup.get("name")})
+    return backup
+
+
 async def _confirm(request: Request, expected: str = "SUPPRIMER") -> None:
     try:
         body = await request.json()
@@ -2509,9 +2524,11 @@ async def export_data(format: str = Query("json", pattern="^(json|csv|markdown)$
 
 @router.delete("/admin/data/history")
 async def delete_history():
+    backup = await _danger_backup("delete-history")
     from infra.repositories.threads import delete_all
     delete_all()
-    return {"status": "ok", "message": "Historique supprimé"}
+    _danger_audit("delete-history", {})
+    return {"status": "ok", "message": "Historique supprimé", "backup": backup.get("name")}
 
 
 
@@ -2734,6 +2751,7 @@ async def reset_settings():
 @router.post("/admin/danger/purge-logs", summary="Purger les journaux")
 async def purge_logs(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("purge-logs")
     from sqlalchemy import delete
 
     from infra.db import session_scope
@@ -2747,12 +2765,14 @@ async def purge_logs(request: Request):
         for path in logs_dir.glob("*.jsonl"):
             path.write_text("", encoding="utf-8")
             files += 1
-    return {"status": "ok", "client_logs": removed, "files": files}
+    _danger_audit("purge-logs", {"client_logs": removed, "files": files})
+    return {"status": "ok", "client_logs": removed, "files": files, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/reset-usage", summary="Reinitialiser l'usage")
 async def reset_usage(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("reset-usage")
     import sqlite3
 
     path = BASE_DIR / "data" / "api_calls.db"
@@ -2766,12 +2786,14 @@ async def reset_usage(request: Request):
     deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
     if deepsearch.exists():
         deepsearch.write_text("", encoding="utf-8")
-    return {"status": "ok", "api_calls": removed}
+    _danger_audit("reset-usage", {"api_calls": removed})
+    return {"status": "ok", "api_calls": removed, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/delete-clients", summary="Supprimer toutes les apps")
 async def delete_all_clients(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("delete-clients")
     import clients as clients_mod
     from sqlalchemy import delete
 
@@ -2784,12 +2806,14 @@ async def delete_all_clients(request: Request):
     for item in clients_mod.list_clients(include_inactive=True):
         if clients_mod.delete_client(item["id"]):
             removed += 1
-    return {"status": "ok", "clients": removed}
+    _danger_audit("delete-clients", {"clients": removed})
+    return {"status": "ok", "clients": removed, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/rotate-keys", summary="Regenerer les cles API")
 async def rotate_keys(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("rotate-keys")
     import clients as clients_mod
 
     rotated = []
@@ -2798,23 +2822,72 @@ async def rotate_keys(request: Request):
         if updated:
             rotated.append({"id": updated["id"], "name": updated["name"],
                             "api_key": updated["api_key"], "client_secret": updated["client_secret"]})
-    return {"status": "ok", "rotated": rotated}
+    _danger_audit("rotate-keys", {"count": len(rotated)})
+    return {"status": "ok", "rotated": rotated, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/reset-2fa", summary="Desactiver la 2FA")
 async def reset_2fa(request: Request):
-    await _confirm(request)
+    import hmac
+
+    try:
+        body = await request.json()
+    except Exception:  # silent-ok: corps absent -> refus
+        body = {}
+    if str((body or {}).get("confirm", "")).strip() != "SUPPRIMER":
+        raise HTTPException(status_code=400, detail="Confirmation requise : SUPPRIMER")
+    expected = os.getenv("ADMIN_RECOVERY_CODE", "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=400,
+            detail="ADMIN_RECOVERY_CODE non configure : reinitialisation 2FA refusee.",
+        )
+    code = str((body or {}).get("recovery_code", "")).strip()
+    if not hmac.compare_digest(code, expected):
+        raise HTTPException(status_code=403, detail="Code de recuperation invalide.")
     auth_mod.ADMIN_TOTP_SECRET = ""
     os.environ.pop("ADMIN_TOTP_SECRET", None)
     settings = _load_settings()
     settings.setdefault("security", {})["two_factor_enabled"] = False
     _save_settings(settings)
+    _danger_audit("reset-2fa", {})
     return {"status": "ok", "warning": "2FA desactivee pour ce processus ; retirez ADMIN_TOTP_SECRET de l'environnement pour la desactiver durablement."}
+
+
+@router.get("/admin/danger/audit", summary="Journal d'audit de la zone danger")
+async def danger_audit(limit: int = Query(50, ge=1, le=200)):
+    from core import api_calls
+
+    return {"events": await run_in_threadpool(api_calls.recent_audit, limit)}
+
+
+@router.post("/admin/danger/vacuum", summary="Vacuum SQLite")
+async def danger_vacuum(request: Request):
+    await _confirm(request, "VACUUM")
+    result = await run_in_threadpool(_vacuum_sqlite)
+    _danger_audit("vacuum", result)
+    return result
+
+
+@router.post("/admin/danger/reset-db", summary="Reinitialiser le schema (gated)")
+async def danger_reset_db(request: Request):
+    if os.getenv("ALLOW_DB_RESET", "").strip().lower() not in ("1", "true", "yes", "on"):
+        raise HTTPException(status_code=403, detail="ALLOW_DB_RESET non active.")
+    await _confirm(request, "RESET")
+    from infra.db import get_engine
+    from infra.models import Base
+
+    engine = get_engine()
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    _danger_audit("reset-db", {})
+    return {"status": "ok", "message": "Schema recree ; donnees applicatives supprimees."}
 
 
 @router.post("/admin/danger/factory-reset", summary="Reinitialisation usine")
 async def factory_reset(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("factory-reset")
     import sqlite3
 
     import clients as clients_mod
@@ -2844,13 +2917,15 @@ async def factory_reset(request: Request):
     settings = _load_settings()
     preserved = {key: settings[key] for key in ("license", "api_keys", "security") if key in settings}
     _save_settings(preserved)
-    return {"status": "ok", "clients": removed_clients,
+    _danger_audit("factory-reset", {"clients": removed_clients})
+    return {"status": "ok", "clients": removed_clients, "backup": backup.get("name"),
             "message": "Donnees applicatives supprimees ; licence, cles et securite conservees."}
 
 
 @router.post("/admin/danger/wipe-corpus-overlay", summary="Vider l'overlay corpus")
 async def wipe_corpus_overlay(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("wipe-corpus-overlay")
     import shutil
 
     overlay = BASE_DIR / "data" / "corpus-overlay"
@@ -2862,7 +2937,8 @@ async def wipe_corpus_overlay(request: Request):
             else:
                 child.unlink()
             removed += 1
-    return {"status": "ok", "removed": removed}
+    _danger_audit("wipe-corpus-overlay", {"removed": removed})
+    return {"status": "ok", "removed": removed, "backup": backup.get("name")}
 
 
 @router.get("/admin/docs", summary="Documentation interactive")

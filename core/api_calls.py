@@ -517,6 +517,26 @@ def log_client_event(client_id: str, event: str, detail: str = "") -> None:
         db.commit()
 
 
+def recent_audit(limit: int = 50) -> list[dict]:
+    """Derniers evenements d'audit, toutes apps confondues."""
+    limit = max(1, min(int(limit or 50), 200))
+    with _lock:
+        rows = _conn().execute(
+            "SELECT ts, client_id, event, detail FROM client_audit "
+            "ORDER BY ts DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [
+        {
+            "ts": row["ts"],
+            "client_id": row["client_id"],
+            "event": row["event"],
+            "detail": row["detail"] or "",
+        }
+        for row in rows
+    ]
+
+
 def client_audit(client_id: str, limit: int = 100) -> list[dict]:
     limit = max(1, min(int(limit or 100), 500))
     with _lock:
