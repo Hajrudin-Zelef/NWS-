@@ -128,7 +128,7 @@ html, body { background: var(--bg); color: var(--text); }
     .sidebar, .premium-sidebar { top: 52px !important; height: calc(100vh - 52px) !important; }
 }
 .nws-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.nws-brand img { width: 28px; height: 28px; border-radius: 3px; }
+.nws-brand img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; }
 .nws-brand-name { font-size: 22px; font-weight: 300; letter-spacing: 1px; }
 .nws-brand-name b { font-size: 14px; font-weight: 700; color: var(--nws-accent); margin-left: 3px; letter-spacing: 0; }
 .nws-topbar-spacer { flex: 1; }

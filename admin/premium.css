@@ -805,3 +805,15 @@ html[data-theme="dark"] .plugin-logo-dark{display:block}
 
 /* Playground / inspecteur */
 .developer-pre{max-height:260px;overflow:auto;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--sp-3);font-family:var(--font-mono);font-size:var(--text-xs);white-space:pre-wrap;margin-top:var(--sp-3)}
+
+
+/* Logo NWS pour le branding Premium */
+.btn-premium .premium-btn-logo, .premium-brand-logo { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; }
+.premium-brand-logo { width: 26px !important; height: 26px !important; border-radius: 5px !important; }
+
+
+.premium-stamp-logo { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; vertical-align: -4px; }
+.btn-premium .premium-btn-logo { width: 22px !important; height: 22px !important; }
+.premium-brand-logo { width: 34px !important; height: 34px !important; }
+
+.sidebar .btn-premium { color: #fb923c !important; }

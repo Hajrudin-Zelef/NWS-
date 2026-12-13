@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=7">
     <link rel="stylesheet" href="/admin/provider-logos.css?v=1">
-    <link rel="stylesheet" href="/admin/nws-theme.css?v=3">
+    <link rel="stylesheet" href="/admin/nws-theme.css?v=5">
     <script src="/admin/js/nws-shell.js?v=1"></script>
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
                     <button class="btn btn-premium" style="width:100%" onclick="openPremium()" title="Espace premium (licence d'instance)">
-                    <i data-lucide="star" style="width:16px;height:16px"></i>
+                    <img src="/admin/img/brand-mark.png" alt="" class="premium-btn-logo">
                     Premium
                 </button>
             </div>
@@ -174,7 +174,7 @@
         <!-- Premium sidebar (module plein écran, activé par la licence) -->
         <aside class="premium-sidebar" id="premium-sidebar" aria-label="Navigation premium">
             <div class="premium-brand">
-                <span class="premium-brand-mark"><i data-lucide="star"></i></span>
+                <img src="/admin/img/brand-mark.png" alt="" class="premium-brand-logo">
                 <div class="premium-brand-text">
                     <strong>Premium</strong>
                     <small id="premium-brand-status">Licence à activer</small>
@@ -975,7 +975,7 @@
                         <h2 class="dashboard-title">Modèles</h2>
                         <p class="dashboard-subtitle">Catalogue complet, budgets et timeouts</p>
                     </div>
-                    <span class="premium-stamp"><i data-lucide="star"></i> Premium</span>
+                    <span class="premium-stamp"><img src="/admin/img/brand-mark.png" alt="" class="premium-stamp-logo"> Premium</span>
                 </div>
 
                 <div class="card-static mb-6">
@@ -1683,7 +1683,7 @@
                         <h2 class="dashboard-title">Licence premium</h2>
                         <p class="dashboard-subtitle">Activez un passe <code>nws-prem-…</code> sur cette instance.</p>
                     </div>
-                    <span class="premium-stamp"><i data-lucide="star"></i> Instance</span>
+                    <span class="premium-stamp"><img src="/admin/img/brand-mark.png" alt="" class="premium-stamp-logo"> Instance</span>
                 </div>
                 <div class="card-static premium-card">
                     <div id="premium-license-status" class="premium-status is-off">
