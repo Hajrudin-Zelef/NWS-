@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    <script>(function(){var t=null;try{t=localStorage.getItem("nws-theme")}catch(e){}document.documentElement.dataset.theme=t==="light"?"light":"dark"})()</script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#3b82f6">
+    <meta name="theme-color" content="#121212">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="WebSearch Admin">
@@ -23,6 +24,8 @@
     <link rel="stylesheet" href="/admin/corpus.css?v=20261212a">
     <link rel="stylesheet" href="/admin/view-mode.css?v=7">
     <link rel="stylesheet" href="/admin/provider-logos.css?v=1">
+    <link rel="stylesheet" href="/admin/nws-theme.css?v=2">
+    <script src="/admin/js/nws-shell.js?v=1"></script>
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
     <style>
@@ -35,6 +38,22 @@
     </style>
 </head>
 <body>
+    <!-- Barre supérieure (desktop) -->
+    <header class="nws-topbar">
+        <a class="nws-brand" href="/admin" aria-label="NWS — accueil">
+            <img src="/admin/img/web.svg" alt="">
+            <span class="nws-brand-name">NWS<b>pro</b></span>
+        </a>
+        <span class="nws-topbar-spacer"></span>
+        <span class="nws-topbar-status"><span class="sidebar-server-dot" id="nws-top-dot"></span><span id="nws-top-status">Détection…</span></span>
+        <label class="nws-search">
+            <i data-lucide="search"></i>
+            <input type="search" id="nws-nav-filter" placeholder="Aller à une page…" aria-label="Filtrer le menu" autocomplete="off">
+        </label>
+        <button type="button" class="nws-topbtn" onclick="nwsToggleTheme()" title="Thème clair / sombre" aria-label="Changer de thème"><i data-lucide="sun-moon"></i></button>
+        <button type="button" class="nws-topbtn" onclick="logout()" title="Déconnexion"><i data-lucide="log-out"></i><span>Déconnexion</span></button>
+    </header>
+
     <!-- Mobile Header -->
     <header class="mobile-header" id="mobile-header">
         <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
@@ -71,7 +90,7 @@
 
             <div class="sidebar-nav">
                 <div class="sidebar-section">
-                    <div class="sidebar-section-title">Overview</div>
+                    <div class="sidebar-section-title">Vue d'ensemble</div>
                     <div class="nav-item active" data-page="dashboard">
                         <i data-lucide="layout-dashboard"></i>
                         <span>Dashboard</span>
@@ -114,13 +133,13 @@
                     </div>
                     <div class="nav-item" data-page="models">
                         <i data-lucide="brain"></i>
-                        <span>Modeles</span>
+                        <span>Modèles</span>
                     </div>
 
                 </div>
 
                 <div class="sidebar-section">
-                    <div class="sidebar-section-title">Securite</div>
+                    <div class="sidebar-section-title">Sécurité</div>
                     <div class="nav-item" data-page="clients">
                         <i data-lucide="key"></i>
                         <span>Apps</span>
@@ -131,7 +150,7 @@
                 <div class="sidebar-section">
                     <div class="nav-item" data-page="settings">
                         <i data-lucide="settings"></i>
-                        <span>Parametres</span>
+                        <span>Paramètres</span>
                     </div>
                     <a class="nav-item" href="/guides" target="_blank">
                         <i data-lucide="book-open"></i>
@@ -144,10 +163,10 @@
             <div class="sidebar-footer">
                 <div class="sidebar-server-status">
                     <div class="sidebar-server-dot" id="server-dot"></div>
-                    <span id="server-status-text">Detecte...</span>
+                    <span id="server-status-text">Détection…</span>
                 </div>
                 <button class="btn btn-sm btn-ghost" onclick="logout()" style="margin-top:var(--sp-2);width:100%">
-                    <i data-lucide="log-out" style="width:14px;height:14px"></i> Deconnexion
+                    <i data-lucide="log-out" style="width:14px;height:14px"></i> Déconnexion
                 </button>
             </div>
         </nav>
@@ -270,20 +289,20 @@
             <div class="page premium-page" id="page-premium-apikeys">
                 <div class="apikeys-header">
                     <div class="apikeys-header-left">
-                        <h2 class="dashboard-title">Cles API</h2>
+                        <h2 class="dashboard-title">Clés API</h2>
                         <p class="dashboard-subtitle">Configuration des fournisseurs IA et services externes</p>
                     </div>
                     <div class="apikeys-header-right">
                         <div class="apikeys-meta-item">
                             <span class="apikeys-meta-value" id="apikeys-configured">0 / 0</span>
-                            <span class="apikeys-meta-label">configures</span>
+                            <span class="apikeys-meta-label">configurés</span>
                         </div>
                         <div class="apikeys-status-badge" id="apikeys-status-badge">
                             <span class="apikeys-status-dot"></span>
                             <span>Configuration</span>
                         </div>
                         <div class="apikeys-meta-item">
-                            <span class="apikeys-meta-label">Derniere modif</span>
+                            <span class="apikeys-meta-label">Dernière modif.</span>
                             <span class="apikeys-meta-value" id="apikeys-last-save">—</span>
                         </div>
                     </div>
@@ -294,14 +313,14 @@
                         <div class="apikeys-stat-icon success"><i data-lucide="check-circle-2"></i></div>
                         <div class="apikeys-stat-info">
                             <div class="apikeys-stat-value" id="apikeys-stat-connected">0</div>
-                            <div class="apikeys-stat-label">Services connectes</div>
+                            <div class="apikeys-stat-label">Services connectés</div>
                         </div>
                     </div>
                     <div class="apikeys-stat-card">
                         <div class="apikeys-stat-icon primary"><i data-lucide="brain"></i></div>
                         <div class="apikeys-stat-info">
                             <div class="apikeys-stat-value" id="apikeys-stat-llm">0</div>
-                            <div class="apikeys-stat-label">LLM configures</div>
+                            <div class="apikeys-stat-label">LLM configurés</div>
                         </div>
                     </div>
                     <div class="apikeys-stat-card">
@@ -2760,7 +2779,7 @@
     <script src="/admin/utils.js?v=2"></script>
     <script src="/admin/js/dashboard.js?v=20261212f"></script>
     <script src="/admin/js/dashboard-basic.js?v=2"></script>
-    <script src="/admin/js/apikeys.js?v=20261212h"></script>
+    <script src="/admin/js/apikeys.js?v=20261213n"></script>
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
     <script src="/admin/js/sources.js?v=20261212f"></script>
     <script src="/admin/js/models-basic.js?v=1"></script>
@@ -2774,8 +2793,8 @@
     <script src="/admin/js/service.js"></script>
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
-    <script src="/admin/js/appearance.js"></script>
-    <script src="/admin/js/settings.js?v=20261213a"></script>
+    <script src="/admin/js/appearance.js?v=20261213n"></script>
+    <script src="/admin/js/settings.js?v=20261213n"></script>
     <script src="/admin/js/clients.js?v=20261212b"></script>
     <script src="/admin/js/clients-premium.js?v=1"></script>
     <script src="/admin/js/metrics.js?v=6"></script>

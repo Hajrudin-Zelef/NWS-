@@ -1,4 +1,4 @@
-const SW_VERSION = 'v64';
+const SW_VERSION = 'v65';
 const STATIC_CACHE = `websearch-static-${SW_VERSION}`;
 const RUNTIME_CACHE = `websearch-runtime-${SW_VERSION}`;
 
@@ -6,6 +6,8 @@ const STATIC_ASSETS = [
   '/admin/index.html',
   '/admin/login.html',
   '/admin/styles.css',
+  '/admin/nws-theme.css',
+  '/admin/js/nws-shell.js',
   '/admin/utils.js',
   '/admin/js/init.js',
   '/admin/js/apikeys.js',

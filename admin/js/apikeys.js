@@ -129,6 +129,7 @@ function buildProviderItem(field) {
                 '<div class="apikeys-field-name">' + field.label + '</div>' +
                 '<div class="apikeys-field-sub">' + (field.sub || '') + '</div>' +
             '</div>' +
+            '<span class="nws-state" id="state-' + field.id + '">Clé manquante</span>' +
             '<div class="toggle on" id="toggle-' + field.id + '" onclick="event.stopPropagation(); toggleApiKeyEnabled(\'' + field.id + '\', this)" role="switch" aria-checked="true" tabindex="0"></div>' +
         '</summary>' +
         '<div class="apikeys-provider-body">' +
@@ -262,7 +263,10 @@ function updateApiKeysStats() {
         var f = API_KEY_FIELDS[i];
         var el = document.getElementById('key-' + f.id);
         var val = el ? el.value : '';
-        if (isKeyConfigured(val)) {
+        var ok = isKeyConfigured(val);
+        var state = document.getElementById('state-' + f.id);
+        if (state) { state.textContent = ok ? 'Configuré' : 'Clé manquante'; state.className = 'nws-state' + (ok ? ' ok' : ''); }
+        if (ok) {
             configured++;
             if (f.group === 'llm') llm++;
             if (f.group === 'web') web++;
@@ -283,15 +287,15 @@ function updateApiKeysStats() {
     if (statusBadge) {
         if (configured === total) {
             statusBadge.className = 'apikeys-status-badge configured';
-            setStatusBadgeText(statusBadge, 'Tout configure');
+            setStatusBadgeText(statusBadge, 'Tout configuré');
             if (statusText) statusText.textContent = 'Complet';
         } else if (configured > 0) {
             statusBadge.className = 'apikeys-status-badge partial';
-            setStatusBadgeText(statusBadge, 'Partielle');
+            setStatusBadgeText(statusBadge, 'Partiel');
             if (statusText) statusText.textContent = 'Partiel';
         } else {
             statusBadge.className = 'apikeys-status-badge missing';
-            setStatusBadgeText(statusBadge, 'Aucune cle');
+            setStatusBadgeText(statusBadge, 'Aucune clé');
             if (statusText) statusText.textContent = 'Vide';
         }
     }

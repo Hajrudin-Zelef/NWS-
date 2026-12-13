@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head><script>(function(){var t=null;try{t=localStorage.getItem("nws-theme")}catch(e){}document.documentElement.dataset.theme=t==="light"?"light":"dark"})()</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WebSearch Admin — Connexion</title>
@@ -29,8 +29,8 @@
     .login-footer { text-align: center; margin-top: var(--sp-6); font-size: var(--text-xs); color: var(--text-faint); }
     .login-2fa-hint { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--sp-2); text-align: center; }
   </style>
-</head>
-<body>
+<link rel="stylesheet" href="/admin/nws-theme.css?v=1"><script src="/admin/js/nws-shell.js?v=1"></script></head>
+<body class="nws-auth">
   <div class="login-container">
     <div class="login-brand">
       <img src="/admin/img/web.svg" alt="Logo" class="login-logo">
