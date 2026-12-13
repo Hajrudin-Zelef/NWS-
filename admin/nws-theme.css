@@ -327,3 +327,48 @@ body.nws-auth > * { position: relative; z-index: 1; }
     .main { padding-top: 68px !important; }
     .nws-topbar { display: none !important; }
 }
+
+
+/* Sidebar admin noire, quel que soit le theme (test visuel). */
+.sidebar, .premium-sidebar {
+    --bg-sidebar: #0c0c0e !important;
+    --nws-group: #141416 !important;
+    --nws-line: #26262a !important;
+    --bg-hover: #1f1f23 !important;
+    --nws-active: #2a2a2e !important;
+    --nws-side-text: #ffffff !important;
+    --text: #fafafa !important;
+    --text-secondary: #d4d4d8 !important;
+    --text-muted: #a1a1aa !important;
+    background: #0c0c0e !important;
+    border-right-color: #26262a !important;
+}
+.sidebar .nav-item span, .premium-sidebar .premium-nav-item span,
+.sidebar .sidebar-section-title, .premium-sidebar .sidebar-section-title,
+.sidebar .sidebar-server-status, .premium-sidebar .sidebar-server-status {
+    color: #ffffff !important;
+}
+
+/* Badges lisibles sur la sidebar noire. */
+.sidebar .nav-badge, .premium-sidebar .nav-badge {
+    background: #26262a !important;
+    color: #e4e4e7 !important;
+    border: 1px solid #3f3f46 !important;
+}
+.sidebar .badge-danger.nav-badge, .premium-sidebar .badge-danger.nav-badge {
+    background: rgba(239, 68, 68, .18) !important;
+    color: #fca5a5 !important;
+    border-color: rgba(239, 68, 68, .35) !important;
+}
+
+/* Boutons de la sidebar noire : pas de blocs blancs. */
+.sidebar .btn-premium, .premium-sidebar .btn-premium {
+    background: #141416 !important;
+    color: #fb923c !important;
+    border-color: #f97316 !important;
+}
+.sidebar-footer .btn, .sidebar .sidebar-footer button {
+    background: transparent !important;
+    color: #ffffff !important;
+    border-color: #3f3f46 !important;
+}
