@@ -120,5 +120,6 @@ Les skills actifs sont aussi ajoutés au prompt système global.
 - URL validée contre le SSRF ; redirections refusées ou revalidées.
 - Timeouts courts sur les tests et les appels.
 - Aucun code tiers exécuté ; les plug-ins code sandboxés sont prévus en v2.
-- OAuth2 complet (refresh token) n'est pas encore intégré pour Google Drive et
-  Gmail : fournir un jeton valide.
+- Google Drive et Gmail acceptent un access token **ou** un refresh token
+  (`client_id`, `client_secret`, `refresh_token`) renouvelé automatiquement.
+- Les requêtes SQL sont limitées aux `SELECT`/`WITH` en lecture seule.

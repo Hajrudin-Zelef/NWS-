@@ -6,6 +6,16 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P3 — Profondeur des connecteurs
+
+- Google Drive / Gmail : OAuth2 avec refresh token automatique et cache.
+- PostgreSQL / MySQL / SQLite : requêtes `SELECT`/`WITH` en lecture seule,
+  limite de lignes et timeout.
+- Redis : recherche de clés (`SCAN`) et lecture des valeurs.
+- S3 / MinIO : listage d'objets et aperçu d'une clé exacte.
+- Qdrant : recherche vectorielle via embeddings OpenAI-compatible, ou
+  scroll/full-text avec filtrage local.
+
 ### P2 — Documentation client
 
 - Nouvelles pages publiques : **PLUGINS**, **MODULES**, **DEVELOPER**,

@@ -51,7 +51,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "connector_search",
-        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab, Google Drive, Gmail, Elasticsearch).",
+        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab, Drive, Gmail, SQL, Redis, S3/MinIO, Elasticsearch, Qdrant).",
         "inputSchema": {
             "type": "object",
             "properties": {
