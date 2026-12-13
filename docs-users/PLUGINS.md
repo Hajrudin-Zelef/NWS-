@@ -44,6 +44,8 @@ et ne sont jamais renvoyés en clair.
 
 - **Gratuit** : le catalogue est **visible en lecture seule**. Les boutons
   d'installation, de configuration, de test et de suppression sont masqués.
+  Aucune connexion ne peut être installée : il n'y a donc pas de limite de
+  connexions actives à appliquer.
 - **Premium** : installation, configuration, test, activation/désactivation et
   suppression.
 
