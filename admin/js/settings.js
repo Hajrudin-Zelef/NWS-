@@ -165,6 +165,10 @@ async function loadSettings() {
     loadModules();
     loadCatalog();
     loadDeveloper();
+    loadDataOverview();
+    loadBackups();
+    loadUsage();
+    loadWebhookDeliveries();
 }
 
 async function loadAccount() {
@@ -411,7 +415,26 @@ async function loadDeveloper() {
         const data = await api('/admin/developer');
         if ($('#set-webhooks')) $('#set-webhooks').checked = data.webhooks_enabled;
         if ($('#set-log-level')) $('#set-log-level').value = data.log_level || 'INFO';
+        if ($('#set-log-format')) $('#set-log-format').value = data.log_format || 'text';
+        if ($('#set-log-redaction')) $('#set-log-redaction').checked = data.log_redaction !== false;
         if ($('#set-webhook-url')) $('#set-webhook-url').value = data.webhook_url || '';
+        if ($('#set-webhook-secret')) $('#set-webhook-secret').placeholder = data.webhook_secret_set ? '•••••• (configuré)' : 'Secret HMAC';
+        if ($('#set-webhook-retries')) $('#set-webhook-retries').value = data.webhook_retries ?? 3;
+        const events = data.webhook_events || [];
+        document.querySelectorAll('.webhook-event').forEach((el) => { el.checked = events.includes(el.value); });
+        const flags = data.feature_flags || {};
+        const flagMap = { 'flag-streaming': 'streaming', 'flag-rag': 'rag', 'flag-deepsearch': 'deepsearch', 'flag-anonymous': 'anonymous', 'flag-debug': 'debug' };
+        Object.entries(flagMap).forEach(([id, key]) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!flags[key];
+        });
+        const cache = data.cache || {};
+        const search = cache.search || {};
+        const cacheEl = $('#developer-cache-stats');
+        if (cacheEl) cacheEl.textContent = `Agent : ${cache.agent_entries || 0} entrées · Recherche : ${search.entries || 0} entrées (${Math.round((search.hit_rate || 0) * 100)}% hit)`;
+        const sys = data.system || {};
+        const sysEl = $('#developer-system');
+        if (sysEl) sysEl.textContent = `${sys.version || '?'} (${sys.commit || 'dev'}) · ${sys.db_mode || '?'} · Redis ${sys.redis ? (sys.redis_ok ? 'OK' : 'KO') : 'non configuré'} · uptime ${Math.floor((sys.uptime_s || 0) / 60)} min`;
     } catch (e) { console.error('[settings.js]', e); }
 }
 
@@ -656,17 +679,283 @@ async function toggle2FA(enabled) {
 }
 
 async function saveDeveloper() {
+    const events = [...document.querySelectorAll('.webhook-event')]
+        .filter((el) => el.checked).map((el) => el.value);
+    const flags = {};
+    const flagMap = { 'flag-streaming': 'streaming', 'flag-rag': 'rag', 'flag-deepsearch': 'deepsearch', 'flag-anonymous': 'anonymous', 'flag-debug': 'debug' };
+    Object.entries(flagMap).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) flags[key] = el.checked;
+    });
+    const secret = $('#set-webhook-secret')?.value || '';
+    const payload = {
+        log_level: $('#set-log-level')?.value || 'INFO',
+        log_format: $('#set-log-format')?.value || 'text',
+        log_redaction: $('#set-log-redaction')?.checked ?? true,
+        webhooks_enabled: $('#set-webhooks')?.checked ?? false,
+        webhook_url: $('#set-webhook-url')?.value || '',
+        webhook_events: events,
+        webhook_retries: Number($('#set-webhook-retries')?.value || 3),
+        feature_flags: flags,
+    };
+    if (secret) payload.webhook_secret = secret;
     try {
-        await api('/admin/developer', {
-            method: 'POST',
-            body: JSON.stringify({
-                log_level: $('#set-log-level')?.value || 'INFO',
-                webhooks_enabled: $('#set-webhooks')?.checked ?? false,
-                webhook_url: $('#set-webhook-url')?.value || '',
-            }),
-        });
+        await api('/admin/developer', { method: 'POST', body: JSON.stringify(payload) });
+        if ($('#set-webhook-secret')) $('#set-webhook-secret').value = '';
         toast('Parametres developpeur sauvegardes', 'success');
+        loadDeveloper();
     } catch (e) { toast(e.message || 'Erreur', 'error'); }
+}
+
+// ── Developpeur : webhooks, caches, systeme ─────────────────────────────
+async function testWebhook(btn) {
+    const status = document.getElementById('webhook-last-status');
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/webhook/test', { method: 'POST' });
+        if (status) status.textContent = result.message || (result.ok ? 'OK' : 'Echec');
+        toast(result.ok ? 'Webhook envoye' : (result.message || 'Echec'), result.ok ? 'success' : 'error');
+    } catch (e) {
+        if (status) status.textContent = e.message || 'Erreur';
+        toast(e.message || 'Erreur', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function clearCaches(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/cache/clear', { method: 'POST' });
+        toast(`Caches vides (${result.agent_entries || 0} agent, ${result.search_entries || 0} recherche)`, 'success');
+        loadDeveloper();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadDeveloperSystem(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const sys = await api('/admin/developer/system');
+        const el = document.getElementById('developer-system');
+        if (el) el.textContent = `${sys.version || '?'} (${sys.commit || 'dev'}) · ${sys.db_mode || '?'} · Redis ${sys.redis ? (sys.redis_ok ? 'OK' : 'KO') : 'non configuré'} · uptime ${Math.floor((sys.uptime_s || 0) / 60)} min`;
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadWebhookDeliveries(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/developer/webhook/deliveries?limit=20');
+        const el = document.getElementById('webhook-deliveries');
+        if (!el) return;
+        const rows = data.deliveries || [];
+        el.innerHTML = rows.length
+            ? rows.map((d) => `<div>${new Date((d.ts || 0) * 1000).toLocaleString()} · ${escapeHtml(d.event || '')} · ${d.status || 0} ${d.ok ? '✓' : '✗'}</div>`).join('')
+            : 'Aucune livraison.';
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function resetDeveloper(btn) {
+    if (!confirm('Reinitialiser les reglages developpeur ?')) return;
+    if (btn) btn.disabled = true;
+    try {
+        await api('/admin/developer/reset', { method: 'POST' });
+        toast('Reglages developpeur reinitialises', 'success');
+        loadDeveloper();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+// ── Donnees : stockage, export, purge, sauvegardes, usage ───────────────
+async function loadDataOverview(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/data/overview');
+        const sizes = data.sizes || {};
+        const disk = data.disk || {};
+        const el = document.getElementById('data-sizes');
+        if (el) el.textContent = `Data ${sizes.data_mb || 0} Mo · Logs ${sizes.logs_mb || 0} Mo · Corpus ${sizes.corpus_mb || 0} Mo · Backups ${sizes.backups_mb || 0} Mo · Disque libre ${disk.free_mb || 0} Mo`;
+        const usage = data.usage || {};
+        const uel = document.getElementById('data-usage');
+        if (uel) uel.textContent = `${usage.calls || 0} appels · ${(usage.tokens_in || 0) + (usage.tokens_out || 0)} tokens · ${(usage.cost || 0).toFixed(4)} $`;
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function exportDataFormat(btn) {
+    const format = document.getElementById('data-export-format')?.value || 'json';
+    const days = Number(document.getElementById('data-export-days')?.value || 0);
+    if (btn) btn.disabled = true;
+    try {
+        const response = await fetch(`/admin/data/export?format=${encodeURIComponent(format)}&days=${days}`, { credentials: 'include' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `nws-export-${new Date().toISOString().slice(0, 10)}.${format}`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        toast('Export telecharge', 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function purgeData(dryRun, btn) {
+    const days = Number(document.getElementById('data-purge-days')?.value || 30);
+    if (!dryRun && !confirm(`Purger les donnees de plus de ${days} jours ?`)) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/data/purge', {
+            method: 'POST',
+            body: JSON.stringify({ days, dry_run: !!dryRun }),
+        });
+        const el = document.getElementById('data-purge-result');
+        const text = `${result.dry_run ? '[simulation] ' : ''}${result.messages || 0} messages, ${result.threads || 0} conversations, ${result.client_logs || 0} logs, ${result.api_calls || 0} appels`;
+        if (el) el.textContent = text;
+        toast(text, 'success');
+        if (!dryRun) loadDataOverview();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadUsage(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/data/usage?days=30');
+        const el = document.getElementById('data-usage');
+        if (el) el.textContent = `${data.calls || 0} appels · ${(data.tokens_in || 0) + (data.tokens_out || 0)} tokens · ${(data.cost || 0).toFixed(4)} $ · ${data.llm_errors || 0} erreurs LLM`;
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function createBackup(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/data/backup', { method: 'POST' });
+        toast(`Sauvegarde ${result.name} (${result.size_mb} Mo)`, 'success');
+        loadBackups();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadBackups(btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/data/backups');
+        const list = data.backups || [];
+        const el = document.getElementById('data-backups');
+        if (el) el.textContent = list.length
+            ? list.slice(0, 3).map((b) => `${b.name} (${b.size_mb} Mo)`).join(' · ')
+            : 'Aucune sauvegarde.';
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function reindexCorpus(btn) {
+    if (!confirm('Reindexer le corpus ?')) return;
+    if (btn) btn.disabled = true;
+    try {
+        await api('/admin/api/corpus/reindex', { method: 'POST' });
+        toast('Reindexation lancee', 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function dedupCorpus(btn) {
+    if (!confirm('Supprimer les doublons exacts du corpus ?')) return;
+    if (btn) btn.disabled = true;
+    try {
+        await api('/admin/api/corpus/dedup/apply', { method: 'POST' });
+        toast('Deduplication effectuee', 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+// ── Zone danger : confirmation par saisie ───────────────────────────────
+function dangerConfirm(label) {
+    return window.prompt(`Tapez SUPPRIMER pour ${label}`) === 'SUPPRIMER';
+}
+
+async function dangerPost(path, payload = {}) {
+    return api(path, { method: 'POST', body: JSON.stringify({ confirm: 'SUPPRIMER', ...payload }) });
+}
+
+async function purgeLogs(btn) {
+    if (!dangerConfirm('purger les journaux')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/purge-logs');
+        toast(`Journaux purges (${result.client_logs || 0} lignes)`, 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function resetUsage(btn) {
+    if (!dangerConfirm("reinitialiser l'usage")) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/reset-usage');
+        toast(`Usage reinitialise (${result.api_calls || 0} appels)`, 'success');
+        loadDataOverview();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function deleteAllClients(btn) {
+    if (!dangerConfirm('supprimer toutes les apps')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/delete-clients');
+        toast(`${result.clients || 0} app(s) supprimee(s)`, 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function rotateKeys(btn) {
+    if (!dangerConfirm('regenerer toutes les cles API')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/rotate-keys');
+        const lines = (result.rotated || []).map((x) => `${x.name} : ${x.api_key}`).join('\n');
+        window.alert('Nouvelles cles API (copiez-les maintenant) :\n\n' + (lines || 'aucune'));
+        toast(`${result.rotated?.length || 0} cle(s) regeneree(s)`, 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function reset2FA(btn) {
+    if (!dangerConfirm('desactiver la 2FA')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/reset-2fa');
+        toast(result.warning || '2FA desactivee', 'warning');
+        loadSecurity();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function wipeCorpusOverlay(btn) {
+    if (!dangerConfirm("vider l'overlay corpus")) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/wipe-corpus-overlay');
+        toast(`Overlay vide (${result.removed || 0} elements)`, 'success');
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function factoryReset(btn) {
+    if (!dangerConfirm('reinitialiser toutes les donnees applicatives')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await dangerPost('/admin/danger/factory-reset');
+        toast(result.message || 'Reinitialisation usine effectuee', 'success');
+        loadSettings();
+        loadDataOverview();
+    } catch (e) { toast(e.message || 'Erreur', 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function exportData() {

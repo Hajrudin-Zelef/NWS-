@@ -54,6 +54,7 @@ router = APIRouter(tags=["Admin"])
 
 # --- Paths ---
 BASE_DIR = Path(__file__).parent.parent
+_ADMIN_START = time.time()
 ADMIN_DIR = BASE_DIR / "admin"
 DOCS_USERS_DIR = BASE_DIR / "docs-users"
 ENV_FILE = BASE_DIR / "data" / ".env"
@@ -1904,20 +1905,140 @@ async def test_plugin(plugin_id: str):
 # DEVELOPER
 # ============================================================================
 
-@router.get("/admin/developer", summary="Settings developpeur", description="Retourne les settings developpeur (webhooks, log level, streaming, RAG).")
-async def get_developer():
+
+def _dir_size(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for item in path.rglob("*"):
+        if item.is_file():
+            try:
+                total += item.stat().st_size
+            except OSError:
+                # silent-ok: fichier illisible ignore dans le calcul de taille
+                continue
+    return total
+
+
+def _system_info() -> dict:
+    from core.version import commit, version
+    from infra.db import database_url, is_sqlite
+
+    url = database_url()
+    redis_url = (os.getenv("REDIS_URL") or "").strip()
+    redis_ok = False
+    if redis_url:
+        try:
+            import redis
+
+            redis.from_url(redis_url, socket_timeout=1, socket_connect_timeout=1).ping()
+            redis_ok = True
+        except Exception:  # silent-ok: Redis optionnel en mode Simple
+            redis_ok = False
+    return {
+        "version": version(),
+        "commit": commit(),
+        "db_mode": "sqlite" if is_sqlite(url) else "postgresql",
+        "redis": bool(redis_url),
+        "redis_ok": redis_ok,
+        "uptime_s": int(time.time() - _ADMIN_START),
+    }
+
+
+def _cache_stats() -> dict:
+    agent = 0
+    try:
+        from core.cache import _cache, _cache_lock
+
+        with _cache_lock:
+            agent = len(_cache)
+    except Exception:  # silent-ok: cache agent indisponible
+        pass
+    search = {}
+    try:
+        from routes.api import search_cache
+
+        search = search_cache.stats()
+    except Exception:  # silent-ok: cache recherche indisponible
+        pass
+    return {"agent_entries": agent, "search": search}
+
+
+def _usage_summary(days: int = 30) -> dict:
+    import sqlite3
+
+    path = BASE_DIR / "data" / "api_calls.db"
+    if not path.exists():
+        return {"days": days, "calls": 0, "tokens_in": 0, "tokens_out": 0,
+                "cost": 0.0, "llm_calls": 0, "llm_errors": 0, "by_model": []}
+    cutoff = time.time() - max(1, int(days)) * 86400
+    try:
+        conn = sqlite3.connect(path)
+        row = conn.execute(
+            "SELECT COUNT(*), COALESCE(SUM(tokens_in),0), COALESCE(SUM(tokens_out),0), "
+            "COALESCE(SUM(cost),0), COALESCE(SUM(llm_calls),0), COALESCE(SUM(llm_errors),0) "
+            "FROM api_calls WHERE ts>=?",
+            (cutoff,),
+        ).fetchone()
+        by_model = conn.execute(
+            "SELECT COALESCE(model,'?'), COUNT(*), COALESCE(SUM(tokens_in+tokens_out),0), "
+            "COALESCE(SUM(cost),0) FROM api_calls WHERE ts>=? "
+            "GROUP BY model ORDER BY COUNT(*) DESC LIMIT 10",
+            (cutoff,),
+        ).fetchall()
+        conn.close()
+    except Exception as exc:
+        logger.warning("usage summary indisponible: %s", exc)
+        return {"days": days, "error": str(exc)}
+    return {
+        "days": days,
+        "calls": int(row[0] or 0),
+        "tokens_in": int(row[1] or 0),
+        "tokens_out": int(row[2] or 0),
+        "cost": round(float(row[3] or 0), 6),
+        "llm_calls": int(row[4] or 0),
+        "llm_errors": int(row[5] or 0),
+        "by_model": [
+            {"model": m, "calls": int(c), "tokens": int(t), "cost": round(float(co or 0), 6)}
+            for m, c, t, co in by_model
+        ],
+    }
+
+
+def _developer_payload() -> dict:
     settings = _load_settings()
     dev = settings.get("developer", {})
     from core.secrets import KNOWN_KEYS, get_secret
 
     return {
         "log_level": dev.get("log_level", "INFO"),
+        "log_format": dev.get("log_format", "text"),
+        "log_redaction": dev.get("log_redaction", True),
         "webhook_url": dev.get("webhook_url", ""),
         "webhooks_enabled": dev.get("webhooks_enabled", False),
-        "api_keys": {
-            key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)
-        },
+        "webhook_events": dev.get("webhook_events", ["chat.completed", "search.completed", "alert.*"]),
+        "webhook_retries": int(dev.get("webhook_retries", 3)),
+        "webhook_secret_set": bool(get_secret("WEBHOOK_SECRET") or dev.get("webhook_secret")),
+        "feature_flags": dev.get("feature_flags", {}),
+        "api_keys": {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)},
+        "cache": _cache_stats(),
+        "system": _system_info(),
+        "usage": _usage_summary(30),
     }
+
+
+async def _confirm(request: Request, expected: str = "SUPPRIMER") -> None:
+    try:
+        body = await request.json()
+    except Exception:  # silent-ok: corps JSON absent -> refus
+        body = {}
+    if str((body or {}).get("confirm", "")).strip() != expected:
+        raise HTTPException(status_code=400, detail=f"Confirmation requise : {expected}")
+
+
+@router.get("/admin/developer", summary="Settings developpeur", description="Retourne les settings developpeur (webhooks, log level, streaming, RAG).")
+async def get_developer():
+    return _developer_payload()
 
 
 @router.post("/admin/developer", summary="Mettre a jour les settings developpeur", description="Ecrit les settings developpeur (webhooks, log level, streaming, RAG).")
@@ -1934,14 +2055,90 @@ async def update_developer(request: Request):
                 status_code=400,
                 detail=f"URL webhook non autorisee: {validation.get('reason', 'URL non sure')}"
             )
-    for key in ["log_level", "webhook_url", "webhooks_enabled"]:
+    for key in ["log_level", "webhook_url", "webhooks_enabled", "log_format", "log_redaction"]:
         if key in data:
             dev[key] = data[key]
+    if "webhook_events" in data and isinstance(data["webhook_events"], list):
+        dev["webhook_events"] = [str(item)[:80] for item in data["webhook_events"]][:20]
+    if "webhook_retries" in data:
+        try:
+            dev["webhook_retries"] = max(0, min(int(data["webhook_retries"]), 5))
+        except (TypeError, ValueError):
+            # silent-ok: valeur de retries invalide ignoree
+            pass
+    if "feature_flags" in data and isinstance(data["feature_flags"], dict):
+        flags = dev.setdefault("feature_flags", {})
+        for key, value in data["feature_flags"].items():
+            flags[str(key)[:40]] = bool(value)
     # Apply log level change
     if "log_level" in data:
         import logging
-        level = getattr(logging, data["log_level"].upper(), logging.INFO)
+        level = getattr(logging, str(data["log_level"]).upper(), logging.INFO)
         logging.getLogger().setLevel(level)
+    _save_settings(settings)
+    # Secrets apres sauvegarde pour ne pas ecraser api_keys.
+    if "webhook_secret" in data:
+        from core.secrets import set_secret
+        set_secret("WEBHOOK_SECRET", str(data.get("webhook_secret") or ""))
+    return {"status": "ok"}
+
+
+
+@router.post("/admin/developer/webhook/test", summary="Envoyer un webhook de test")
+async def test_webhook():
+    dev = _load_settings().get("developer", {})
+    url = str(dev.get("webhook_url", "")).strip()
+    if not url:
+        raise HTTPException(status_code=400, detail="URL webhook absente.")
+    from core.events import send_test_webhook
+    from core.secrets import get_secret
+
+    secret = get_secret("WEBHOOK_SECRET") or str(dev.get("webhook_secret", ""))
+    return await send_test_webhook(url, secret)
+
+
+@router.get("/admin/developer/webhook/deliveries", summary="Journal des webhooks")
+async def webhook_deliveries(limit: int = 50):
+    path = BASE_DIR / "data" / "webhook_deliveries.jsonl"
+    if not path.exists():
+        return {"deliveries": []}
+    lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    deliveries = []
+    for line in reversed(lines[-max(1, min(limit, 200)):]):
+        try:
+            deliveries.append(json.loads(line))
+        except json.JSONDecodeError:
+            # silent-ok: ligne de livraison invalide ignoree
+            continue
+    return {"deliveries": deliveries}
+
+
+@router.post("/admin/developer/cache/clear", summary="Vider les caches")
+async def clear_developer_cache():
+    from core.cache import _cache, _cache_lock
+
+    with _cache_lock:
+        agent = len(_cache)
+        _cache.clear()
+    search = 0
+    try:
+        from routes.api import search_cache
+
+        search = search_cache.clear()
+    except Exception:  # silent-ok: cache recherche indisponible
+        pass
+    return {"status": "ok", "agent_entries": agent, "search_entries": search}
+
+
+@router.get("/admin/developer/system", summary="Informations systeme")
+async def developer_system():
+    return _system_info()
+
+
+@router.post("/admin/developer/reset", summary="Reinitialiser les reglages developpeur")
+async def reset_developer():
+    settings = _load_settings()
+    settings["developer"] = {}
     _save_settings(settings)
     return {"status": "ok"}
 
@@ -1964,7 +2161,7 @@ async def update_api_keys(request: Request):
 # ============================================================================
 
 @router.get("/admin/data/export", summary="Exporter les conversations", description="Exporte les conversations en JSON ou CSV.")
-async def export_data(format: str = Query("json", pattern="^(json|csv)$")):
+async def export_data(format: str = Query("json", pattern="^(json|csv)$"), days: int = Query(0, ge=0)):
     import csv
     import io
     import json
@@ -1974,6 +2171,9 @@ async def export_data(format: str = Query("json", pattern="^(json|csv)$")):
     from infra.repositories.threads import export_threads
 
     threads = export_threads()
+    if days:
+        cutoff = time.time() - days * 86400
+        threads = [item for item in threads if float(item.get("updated_at") or 0) >= cutoff]
 
     if format == "csv":
         output = io.StringIO()
@@ -2005,6 +2205,108 @@ async def delete_history():
     from infra.repositories.threads import delete_all
     delete_all()
     return {"status": "ok", "message": "Historique supprimé"}
+
+
+
+@router.get("/admin/data/overview", summary="Vue d'ensemble des donnees")
+async def data_overview():
+    import shutil
+
+    data_dir = BASE_DIR / "data"
+    backups_dir = BASE_DIR / "backups"
+    usage = shutil.disk_usage(data_dir if data_dir.exists() else BASE_DIR)
+    backups = sorted(backups_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True) if backups_dir.exists() else []
+    last = None
+    if backups:
+        stat = backups[0].stat()
+        last = {"name": backups[0].name, "ts": int(stat.st_mtime), "size_mb": round(stat.st_size / (1024 * 1024), 1)}
+    return {
+        "sizes": {
+            "data_mb": round(_dir_size(data_dir) / (1024 * 1024), 2),
+            "logs_mb": round(_dir_size(data_dir / "logs") / (1024 * 1024), 2),
+            "corpus_mb": round(_dir_size(BASE_DIR / "corpus") / (1024 * 1024), 2),
+            "backups_mb": round(_dir_size(backups_dir) / (1024 * 1024), 2),
+        },
+        "disk": {"total_mb": usage.total // (1024 * 1024), "free_mb": usage.free // (1024 * 1024)},
+        "last_backup": last,
+        "usage": _usage_summary(30),
+    }
+
+
+@router.get("/admin/data/usage", summary="Usage API et LLM")
+async def data_usage(days: int = 30):
+    return _usage_summary(days)
+
+
+@router.post("/admin/data/purge", summary="Purger les donnees anciennes")
+async def purge_data(request: Request):
+    import sqlite3
+
+    from sqlalchemy import delete
+
+    from infra.db import session_scope
+    from infra.models import ClientLog, Message, Thread
+
+    body = await request.json()
+    days = max(1, min(int(body.get("days", 30)), 3650))
+    dry = bool(body.get("dry_run", False))
+    cutoff = time.time() - days * 86400
+    with session_scope() as session:
+        messages = session.execute(delete(Message).where(Message.created_at < cutoff)).rowcount
+        threads = session.execute(delete(Thread).where(Thread.updated_at < cutoff)).rowcount
+        client_logs = session.execute(delete(ClientLog).where(ClientLog.timestamp < cutoff)).rowcount
+        if dry:
+            session.rollback()
+    api_calls = 0
+    api_path = BASE_DIR / "data" / "api_calls.db"
+    if api_path.exists():
+        conn = sqlite3.connect(api_path)
+        if dry:
+            api_calls = conn.execute("SELECT COUNT(*) FROM api_calls WHERE ts<?", (cutoff,)).fetchone()[0]
+        else:
+            api_calls = conn.execute("DELETE FROM api_calls WHERE ts<?", (cutoff,)).rowcount
+            conn.commit()
+        conn.close()
+    return {"days": days, "dry_run": dry, "messages": messages, "threads": threads,
+            "client_logs": client_logs, "api_calls": api_calls}
+
+
+@router.post("/admin/data/backup", summary="Creer une sauvegarde")
+async def create_backup():
+    import hashlib
+    import tarfile
+
+    backups_dir = BASE_DIR / "backups"
+    backups_dir.mkdir(parents=True, exist_ok=True)
+    name = f"backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    path = backups_dir / name
+    with tarfile.open(path, "w:gz") as tar:
+        for rel in ("data/settings.json", "data/threads.db", "data/api_calls.db", "data/logs", "data/corpus-overlay"):
+            item = BASE_DIR / rel
+            if item.exists():
+                tar.add(item, arcname=rel)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    (backups_dir / f"{name}.sha256").write_text(digest, encoding="utf-8")
+    return {"status": "ok", "name": name,
+            "size_mb": round(path.stat().st_size / (1024 * 1024), 1), "sha256": digest}
+
+
+@router.get("/admin/data/backups", summary="Lister les sauvegardes")
+async def list_backups():
+    backups_dir = BASE_DIR / "backups"
+    if not backups_dir.exists():
+        return {"backups": []}
+    out = []
+    for path in sorted(backups_dir.glob("*.tar.gz"), key=lambda p: p.stat().st_mtime, reverse=True)[:50]:
+        stat = path.stat()
+        sidecar = backups_dir / f"{path.name}.sha256"
+        out.append({
+            "name": path.name,
+            "ts": int(stat.st_mtime),
+            "size_mb": round(stat.st_size / (1024 * 1024), 1),
+            "sha256": sidecar.read_text(encoding="utf-8").strip() if sidecar.exists() else "",
+        })
+    return {"backups": out}
 
 
 # ============================================================================
@@ -2040,6 +2342,141 @@ async def reset_settings():
             preserved = {}
     _save_settings(preserved)
     return {"status": "ok", "message": "Paramètres réinitialisés"}
+
+
+
+@router.post("/admin/danger/purge-logs", summary="Purger les journaux")
+async def purge_logs(request: Request):
+    await _confirm(request)
+    from sqlalchemy import delete
+
+    from infra.db import session_scope
+    from infra.models import ClientLog
+
+    with session_scope() as session:
+        removed = session.execute(delete(ClientLog)).rowcount
+    files = 0
+    logs_dir = BASE_DIR / "data" / "logs"
+    if logs_dir.exists():
+        for path in logs_dir.glob("*.jsonl"):
+            path.write_text("", encoding="utf-8")
+            files += 1
+    return {"status": "ok", "client_logs": removed, "files": files}
+
+
+@router.post("/admin/danger/reset-usage", summary="Reinitialiser l'usage")
+async def reset_usage(request: Request):
+    await _confirm(request)
+    import sqlite3
+
+    path = BASE_DIR / "data" / "api_calls.db"
+    removed = 0
+    if path.exists():
+        conn = sqlite3.connect(path)
+        removed = conn.execute("DELETE FROM api_calls").rowcount
+        conn.execute("DELETE FROM api_spans")
+        conn.commit()
+        conn.close()
+    deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
+    if deepsearch.exists():
+        deepsearch.write_text("", encoding="utf-8")
+    return {"status": "ok", "api_calls": removed}
+
+
+@router.post("/admin/danger/delete-clients", summary="Supprimer toutes les apps")
+async def delete_all_clients(request: Request):
+    await _confirm(request)
+    import clients as clients_mod
+    from sqlalchemy import delete
+
+    from infra.db import session_scope
+    from infra.models import ClientLog
+
+    with session_scope() as session:
+        session.execute(delete(ClientLog))
+    removed = 0
+    for item in clients_mod.list_clients(include_inactive=True):
+        if clients_mod.delete_client(item["id"]):
+            removed += 1
+    return {"status": "ok", "clients": removed}
+
+
+@router.post("/admin/danger/rotate-keys", summary="Regenerer les cles API")
+async def rotate_keys(request: Request):
+    await _confirm(request)
+    import clients as clients_mod
+
+    rotated = []
+    for item in clients_mod.list_clients(include_inactive=True):
+        updated = clients_mod.regenerate_api_key(item["id"])
+        if updated:
+            rotated.append({"id": updated["id"], "name": updated["name"],
+                            "api_key": updated["api_key"], "client_secret": updated["client_secret"]})
+    return {"status": "ok", "rotated": rotated}
+
+
+@router.post("/admin/danger/reset-2fa", summary="Desactiver la 2FA")
+async def reset_2fa(request: Request):
+    await _confirm(request)
+    auth_mod.ADMIN_TOTP_SECRET = ""
+    os.environ.pop("ADMIN_TOTP_SECRET", None)
+    settings = _load_settings()
+    settings.setdefault("security", {})["two_factor_enabled"] = False
+    _save_settings(settings)
+    return {"status": "ok", "warning": "2FA desactivee pour ce processus ; retirez ADMIN_TOTP_SECRET de l'environnement pour la desactiver durablement."}
+
+
+@router.post("/admin/danger/factory-reset", summary="Reinitialisation usine")
+async def factory_reset(request: Request):
+    await _confirm(request)
+    import sqlite3
+
+    import clients as clients_mod
+    from sqlalchemy import delete
+
+    from infra.db import session_scope
+    from infra.models import ClientLog
+    from infra.repositories.threads import delete_all
+
+    delete_all()
+    with session_scope() as session:
+        session.execute(delete(ClientLog))
+    removed_clients = 0
+    for item in clients_mod.list_clients(include_inactive=True):
+        if clients_mod.delete_client(item["id"]):
+            removed_clients += 1
+    path = BASE_DIR / "data" / "api_calls.db"
+    if path.exists():
+        conn = sqlite3.connect(path)
+        conn.execute("DELETE FROM api_calls")
+        conn.execute("DELETE FROM api_spans")
+        conn.commit()
+        conn.close()
+    deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
+    if deepsearch.exists():
+        deepsearch.write_text("", encoding="utf-8")
+    settings = _load_settings()
+    preserved = {key: settings[key] for key in ("license", "api_keys", "security") if key in settings}
+    _save_settings(preserved)
+    return {"status": "ok", "clients": removed_clients,
+            "message": "Donnees applicatives supprimees ; licence, cles et securite conservees."}
+
+
+@router.post("/admin/danger/wipe-corpus-overlay", summary="Vider l'overlay corpus")
+async def wipe_corpus_overlay(request: Request):
+    await _confirm(request)
+    import shutil
+
+    overlay = BASE_DIR / "data" / "corpus-overlay"
+    removed = 0
+    if overlay.exists():
+        for child in overlay.iterdir():
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+            removed += 1
+    return {"status": "ok", "removed": removed}
 
 
 @router.get("/admin/docs", summary="Documentation interactive")

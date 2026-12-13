@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -30,6 +31,25 @@ def _is_webhook_enabled() -> bool:
 
 def _get_webhook_url() -> str:
     return _get_setting("developer", "webhook_url", "")
+
+
+def _log_delivery(event_type: str, url: str, attempt: int, status: int, ok: bool, error: str = "") -> None:
+    path = Path(__file__).resolve().parent.parent / "data" / "webhook_deliveries.jsonl"
+    entry = {
+        "ts": time.time(),
+        "event": event_type,
+        "url": url,
+        "attempt": attempt,
+        "status": status,
+        "ok": ok,
+        "error": (error or "")[:200],
+    }
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        logger.debug("journal webhook indisponible", exc_info=True)
 
 
 async def _post_webhook(url: str, body: str, headers: dict[str, str], resolved_ips: list[str]) -> tuple[int, str]:
@@ -100,6 +120,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
         try:
             for _ in range(_MAX_REDIRECTS + 1):
                 status, location = await _post_webhook(current_url, body, headers, resolved_ips)
+                _log_delivery(event_type, current_url, attempt + 1, status, 200 <= status < 400)
                 if status in (301, 302, 303, 307, 308):
                     if not location:
                         return
@@ -128,11 +149,41 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
                 continue
             return
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+            _log_delivery(event_type, current_url, attempt + 1, 0, False, str(exc))
             if attempt < 2:
                 await asyncio.sleep(0.5 * (2 ** attempt))
                 continue
             logger.warning("Webhook %s -> %s failed: %s", event_type, url, exc)
             return
         except Exception as exc:
+            _log_delivery(event_type, current_url, attempt + 1, 0, False, str(exc))
             logger.warning("Webhook %s -> %s failed: %s", event_type, url, exc)
             return
+
+
+async def send_test_webhook(url: str, secret: str = "") -> dict:
+    """Envoie un evenement de test unique et retourne le statut."""
+    validation = validate_url_for_fetch(url)
+    if not validation["safe"]:
+        return {"ok": False, "message": f"URL refusee (SSRF): {validation.get('reason', 'non sure')}"}
+    payload = {"event": "webhook.test", "timestamp": time.time(), "data": {"message": "Test NWS"}}
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    timestamp = str(int(payload["timestamp"]))
+    headers = {
+        "Content-Type": "application/json",
+        "X-NWS-Event": "webhook.test",
+        "X-NWS-Timestamp": timestamp,
+    }
+    if secret:
+        signature = hmac.new(
+            secret.encode("utf-8"), f"{timestamp}.{body}".encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        headers["X-NWS-Signature"] = f"sha256={signature}"
+    try:
+        status, _location = await _post_webhook(url, body, headers, validation["resolved_ips"])
+    except Exception as exc:
+        logger.warning("webhook test -> %s failed: %s", url, exc)
+        _log_delivery("webhook.test", url, 1, 0, False, str(exc))
+        return {"ok": False, "message": str(exc)}
+    _log_delivery("webhook.test", url, 1, status, 200 <= status < 400)
+    return {"ok": 200 <= status < 400, "status": status, "message": f"HTTP {status}"}

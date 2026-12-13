@@ -2246,12 +2246,49 @@
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
-                                        <div class="settings-card-title">Mode developpeur</div>
-                                        <div class="settings-card-desc">Options avancees pour le debogage</div>
+                                        <div class="settings-card-title">Webhooks</div>
+                                        <div class="settings-card-desc">Evenements sortants signes HMAC</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-webhooks" onchange="saveDeveloper()"><span class="toggle-slider"></span></label>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">URL cible</label>
+                                    <input id="set-webhook-url" class="settings-form-input" placeholder="https://..." onchange="saveDeveloper()">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Secret HMAC</label>
+                                    <input id="set-webhook-secret" type="password" class="settings-form-input" placeholder="•••••• (configure)" onchange="saveDeveloper()">
+                                    <div class="settings-form-hint">En-tete X-NWS-Signature. Laisse vide pour conserver le secret.</div>
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Retries (0-5)</label>
+                                    <input id="set-webhook-retries" type="number" min="0" max="5" class="settings-form-input" style="width:90px" onchange="saveDeveloper()">
+                                </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Evenements</label>
+                                    <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary)">
+                                        <label><input type="checkbox" class="webhook-event" value="chat.completed"> chat.completed</label>
+                                        <label><input type="checkbox" class="webhook-event" value="chat.error"> chat.error</label>
+                                        <label><input type="checkbox" class="webhook-event" value="search.completed"> search.completed</label>
+                                        <label><input type="checkbox" class="webhook-event" value="alert.*"> alert.*</label>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                    <button type="button" class="btn-save-settings" onclick="saveDeveloper()">Enregistrer</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="testWebhook(this)">Tester</button>
+                                </div>
+                                <div class="settings-form-hint" id="webhook-last-status"></div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Logs</div>
+                                        <div class="settings-card-desc">Niveau, format et redaction</div>
                                     </div>
                                 </div>
                                 <div class="settings-form-group">
-                                    <label class="settings-form-label">Niveau de log</label>
+                                    <label class="settings-form-label">Niveau</label>
                                     <select id="set-log-level" class="settings-form-select" onchange="saveDeveloper()">
                                         <option value="DEBUG">Debug</option>
                                         <option value="INFO" selected>Info</option>
@@ -2259,6 +2296,79 @@
                                         <option value="ERROR">Error</option>
                                     </select>
                                 </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Format</label>
+                                    <select id="set-log-format" class="settings-form-select" onchange="saveDeveloper()">
+                                        <option value="text">Texte</option>
+                                        <option value="json">JSON</option>
+                                    </select>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Redaction</div>
+                                        <div class="toggle-row-desc">Masquer les secrets et emails dans les logs</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-log-redaction" onchange="saveDeveloper()"><span class="toggle-slider"></span></label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Feature flags</div>
+                                        <div class="settings-card-desc">Activer ou desactiver des fonctions</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-row"><div class="toggle-row-left"><div class="toggle-row-title">Streaming</div><div class="toggle-row-desc">Reponses SSE</div></div><label class="toggle"><input type="checkbox" id="flag-streaming" onchange="saveDeveloper()"><span class="toggle-slider"></span></label></div>
+                                <div class="toggle-row"><div class="toggle-row-left"><div class="toggle-row-title">RAG</div><div class="toggle-row-desc">Enrichissement corpus</div></div><label class="toggle"><input type="checkbox" id="flag-rag" onchange="saveDeveloper()"><span class="toggle-slider"></span></label></div>
+                                <div class="toggle-row"><div class="toggle-row-left"><div class="toggle-row-title">DeepSearch</div><div class="toggle-row-desc">Recherche consolidee</div></div><label class="toggle"><input type="checkbox" id="flag-deepsearch" onchange="saveDeveloper()"><span class="toggle-slider"></span></label></div>
+                                <div class="toggle-row"><div class="toggle-row-left"><div class="toggle-row-title">Acces anonyme</div><div class="toggle-row-desc">Autoriser /chat et /search sans cle</div></div><label class="toggle"><input type="checkbox" id="flag-anonymous" onchange="saveDeveloper()"><span class="toggle-slider"></span></label></div>
+                                <div class="toggle-row"><div class="toggle-row-left"><div class="toggle-row-title">Debug</div><div class="toggle-row-desc">Logs detailles</div></div><label class="toggle"><input type="checkbox" id="flag-debug" onchange="saveDeveloper()"><span class="toggle-slider"></span></label></div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Cache</div>
+                                        <div class="settings-card-desc" id="developer-cache-stats">Chargement...</div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="clearCaches(this)">Vider les caches</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Systeme</div>
+                                        <div class="settings-card-desc" id="developer-system">Chargement...</div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="loadDeveloperSystem(this)">Rafraichir</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Maintenance</div>
+                                        <div class="settings-card-desc">Sauvegarde, corpus, reinitialisation</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Sauvegarder</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer le corpus</button>
+                                    <button type="button" class="btn-danger" onclick="resetDeveloper(this)">Reinitialiser dev</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Journal des webhooks</div>
+                                        <div class="settings-card-desc">Dernieres livraisons</div>
+                                    </div>
+                                </div>
+                                <div id="webhook-deliveries" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="loadWebhookDeliveries(this)">Rafraichir</button>
                             </div>
                         </div>
 
@@ -2267,19 +2377,92 @@
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
-                                        <div class="settings-card-title">Confidentialite et retention</div>
-                                        <div class="settings-card-desc">Journal d'appels : metadonnees uniquement, aucun prompt ni reponse</div>
+                                        <div class="settings-card-title">Stockage</div>
+                                        <div class="settings-card-desc" id="data-sizes">Chargement...</div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="loadDataOverview(this)">Rafraichir</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Exportation</div>
+                                        <div class="settings-card-desc">Conversations en JSON ou CSV</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                    <select id="data-export-format" class="settings-form-select" style="width:120px">
+                                        <option value="json">JSON</option>
+                                        <option value="csv">CSV</option>
+                                    </select>
+                                    <input id="data-export-days" type="number" min="0" value="0" class="settings-form-input" style="width:90px" title="0 = tout">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="exportDataFormat(this)">Exporter</button>
+                                </div>
+                                <div class="settings-form-hint">Jours : 0 pour tout exporter.</div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Retention et purge</div>
+                                        <div class="settings-card-desc">Conversations, logs et usage plus anciens</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                    <input id="data-purge-days" type="number" min="1" value="30" class="settings-form-input" style="width:90px">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="purgeData(true, this)">Simuler</button>
+                                    <button type="button" class="btn-danger" onclick="purgeData(false, this)">Purger</button>
+                                </div>
+                                <div class="settings-form-hint" id="data-purge-result"></div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Sauvegardes</div>
+                                        <div class="settings-card-desc" id="data-backups">Chargement...</div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Creer une sauvegarde</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Usage</div>
+                                        <div class="settings-card-desc" id="data-usage">Chargement...</div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="loadUsage(this)">Rafraichir</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Corpus</div>
+                                        <div class="settings-card-desc">Index et deduplication</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="dedupCorpus(this)">Dedupliquer</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Confidentialite</div>
+                                        <div class="settings-card-desc">Journal d'appels : metadonnees uniquement</div>
                                     </div>
                                 </div>
                                 <div class="toggle-row">
                                     <div class="toggle-row-left">
                                         <div class="toggle-row-title">Anonymiser les IP</div>
-                                        <div class="toggle-row-desc">IPv4 : dernier octet a 0 — IPv6 : prefixe /48 (les alertes IP deviennent par /24)</div>
+                                        <div class="toggle-row-desc">IPv4 : dernier octet a 0 — IPv6 : prefixe /48</div>
                                     </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="set-anonymize-ip" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
+                                    <label class="toggle"><input type="checkbox" id="set-anonymize-ip" checked><span class="toggle-slider"></span></label>
                                 </div>
                                 <div class="toggle-row">
                                     <div class="toggle-row-left">
@@ -2292,41 +2475,7 @@
                                     </div>
                                 </div>
                                 <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)">
-                                    <button class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="anonymizeExistingIps(this)">
-                                        <i data-lucide="shield"></i> Anonymiser les IP existantes
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="settings-card">
-                                <div class="settings-card-header">
-                                    <div>
-                                        <div class="settings-card-title">Exportation</div>
-                                        <div class="settings-card-desc">Telechargez vos donnees</div>
-                                    </div>
-                                </div>
-                                <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
-                                    <button class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="exportData()">
-                                        <i data-lucide="download"></i> Exporter les conversations (JSON)
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="settings-card" style="border-color:rgba(239,68,68,0.2)">
-                                <div class="settings-card-header">
-                                    <div>
-                                        <div class="settings-card-title" style="color:var(--danger)">Donnees sensibles</div>
-                                        <div class="settings-card-desc">Actions irreversibles sur vos donnees</div>
-                                    </div>
-                                </div>
-                                <div class="toggle-row">
-                                    <div class="toggle-row-left">
-                                        <div class="toggle-row-title">Supprimer l'historique</div>
-                                        <div class="toggle-row-desc">Supprimer toutes les conversations sauvegardees</div>
-                                    </div>
-                                    <button class="btn-danger" onclick="deleteHistory()">
-                                        Supprimer
-                                    </button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="anonymizeExistingIps(this)">Anonymiser les IP existantes</button>
                                 </div>
                             </div>
                         </div>
@@ -2337,26 +2486,47 @@
                                 <div class="danger-zone-title">
                                     <i data-lucide="alert-triangle"></i> Zone danger
                                 </div>
-                                <div class="danger-zone-desc">Ces actions sont irreversibles. Procédez avec précaution.</div>
+                                <div class="danger-zone-desc">Ces actions sont irreversibles. Une confirmation par saisie de SUPPRIMER est demandee.</div>
 
                                 <div class="danger-item">
-                                    <div class="danger-item-info">
-                                        <div class="danger-item-title">Deconnecter tous les appareils</div>
-                                        <div class="danger-item-desc">Deconnecte toutes les sessions sauf celle-ci</div>
-                                    </div>
-                                    <button class="btn-danger" onclick="disconnectAll()">
-                                        Deconnecter tout
-                                    </button>
+                                    <div class="danger-item-info"><div class="danger-item-title">Deconnecter tous les appareils</div><div class="danger-item-desc">Toutes les sessions sauf celle-ci</div></div>
+                                    <button type="button" class="btn-danger" onclick="disconnectAll()">Deconnecter tout</button>
                                 </div>
-
                                 <div class="danger-item">
-                                    <div class="danger-item-info">
-                                        <div class="danger-item-title">Reinitialiser les preferences</div>
-                                        <div class="danger-item-desc">Remet tous les parametres a leur valeur par defaut</div>
-                                    </div>
-                                    <button class="btn-danger" onclick="resetSettings()">
-                                        Reinitialiser
-                                    </button>
+                                    <div class="danger-item-info"><div class="danger-item-title">Reinitialiser les preferences</div><div class="danger-item-desc">Remet les parametres a leur valeur par defaut</div></div>
+                                    <button type="button" class="btn-danger" onclick="resetSettings()">Reinitialiser</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Supprimer toutes les conversations</div><div class="danger-item-desc">Threads et messages</div></div>
+                                    <button type="button" class="btn-danger" onclick="deleteHistory()">Supprimer</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Purger les journaux</div><div class="danger-item-desc">client_logs et fichiers de logs</div></div>
+                                    <button type="button" class="btn-danger" onclick="purgeLogs(this)">Purger</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Reinitialiser l'usage</div><div class="danger-item-desc">Compteurs, metriques et couts</div></div>
+                                    <button type="button" class="btn-danger" onclick="resetUsage(this)">Reinitialiser</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Supprimer toutes les apps</div><div class="danger-item-desc">Clients API et leurs logs</div></div>
+                                    <button type="button" class="btn-danger" onclick="deleteAllClients(this)">Supprimer</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Regenerer toutes les cles API</div><div class="danger-item-desc">Les anciennes cles cessent de fonctionner</div></div>
+                                    <button type="button" class="btn-danger" onclick="rotateKeys(this)">Regenerer</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Desactiver la 2FA</div><div class="danger-item-desc">Retirez aussi ADMIN_TOTP_SECRET de l'environnement</div></div>
+                                    <button type="button" class="btn-danger" onclick="reset2FA(this)">Desactiver</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Vider l'overlay corpus</div><div class="danger-item-desc">Supprime les ajouts et surcharges locales</div></div>
+                                    <button type="button" class="btn-danger" onclick="wipeCorpusOverlay(this)">Vider</button>
+                                </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Reinitialisation usine</div><div class="danger-item-desc">Conversations, clients, logs et usage. Licence, cles et securite conservees.</div></div>
+                                    <button type="button" class="btn-danger" onclick="factoryReset(this)">Reinitialiser</button>
                                 </div>
                             </div>
                         </div>
@@ -2440,7 +2610,7 @@
     <script src="/admin/js/feedback.js?v=20261210a"></script>
     <script src="/admin/js/chat.js?v=20261210a"></script>
     <script src="/admin/js/appearance.js"></script>
-    <script src="/admin/js/settings.js?v=20261212b"></script>
+    <script src="/admin/js/settings.js?v=20261213a"></script>
     <script src="/admin/js/clients.js?v=20261212b"></script>
     <script src="/admin/js/clients-premium.js?v=1"></script>
     <script src="/admin/js/metrics.js?v=6"></script>
