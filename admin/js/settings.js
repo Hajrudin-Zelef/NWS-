@@ -227,6 +227,7 @@ async function loadCatalog() {
         pluginCatalog = data.plugins || [];
         pluginCatalogPremium = data.premium !== false;
         renderCatalog();
+        if (typeof loadCodePlugins === 'function') loadCodePlugins();
     } catch (e) {
         console.error('[settings.js] catalog', e);
         const list = document.getElementById('plugin-catalog-list');

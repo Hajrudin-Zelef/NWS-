@@ -796,3 +796,9 @@ html[data-theme="dark"] .plugin-logo-dark{display:block}
 .models-budget-line{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-3)}
 .models-budget-track{height:8px;background:var(--bg-elevated);border-radius:var(--radius-full);overflow:hidden;margin-bottom:var(--sp-2)}
 .models-budget-fill{height:100%;border-radius:var(--radius-full);transition:width .4s ease}
+
+/* Plug-ins code v2 */
+.code-plugins-meta{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)}
+.code-plugin-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border)}
+.code-plugin-row:last-child{border-bottom:none}
+.code-plugin-name{font-weight:600}

@@ -114,6 +114,82 @@ Les skills actifs sont aussi ajoutés au prompt système global.
 
 ---
 
+## 7bis. Plug-ins code (v2)
+
+Les plug-ins code exécutent du Python fourni par un éditeur. Ils sont
+**désactivés par défaut** et nécessitent un manifeste **signé Ed25519**.
+
+### Signature
+
+```bash
+# 1. Générer une paire de clés (conserver la clé privée hors du dépôt)
+python scripts/code_plugin_sign.py keygen
+
+# 2. Exporter la clé publique côté serveur
+export CODE_PLUGIN_PUBLIC_KEY="<clé publique>"
+
+# 3. Signer le manifeste
+python scripts/code_plugin_sign.py sign \
+  --manifest manifest.json --code main.py \
+  --key private.key --out manifest.signed.json
+```
+
+Manifeste :
+
+```json
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "entrypoint": "main.py",
+  "permissions": [],
+  "code_sha256": "…",
+  "signature": "…"
+}
+```
+
+Le code doit exposer `run(input)` et retourner une valeur JSON-sérialisable.
+
+### Installation et exécution
+
+```http
+POST /admin/code-plugins/install
+{"manifest": {...}, "code": "def run(value): ..."}
+
+POST /admin/code-plugins/hello/run
+{"input": {"x": 1}}
+
+POST /admin/code-plugins/toggle
+{"enabled": true}
+
+POST /admin/code-plugins/kill
+```
+
+`GET /admin/code-plugins` liste l'état, la clé publique configurée et
+l'isolation disponible. `DELETE /admin/code-plugins/{id}` supprime le plug-in.
+
+### Isolation
+
+- Sous-processus `python -I -S -B`, sans secret applicatif dans l'environnement.
+- Limites : mémoire 256 Mo, CPU/timeout 5 s, fichiers 10 Mo, 64 descripteurs.
+- Réseau : si la permission `network` n'est pas déclarée, exécution via
+  `unshare -n` ; si l'isolation réseau n'est pas disponible, l'exécution est
+  **refusée** (fail-closed). Sinon, déclarer `network` dans le manifeste.
+- Le code est copié dans un dossier temporaire ; le dossier installé n'est pas
+  modifié.
+
+> Ce bac à sable est une isolation de processus, **pas une frontière de
+> sécurité** contre du code malveillant. N'installer que des plug-ins signés
+> par une source de confiance.
+
+### Kill switch
+
+- `code_plugins.enabled` dans les réglages (désactivé par défaut) ;
+- variable `CODE_PLUGINS_KILL=1` pour couper immédiatement, même si le réglage
+  est activé.
+
+---
+
 ## 8. Sécurité et limites
 
 - Secrets masqués dans l'API et les logs.

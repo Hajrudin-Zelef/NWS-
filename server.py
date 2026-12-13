@@ -64,6 +64,7 @@ ADMIN_ALLOW_LOCAL_CORS = os.getenv("ADMIN_ALLOW_LOCAL_CORS", "false").lower() ==
 
 # Routes extraites
 from routes.admin import router as admin_router
+from routes.code_plugins import router as code_plugins_router
 from routes.api import router as api_router
 from routes.auth import _cleanup_sessions
 from routes.chunk import router as chunk_router
@@ -336,6 +337,7 @@ from routes.activity import router as activity_router
 app.include_router(activity_router)
 from routes.feedback import router as feedback_router
 app.include_router(feedback_router)
+app.include_router(code_plugins_router)
 app.include_router(admin_router)
 app.include_router(oauth_router)
 app.include_router(premium_license_router)

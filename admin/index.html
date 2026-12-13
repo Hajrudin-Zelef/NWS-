@@ -2276,6 +2276,21 @@
                                     <div class="plugin-catalog-empty">Chargement...</div>
                                 </div>
                             </div>
+
+                            <div class="settings-card" id="code-plugins-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Plug-ins code (v2)</div>
+                                        <div class="settings-card-desc">Manifeste signe, execution sandboxee</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-code-plugins" onchange="toggleCodePlugins(this.checked)"><span class="toggle-slider"></span></label>
+                                </div>
+                                <div id="code-plugins-list" class="code-plugins-list">
+                                    <div class="settings-form-hint">Chargement...</div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadCodePlugins(this)">Rafraichir</button>
+                                <div class="settings-form-hint">Installation, execution et signature via l'API admin et <code>scripts/code_plugin_sign.py</code>. Les plug-ins code sont desactives par defaut.</div>
+                            </div>
                         </div>
 
                         <!-- ═══ Developer ═══ -->
@@ -2641,6 +2656,7 @@
     <script src="/admin/js/sources.js?v=20261212f"></script>
     <script src="/admin/js/models-basic.js?v=1"></script>
     <script src="/admin/js/models-premium.js?v=1"></script>
+    <script src="/admin/js/code-plugins.js?v=1"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
     <script src="/admin/js/activity-basic.js?v=3"></script>

@@ -43,6 +43,8 @@ NWS est un service de recherche et d'assistance basé sur un LLM :
 - **Jetons JWT** : flux *client credentials* (style OAuth2) et jetons signés.
 - **Plug-ins et MCP** : connecteurs, serveurs MCP, skills ; catalogue visible
   en gratuit, permissions par app (scopes + allowlist).
+- **Plug-ins code (v2)** : manifeste signé, exécution sandboxée, permissions et
+  kill switch.
 - **Panneau d'administration** : clients, clés, plans, sources, réglages,
   activité, export, 2FA.
 - **Observabilité** : journal d'appels, métriques, alertes, santé des sources.

@@ -6,6 +6,18 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4 — Plug-ins code sandboxés (v2)
+
+- Manifeste signé Ed25519 obligatoire, hash du code vérifié à chaque exécution.
+- Exécution en sous-processus avec limites mémoire/CPU/fichiers/descripteurs et
+  timeout ; aucun secret dans l'environnement.
+- Isolation réseau par `unshare -n` si la permission `network` n'est pas
+  déclarée (fail-closed si indisponible).
+- API admin : liste, installation, exécution, suppression, activation et
+  **kill switch** global (réglage + `CODE_PLUGINS_KILL`).
+- Outil `scripts/code_plugin_sign.py` (keygen, signature).
+- UI : carte « Plug-ins code (v2) » avec état et interrupteur.
+
 ### P3 — Profondeur des connecteurs
 
 - Google Drive / Gmail : OAuth2 avec refresh token automatique et cache.

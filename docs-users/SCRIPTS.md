@@ -82,6 +82,7 @@ Importe une collecte dans le corpus. Vérifier les chemins et les permissions av
 | `scripts/publish.sh` | Copie propre vers un dépôt public (sans secrets ni plans) |
 | `scripts/support-bundle.sh` | Archive de diagnostic sans secret |
 | `scripts/purge_data.py` | Purge conversations et `client_logs` (`--days`, `--dry-run`, `--all`) |
+| `scripts/code_plugin_sign.py` | Génère les clés et signe un manifeste de plug-in code |
 | `scripts/setup-ssl.sh` | Préparation TLS |
 | `scripts/ssl-wait.sh` | Attente de disponibilité TLS |
 
