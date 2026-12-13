@@ -337,7 +337,7 @@ recommandée.
 Le corpus **n'est pas inclus** dans le dépôt ni dans l'image. Deux options :
 
 - **votre corpus** (gratuit) : copiez/montez vos fichiers dans `CORPUS_DIR` ;
-- **corpus NevaDots** (**add-on payant**, sur devis) : artefact privé livré sous
+- **corpus add-on** (**option payante**, sur devis) : artefact privé livré sous
   licence, synchronisé puis réindexé.
 
 ```bash
