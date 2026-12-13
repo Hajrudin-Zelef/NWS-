@@ -379,7 +379,7 @@ body.nws-auth > * { position: relative; z-index: 1; }
     background: var(--nws-topbar) !important;
     border-right-color: var(--nws-line) !important;
 }
-html[data-theme="light"] .sidebar, html[data-theme="light"] .premium-sidebar {
+html:not([data-theme="dark"]) .sidebar, html:not([data-theme="dark"]) .premium-sidebar {
     --nws-group: #333333 !important;
     --nws-line: #4a4a4a !important;
     --bg-hover: #484848 !important;
@@ -394,3 +394,75 @@ html[data-theme="dark"] .sidebar, html[data-theme="dark"] .premium-sidebar {
 .sidebar .btn-premium, .premium-sidebar .btn-premium {
     background: transparent !important;
 }
+
+
+/* Typographie : aucun gris. Noir en clair, blanc en sombre. */
+:root, :root[data-theme="light"] {
+    --text: #000000; --text-secondary: #000000; --text-muted: #000000; --text-faint: #000000;
+}
+:root[data-theme="dark"] {
+    --text: #ffffff; --text-secondary: #ffffff; --text-muted: #ffffff; --text-faint: #ffffff;
+}
+.nws-search input { color: #000000 !important; }
+.nws-search i, .nws-search svg { color: #000000 !important; }
+.nws-topbar-status { opacity: 1 !important; }
+
+/* Tiroir de logs : thème, z-index et textes sans gris. */
+#lg-overlay { z-index: 3000 !important; }
+#lg-drawer { z-index: 3001 !important; background: var(--bg-surface) !important; color: var(--text) !important; }
+html:not([data-theme="dark"]) #lg-drawer .lg-table th,
+html:not([data-theme="dark"]) #lg-drawer .lg-t,
+html:not([data-theme="dark"]) #lg-drawer .lg-rid,
+html:not([data-theme="dark"]) #lg-drawer .lg-num,
+html:not([data-theme="dark"]) #lg-drawer .lg-ev,
+html:not([data-theme="dark"]) #lg-drawer .lg-cat,
+html:not([data-theme="dark"]) #lg-drawer .lg-ch-h,
+html:not([data-theme="dark"]) #lg-drawer .lg-card span,
+html:not([data-theme="dark"]) #lg-drawer .lg-kv span:first-child,
+html:not([data-theme="dark"]) #lg-drawer .lg-title p,
+html:not([data-theme="dark"]) #lg-drawer .lg-ax,
+html:not([data-theme="dark"]) #lg-drawer .lg-empty,
+html:not([data-theme="dark"]) #lg-drawer .lg-ibtn,
+html:not([data-theme="dark"]) #lg-drawer .lg-title h3,
+html:not([data-theme="dark"]) #lg-drawer .lg-sec h4,
+html:not([data-theme="dark"]) #lg-drawer .lg-kv span:last-child,
+html:not([data-theme="dark"]) #lg-drawer .lg-sub,
+html:not([data-theme="dark"]) #lg-drawer .lg-card b,
+html:not([data-theme="dark"]) #lg-drawer .lg-msg,
+html:not([data-theme="dark"]) #lg-drawer .lg-row td { color: #000000 !important; }
+html[data-theme="dark"] #lg-drawer .lg-table th,
+html[data-theme="dark"] #lg-drawer .lg-t,
+html[data-theme="dark"] #lg-drawer .lg-rid,
+html[data-theme="dark"] #lg-drawer .lg-num,
+html[data-theme="dark"] #lg-drawer .lg-ev,
+html[data-theme="dark"] #lg-drawer .lg-cat,
+html[data-theme="dark"] #lg-drawer .lg-ch-h,
+html[data-theme="dark"] #lg-drawer .lg-card span,
+html[data-theme="dark"] #lg-drawer .lg-kv span:first-child,
+html[data-theme="dark"] #lg-drawer .lg-title p,
+html[data-theme="dark"] #lg-drawer .lg-ax,
+html[data-theme="dark"] #lg-drawer .lg-empty,
+html[data-theme="dark"] #lg-drawer .lg-ibtn,
+html[data-theme="dark"] #lg-drawer .lg-title h3,
+html[data-theme="dark"] #lg-drawer .lg-sec h4,
+html[data-theme="dark"] #lg-drawer .lg-kv span:last-child,
+html[data-theme="dark"] #lg-drawer .lg-sub,
+html[data-theme="dark"] #lg-drawer .lg-card b,
+html[data-theme="dark"] #lg-drawer .lg-msg,
+html[data-theme="dark"] #lg-drawer .lg-row td { color: #ffffff !important; }
+#lg-drawer .lg-dh, #lg-drawer .lg-title, #lg-drawer .lg-sec { border-color: var(--border) !important; }
+
+
+/* Placeholders : meme contraste que le texte. */
+html:not([data-theme="dark"]) ::placeholder { color: #000000 !important; opacity: 1 !important; }
+html[data-theme="dark"] ::placeholder { color: #ffffff !important; opacity: 1 !important; }
+
+/* Les KPI utilisent --act-mut (color-mix) : on force le texte pur. */
+#page-dashboard, #page-threads, #page-metrics, #page-premium-dashboard,
+#page-premium-activity, .act-drawer {
+    --act-mut: var(--text-muted) !important;
+}
+
+.act-select { color: var(--text) !important; }
+.nws-topbar-status { color: var(--nws-topbar-text) !important; opacity: 1 !important; }
+.sidebar-server-status, .sidebar-footer { color: #ffffff !important; }
