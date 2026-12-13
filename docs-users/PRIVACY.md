@@ -93,6 +93,10 @@ La purge des conversations et des `client_logs` utilise `PRIVACY_RETENTION_DAYS`
 ## 7. Droits et suppression
 
 - `DELETE /threads/{id}` supprime un thread et ses messages.
+- **RGPD par app** : `GET /admin/clients/{id}/gdpr-export` exporte l'app, ses
+  conversations, logs, appels et audit. `POST /admin/clients/{id}/gdpr-delete`
+  supprime ces données (confirmation `SUPPRIMER`), avec sauvegarde préalable et
+  option `delete_client` pour supprimer aussi l'app.
 - `DELETE /admin/data/history` supprime toutes les conversations.
 - `POST /admin/danger/reset` réinitialise les réglages en conservant les clés et la sécurité.
 - L'historique du corpus peut être restauré, mais les suppressions ne sont pas effacées de git.

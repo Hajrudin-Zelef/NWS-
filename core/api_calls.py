@@ -421,6 +421,28 @@ def record_http(scope, request_id: str, ctx: dict, status: int, duration_ms: flo
     _pool.submit(_insert_spans, request_id, ctx.get("spans") or [], row["ts"] - duration_ms / 1000.0)
 
 
+def export_client_calls(client_id: str, limit: int = 5000) -> list[dict]:
+    """Exporte les appels API d'un client (RGPD)."""
+    limit = max(1, min(int(limit or 5000), 20000))
+    with _lock:
+        rows = _conn().execute(
+            "SELECT ts, method, route, status, duration_ms, model, tokens_in, tokens_out, "
+            "cost, cache_hit, path, error FROM api_calls "
+            "WHERE client_id=? ORDER BY ts DESC LIMIT ?",
+            (client_id, limit),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def delete_client_calls(client_id: str) -> int:
+    """Supprime les appels API d'un client (RGPD)."""
+    with _lock:
+        db = _conn()
+        removed = db.execute("DELETE FROM api_calls WHERE client_id=?", (client_id,)).rowcount
+        db.commit()
+    return int(removed or 0)
+
+
 def client_calls_today(client_id: str) -> int:
     """Nombre d'appels API du client depuis minuit (fuseau local)."""
     now = time.localtime()

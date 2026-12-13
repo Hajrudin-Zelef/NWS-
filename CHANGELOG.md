@@ -6,6 +6,15 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.9 — RGPD par client
+
+- `GET /admin/clients/{id}/gdpr-export` : app, conversations, logs, appels API
+  et audit.
+- `POST /admin/clients/{id}/gdpr-delete` : suppression ciblée avec confirmation
+  `SUPPRIMER`, sauvegarde préalable et option de suppression de l'app.
+- Boutons **Export complet** / **Supprimer les données** dans Apps → Export &
+  audit.
+
 ### P4.8 — Zone danger durcie
 
 - **Sauvegarde automatique** avant chaque action destructive, avec nom renvoyé.

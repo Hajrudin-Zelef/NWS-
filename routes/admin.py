@@ -1273,6 +1273,117 @@ async def update_client_quota_route(client_id: str, request: Request):
     }
 
 
+def _client_gdpr_bundle(client_id: str) -> dict | None:
+    from sqlalchemy import select
+
+    from clients import get_client, get_client_logs
+    from core import api_calls
+    from infra.db import session_scope
+    from infra.models import Message, Thread
+
+    client = get_client(client_id)
+    if not client:
+        return None
+    threads = []
+    with session_scope() as session:
+        rows = session.execute(
+            select(Thread).where(Thread.client_id == client_id).order_by(Thread.created_at)
+        ).scalars()
+        for thread in rows:
+            messages = session.execute(
+                select(Message).where(Message.thread_id == thread.id).order_by(Message.created_at)
+            ).scalars()
+            threads.append({
+                "id": thread.id,
+                "title": thread.title,
+                "created_at": thread.created_at,
+                "updated_at": thread.updated_at,
+                "summary": thread.summary,
+                "messages": [
+                    {
+                        "role": message.role,
+                        "content": message.content,
+                        "created_at": message.created_at,
+                        "metadata": message.meta,
+                    }
+                    for message in messages
+                ],
+            })
+    safe_keys = (
+        "id", "name", "description", "created_at", "last_used_at", "active",
+        "plan", "scopes", "rate_limit", "concurrency", "daily_request_cap",
+        "allowed_models", "allowed_sources", "allowed_plugins", "allowed_tools",
+    )
+    return {
+        "exported_at": time.time(),
+        "client": {key: client.get(key) for key in safe_keys},
+        "threads": threads,
+        "logs": get_client_logs(client_id, 10_000),
+        "api_calls": api_calls.export_client_calls(client_id, 20_000),
+        "audit": api_calls.client_audit(client_id, 500),
+    }
+
+
+@router.get("/admin/clients/{client_id}/gdpr-export", summary="Export RGPD complet d'une app")
+async def client_gdpr_export(client_id: str):
+    bundle = await run_in_threadpool(_client_gdpr_bundle, client_id)
+    if bundle is None:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return JSONResponse(
+        bundle,
+        headers={"Content-Disposition": f'attachment; filename="client-{client_id}-rgpd.json"'},
+    )
+
+
+@router.post("/admin/clients/{client_id}/gdpr-delete", summary="Supprimer les donnees d'une app")
+async def client_gdpr_delete(client_id: str, request: Request):
+    try:
+        body = await request.json()
+    except Exception:  # silent-ok: corps absent -> refus
+        body = {}
+    if str((body or {}).get("confirm", "")).strip() != "SUPPRIMER":
+        raise HTTPException(status_code=400, detail="Confirmation requise : SUPPRIMER")
+    from sqlalchemy import delete, select
+
+    from clients import delete_client as _delete_client, get_client
+    from core import api_calls
+    from infra.db import session_scope
+    from infra.models import ClientLog, Message, Thread
+
+    if not await run_in_threadpool(get_client, client_id):
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+
+    backup = await _danger_backup("client-gdpr-delete")
+    with session_scope() as session:
+        thread_ids = select(Thread.id).where(Thread.client_id == client_id)
+        messages = session.execute(
+            delete(Message).where(Message.thread_id.in_(thread_ids))
+        ).rowcount
+        threads = session.execute(delete(Thread).where(Thread.client_id == client_id)).rowcount
+        logs = session.execute(delete(ClientLog).where(ClientLog.client_id == client_id)).rowcount
+    calls = await run_in_threadpool(api_calls.delete_client_calls, client_id)
+    deleted_client = False
+    if bool((body or {}).get("delete_client", False)):
+        deleted_client = bool(await run_in_threadpool(_delete_client, client_id))
+    _danger_audit("client-gdpr-delete", {
+        "client_id": client_id,
+        "threads": threads,
+        "messages": messages,
+        "logs": logs,
+        "api_calls": calls,
+        "client_deleted": deleted_client,
+    })
+    return {
+        "status": "ok",
+        "threads": threads,
+        "messages": messages,
+        "logs": logs,
+        "api_calls": calls,
+        "client_deleted": deleted_client,
+        "backup": backup.get("name"),
+    }
+
+
 @router.get("/admin/clients/{client_id}/export")
 async def export_client_logs(client_id: str, format: str = Query("json")):
     """Exporte les logs d'une app en JSON ou CSV."""

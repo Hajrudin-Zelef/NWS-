@@ -281,6 +281,8 @@ au rafraîchissement du navigateur.
 - **Scopes & restrictions** : modèles, sources, **plug-ins autorisés** et
   **outils MCP autorisés** par application. Aucune sélection de plug-in =
   aucun accès.
+- **Export & audit** : export des logs, **export RGPD complet** et
+  **suppression RGPD** des données de l'app (avec sauvegarde préalable).
 
 - Bouton **⭐** sur chaque app → tiroir Premium avec trois onglets.
 - **Analytique** : tokens, coût, latence p50/p95, erreurs, tendances

@@ -276,6 +276,14 @@ async function loadClientAudit() {
                 </div>
             </div>
             <div class="client-premium-section">
+                <div class="client-premium-section-title">RGPD</div>
+                <div class="src-actions">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="exportClientGdpr()">Export complet</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteClientData()">Supprimer les donnees</button>
+                </div>
+                <div class="input-hint">Export : app, conversations, logs, appels et audit. Suppression : donnees de l'app, option app comprise.</div>
+            </div>
+            <div class="client-premium-section">
                 <div class="client-premium-section-title">Historique</div>
                 <div class="client-premium-list">
                     ${events.length ? events.map((event) => `
@@ -297,6 +305,34 @@ async function loadClientAudit() {
 function exportClientLogs(format) {
     if (!clientPremiumState.id) return;
     window.open(`/admin/clients/${clientPremiumState.id}/export?format=${format}`, '_blank');
+}
+
+function exportClientGdpr() {
+    if (!clientPremiumState.id) return;
+    window.open(`/admin/clients/${clientPremiumState.id}/gdpr-export`, '_blank');
+}
+
+async function deleteClientData() {
+    if (!clientPremiumState.id) return;
+    if (prompt('Tapez SUPPRIMER pour effacer les donnees de cette app') !== 'SUPPRIMER') return;
+    const alsoDelete = window.confirm('Supprimer aussi l\'application ? Annuler = conserver l\'app.');
+    toast('Suppression dans 3 s — rechargez la page pour annuler', 'warning');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    try {
+        const result = await api(`/admin/clients/${clientPremiumState.id}/gdpr-delete`, {
+            method: 'POST',
+            body: JSON.stringify({ confirm: 'SUPPRIMER', delete_client: alsoDelete }),
+        });
+        toast(`Donnees supprimees : ${result.messages || 0} messages, ${result.logs || 0} logs`, 'success');
+        if (alsoDelete) {
+            if (typeof closeClientPremium === 'function') closeClientPremium();
+            if (typeof loadClients === 'function') loadClients();
+        } else {
+            loadClientAudit();
+        }
+    } catch (e) {
+        toast(e.message || 'Erreur suppression', 'error');
+    }
 }
 
 clientPremiumInit();
