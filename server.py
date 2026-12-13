@@ -25,28 +25,37 @@ load_dotenv()
 if "pytest" not in sys.modules:
     _runtime_env = Path(__file__).resolve().parent / "data" / ".env"
     if _runtime_env.is_file():
-        for _line in _runtime_env.read_text(encoding="utf-8").splitlines():
-            _line = _line.strip()
-            if not _line or _line.startswith("#") or "=" not in _line:
+        from core.envfile import is_process_key, parse_env
+
+        for _key, _value in parse_env(_runtime_env.read_text(encoding="utf-8")).items():
+            if is_process_key(_key):  # jamais LD_PRELOAD, PYTHONPATH, PATH...
                 continue
-            _key, _, _value = _line.partition("=")
-            os.environ[_key.strip()] = _value.strip()
+            os.environ[_key] = _value
 
 # JWT_SECRET stable : sans lui, chaque redemarrage invalide les tokens OAuth.
 if "pytest" not in sys.modules and not os.getenv("JWT_SECRET"):
+    import fcntl
     import secrets as _secrets
 
-    _jwt_secret = _secrets.token_hex(32)
+    from core.envfile import parse_env as _parse_env
+
     _runtime_env = Path(__file__).resolve().parent / "data" / ".env"
     _runtime_env.parent.mkdir(parents=True, exist_ok=True)
-    _existing = _runtime_env.read_text(encoding="utf-8") if _runtime_env.is_file() else ""
-    _runtime_env.write_text(
-        _existing.rstrip("\n") + f"\nJWT_SECRET={_jwt_secret}\n", encoding="utf-8"
-    )
-    try:
-        os.chmod(_runtime_env, 0o600)
-    except OSError:  # silent-ok: le fichier existe deja en 600 sur ce deploiement
-        pass
+    # Verrou inter-processus : avec plusieurs workers, un seul genere le secret,
+    # les autres relisent celui deja ecrit (sinon jetons refuses d'un worker a l'autre).
+    with open(_runtime_env.with_name(".env.lock"), "a") as _lock_fh:
+        fcntl.flock(_lock_fh, fcntl.LOCK_EX)
+        _existing = _runtime_env.read_text(encoding="utf-8") if _runtime_env.is_file() else ""
+        _jwt_secret = _parse_env(_existing).get("JWT_SECRET", "")
+        if not _jwt_secret:
+            _jwt_secret = _secrets.token_hex(32)
+            _runtime_env.write_text(
+                _existing.rstrip("\n") + f"\nJWT_SECRET={_jwt_secret}\n", encoding="utf-8"
+            )
+        try:
+            os.chmod(_runtime_env, 0o600)
+        except OSError:  # silent-ok: le fichier existe deja en 600 sur ce deploiement
+            pass
     os.environ["JWT_SECRET"] = _jwt_secret
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -158,35 +167,43 @@ app.add_middleware(
     expose_headers=["X-Request-ID", "X-Cache", "Retry-After"],
 )
 
-# --- Body size limit (10 KB max) ---
+# --- Body size limit (10 KB max, plus pour quelques routes admin) ---
 MAX_BODY_SIZE = 10 * 1024
+# Un plug-in code (<= 64 Kio de source) arrive en JSON echappe avec son manifeste.
+_BODY_LIMITS = {"/admin/code-plugins/install": 512 * 1024}
+
+
+def _body_limit(path: str) -> int:
+    return _BODY_LIMITS.get(path, MAX_BODY_SIZE)
+
+
+def _too_large() -> JSONResponse:
+    return JSONResponse(status_code=413, content={"error": "Request body too large."})
 
 
 class BodySizeLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        limit = _body_limit(request.url.path)
         content_length = request.headers.get("content-length")
         if content_length:
             try:
-                if int(content_length) > MAX_BODY_SIZE:
-                    return JSONResponse(
-                        status_code=413,
-                        content={"error": "Request body too large."},
-                    )
+                if int(content_length) > limit:
+                    return _too_large()
             except (ValueError, TypeError):
-                logger.debug("valeur ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "server.py:107"}})
+                logger.debug("valeur ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "server.py:BodySizeLimitMiddleware"}})
                 return JSONResponse(
                     status_code=400,
                     content={"error": "Invalid Content-Length header."},
                 )
         elif request.method in ("POST", "PUT", "PATCH"):
-            # Pas de Content-Length (chunked) — lire et mesurer le body
-            body = await request.body()
-            if len(body) > MAX_BODY_SIZE:
-                return JSONResponse(
-                    status_code=413,
-                    content={"error": "Request body too large."},
-                )
-            request._body = body
+            # Pas de Content-Length (chunked) : lecture en flux, coupee des que
+            # la limite est depassee (jamais tout le corps en memoire).
+            body = bytearray()
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > limit:
+                    return _too_large()
+            request._body = bytes(body)
         return await call_next(request)
 
 

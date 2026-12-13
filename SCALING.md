@@ -324,8 +324,8 @@ Chaque étape doit laisser la suite de tests actuelle verte (`pytest`).
 
 ### 12.6 Limites structurelles à lever
 
-- `--limit-concurrency 100` dans la commande uvicorn → à relever ou répartir
-  sur plusieurs workers.
+- Plafond uvicorn : `UVICORN_LIMIT_CONCURRENCY` (défaut 400 dans l'image, ex-`--limit-concurrency 100`)
+  → à mesurer en §12.4 ; répartir sur plusieurs workers au-delà.
 - `MAX_CONCURRENT_LLM` (défaut **32**) est **global par process** : en Échelle,
   le rendre distribué (sémaphore Redis), sinon la limite devient N × 32.
 - `RATE_MAX_ABSOLUTE` (défaut 10000) et la fenêtre 60 s : à revoir selon la cible.

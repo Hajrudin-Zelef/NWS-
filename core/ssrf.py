@@ -29,11 +29,20 @@ BLOCKED_NETWORKS = [
     ipaddress.ip_network("169.254.0.0/16"),      # Link-local (metadata cloud)
     ipaddress.ip_network("172.16.0.0/12"),       # Privé RFC1918
     ipaddress.ip_network("192.168.0.0/16"),      # Privé RFC1918
+    ipaddress.ip_network("192.0.0.0/24"),        # IETF protocol assignments
+    ipaddress.ip_network("198.18.0.0/15"),       # Benchmark
+    ipaddress.ip_network("224.0.0.0/4"),         # Multicast
+    ipaddress.ip_network("240.0.0.0/4"),         # Reserve + broadcast
     # IPv6
     ipaddress.ip_network("::1/128"),             # Loopback IPv6
     ipaddress.ip_network("::ffff:0:0/96"),       # IPv4-mapped IPv6
     ipaddress.ip_network("fc00::/7"),            # IPv6 ULA (Unique Local)
     ipaddress.ip_network("fe80::/10"),           # IPv6 link-local
+    ipaddress.ip_network("::/128"),              # Non specifiee
+    ipaddress.ip_network("64:ff9b::/96"),        # NAT64 : encapsule une IPv4 (privee possible)
+    ipaddress.ip_network("64:ff9b:1::/48"),      # NAT64 local
+    ipaddress.ip_network("2002::/16"),           # 6to4 : encapsule une IPv4
+    ipaddress.ip_network("ff00::/8"),            # Multicast IPv6
 ]
 
 ALLOWED_SCHEMAS = {"http", "https"}
@@ -46,7 +55,10 @@ def is_safe_ip(ip_str: str) -> bool:
     except ValueError:
         logger.debug("valeur ignoree", exc_info=True, extra={"event": "exception.suppressed", "fields": {"location": "core/ssrf.py:47"}})
         return False
-    return not any(ip in net for net in BLOCKED_NETWORKS)
+    if any(ip in net for net in BLOCKED_NETWORKS):
+        return False
+    # Filet de securite : toute plage non routable publiquement (IANA).
+    return ip.is_global and not ip.is_multicast
 
 
 def is_safe_url(url: str) -> bool:

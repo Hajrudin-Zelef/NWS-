@@ -10,7 +10,8 @@ Group=websearch
 WorkingDirectory=/opt/websearch-agent
 EnvironmentFile=/opt/websearch-agent/.env
 ExecStart=/opt/websearch-agent/venv/bin/uvicorn server:app --host 127.0.0.1 --port 4500 --loop uvloop --http httptools --timeout-keep-alive 65 --timeout-graceful-shutdown 10 --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1
-ExecReload=/bin/kill -HUP $MAINPID
+# Pas d'ExecReload : uvicorn ne recharge pas sur SIGHUP (il s'arrete).
+# Appliquer une configuration : systemctl restart websearch-agent
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=10
@@ -21,14 +22,33 @@ SyslogIdentifier=websearch-agent
 # Security hardening
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=/opt/websearch-agent/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+# AF_NETLINK : requis par `unshare -n` (isolation reseau des plug-ins code).
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Volontairement absents : RestrictNamespaces (unshare -n des plug-ins),
+# MemoryDenyWriteExecute (extensions natives), SystemCallFilter (a valider).
 
 # Resource limits
 LimitNOFILE=65536
 LimitNPROC=4096
-MemoryMax=512M
+# Aligne sur la limite Docker (docker-compose.yml : 1G).
+MemoryMax=1G
 CPUQuota=200%
 Nice=10
 

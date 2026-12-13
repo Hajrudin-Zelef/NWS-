@@ -8,7 +8,9 @@ services:
     container_name: websearch-agent
     restart: unless-stopped
     ports:
-      - "0.0.0.0:4500:4500"
+      # Loopback par defaut : le trafic public passe par nginx (TLS, en-tetes).
+      # NWS_BIND_ADDR=0.0.0.0 pour un proxy externe sur une autre machine.
+      - "${NWS_BIND_ADDR:-127.0.0.1}:4500:4500"
     env_file:
       - .env
     volumes:
@@ -50,7 +52,7 @@ services:
     tmpfs:
       - /tmp
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://localhost:4500/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://127.0.0.1:4500/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -60,7 +62,8 @@ services:
   # SearXNG — Meta search engine
   # ============================================================================
   searxng:
-    image: searxng/searxng:latest
+    # Digest epingle (releve le 2026-12-13) : mise a jour volontaire uniquement.
+    image: ${SEARXNG_IMAGE:-searxng/searxng:latest@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0}
     container_name: searxng
     restart: unless-stopped
     networks:
@@ -93,7 +96,8 @@ services:
   # Nginx — Reverse proxy HTTPS
   # ============================================================================
   nginx:
-    image: nginx:alpine
+    # Branche stable epinglee par digest (releve le 2026-12-13).
+    image: ${NGINX_IMAGE:-nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849}
     container_name: nginx
     restart: unless-stopped
     ports:

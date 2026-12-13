@@ -5,6 +5,8 @@ Gestion sécurisée des mots de passe — Argon2id + migration legacy.
 from __future__ import annotations
 
 import logging
+import os
+import tempfile
 from pathlib import Path
 
 from argon2 import PasswordHasher
@@ -30,6 +32,29 @@ def verify_password(plain: str, stored: str) -> bool:
         return False
 
 
+def _atomic_write(path: Path, text: str) -> bool:
+    """Remplace un fichier de secrets sans etat intermediaire (0600).
+
+    Retourne False si le dossier est en lecture seule (systemd ProtectSystem,
+    image read_only) : l'appelant garde alors le comportement en memoire.
+    """
+    tmp_path: str | None = None
+    try:
+        fd, tmp_path = tempfile.mkstemp(dir=path.parent, prefix=".env.", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            os.fchmod(fh.fileno(), 0o600)
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, path)
+        return True
+    except OSError as exc:
+        logger.warning("migration mot de passe non persistee (%s): %s", path, type(exc).__name__)
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        return False
+
+
 def migrate_legacy_password(env_path: Path) -> dict:
     """
     Migration rétrocompatible: ADMIN_PASSWORD (clair) → ADMIN_PASSWORD_HASH.
@@ -40,7 +65,11 @@ def migrate_legacy_password(env_path: Path) -> dict:
     if not env_path.exists():
         return {"migrated": False, "password": None}
 
-    lines = env_path.read_text().splitlines()
+    try:
+        lines = env_path.read_text().splitlines()
+    except OSError as exc:
+        logger.warning("lecture .env impossible (%s): %s", env_path, type(exc).__name__)
+        return {"migrated": False, "password": None}
     env = {}
     for line in lines:
         line = line.strip()
@@ -63,7 +92,7 @@ def migrate_legacy_password(env_path: Path) -> dict:
                 if stripped.startswith("ADMIN_PASSWORD=") and not stripped.startswith("ADMIN_PASSWORD_HASH="):
                     continue
                 new_lines.append(l)
-            env_path.write_text("\n".join(new_lines) + "\n")
+            _atomic_write(env_path, "\n".join(new_lines) + "\n")
         return {"migrated": False, "password": legacy_password}
 
     # Hasher le mot de passe legacy
@@ -96,5 +125,6 @@ def migrate_legacy_password(env_path: Path) -> dict:
             final_lines.append(f"ADMIN_PASSWORD_HASH={password_hash}")
         new_lines = final_lines
 
-    env_path.write_text("\n".join(new_lines) + "\n")
+    if not _atomic_write(env_path, "\n".join(new_lines) + "\n"):
+        return {"migrated": False, "password": legacy_password}
     return {"migrated": True, "password": legacy_password}

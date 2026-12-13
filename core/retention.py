@@ -34,7 +34,7 @@ def purge_older_than(days: int, dry_run: bool = False) -> dict:
     api_calls = 0
     api_path = BASE_DIR / "data" / "api_calls.db"
     if api_path.exists():
-        conn = sqlite3.connect(api_path)
+        conn = sqlite3.connect(api_path, timeout=10)
         try:
             if dry_run:
                 api_calls = conn.execute("SELECT COUNT(*) FROM api_calls WHERE ts<?", (cutoff,)).fetchone()[0]

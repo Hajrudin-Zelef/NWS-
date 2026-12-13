@@ -8,11 +8,19 @@
 
 | Mode | Écoute | Services |
 |---|---|---|
-| Docker Compose | `0.0.0.0:4500` | Agent, SearXNG (Nginx optionnel) |
+| Docker Compose | `127.0.0.1:4500` (hôte, `NWS_BIND_ADDR`) | Agent, SearXNG (Nginx optionnel) |
 | Systemd + Uvicorn | `127.0.0.1:4500` | Agent, reverse proxy externe |
 | Manuel | `127.0.0.1:4500` | Agent seul |
 
 En production, ne pas exposer directement le port applicatif : placer Nginx devant et restreindre SearXNG au réseau local.
+
+Adresse IP des clients : l'agent ne fait confiance à `X-Forwarded-For` que depuis les proxys listés dans
+`FORWARDED_ALLOW_IPS` (réseaux privés par défaut dans l'image). Côté Nginx, transmettre
+`X-Forwarded-For $remote_addr` (et non `$proxy_add_x_forwarded_for`), sinon un client peut
+usurper une IP et contourner les limites de débit. Voir `nginx.conf.example`.
+
+Images tierces : SearXNG et Nginx sont épinglés par digest dans `docker-compose.yml` ;
+`SEARXNG_IMAGE` et `NGINX_IMAGE` permettent une mise à jour volontaire.
 
 ### Modes de données : Simple (SQLite) / Échelle (PostgreSQL + Redis)
 

@@ -15,7 +15,7 @@
 | Logs applicatifs | `data/logs/*.jsonl` |
 | Index corpus | `data/corpus.sqlite` |
 | Overlay corpus | `data/corpus-overlay/` |
-| Sauvegardes | `backups/` |
+| Sauvegardes (UI admin) | `data/backups/` (`NWS_BACKUP_DIR` ; l'ancien `backups/` reste lu) |
 | Réglages | `data/settings.json` |
 | Secrets | `data/secrets.json` / `.env` |
 
@@ -101,7 +101,9 @@ POST /admin/data/backup
 GET  /admin/data/backups
 ```
 
-Les sauvegardes ne quittent pas le serveur : copier régulièrement `backups/`
+Les bases SQLite sont copiées à chaud de façon cohérente (API de sauvegarde SQLite, WAL inclus).
+
+Les sauvegardes ne quittent pas le serveur : copier régulièrement `data/backups/`
 vers un stockage externe. Voir [DEPLOYMENT](./DEPLOYMENT.md) pour la
 restauration.
 

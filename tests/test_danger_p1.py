@@ -43,7 +43,7 @@ def test_danger_action_creates_backup_and_audit(tmp_path, monkeypatch):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["backup"].endswith(".tar.gz")
-    assert (tmp_path / "backups" / body["backup"]).is_file()
+    assert (tmp_path / "data" / "backups" / body["backup"]).is_file()
 
     audit = client.get("/admin/danger/audit?limit=20")
     assert audit.status_code == 200

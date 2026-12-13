@@ -5,7 +5,7 @@
 # Usage: ./install.sh (depuis l'archive de release ou le dépôt fourni par l'éditeur)
 # ============================================================================
 
-set -e
+set -eo pipefail
 
 # Couleurs
 RED='\033[0;31m'
@@ -105,17 +105,19 @@ install_docker() {
         log_success "Docker installe via Homebrew"
     elif [[ "$OS" == "debian" ]]; then
         log_info "Telechargement du script Docker..."
-        curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-        sudo sh /tmp/get-docker.sh
-        rm -f /tmp/get-docker.sh
+        GET_DOCKER="$(mktemp)"
+        curl -fsSL https://get.docker.com -o "$GET_DOCKER"
+        sudo sh "$GET_DOCKER"
+        rm -f "$GET_DOCKER"
         sudo usermod -aG docker "$USER"
         log_success "Docker installe"
         log_warning "Redemarrez votre session pour utiliser Docker sans sudo"
     elif [[ "$OS" == "redhat" ]]; then
         log_info "Telechargement du script Docker..."
-        curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-        sudo sh /tmp/get-docker.sh
-        rm -f /tmp/get-docker.sh
+        GET_DOCKER="$(mktemp)"
+        curl -fsSL https://get.docker.com -o "$GET_DOCKER"
+        sudo sh "$GET_DOCKER"
+        rm -f "$GET_DOCKER"
         sudo systemctl start docker
         sudo systemctl enable docker
         sudo usermod -aG docker "$USER"
@@ -134,8 +136,20 @@ install_docker_compose() {
     fi
 
     log_info "Installation de Docker Compose..."
-    sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-    sudo chmod +x /usr/local/bin/docker-compose
+    local base="https://github.com/docker/compose/releases/latest/download"
+    local asset="docker-compose-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
+    local tmp
+    tmp="$(mktemp -d)"
+    curl -fsSL "$base/$asset" -o "$tmp/$asset"
+    curl -fsSL "$base/$asset.sha256" -o "$tmp/$asset.sha256"
+    # Verification d'integrite avant installation (fichier publie avec la release).
+    if ! (cd "$tmp" && sha256sum -c "$asset.sha256" >/dev/null); then
+        rm -rf "$tmp"
+        log_error "Checksum Docker Compose invalide : installation annulee"
+        exit 1
+    fi
+    sudo install -m 0755 "$tmp/$asset" /usr/local/bin/docker-compose
+    rm -rf "$tmp"
     log_success "Docker Compose installe"
 }
 
@@ -271,7 +285,7 @@ prompt_api_keys() {
     read -s -p "   Mot de passe admin (vide = genere): " ADMIN_PWD
     echo
     if [ -z "$ADMIN_PWD" ]; then
-        ADMIN_PWD="$(openssl rand -base64 18 2>/dev/null | tr -d '/+=' | cut -c1-20)"
+        ADMIN_PWD="$( (openssl rand -base64 18 2>/dev/null | tr -d '/+=' | cut -c1-20) || true)"
         [ -n "$ADMIN_PWD" ] || ADMIN_PWD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(15))')"
         GENERATED_ADMIN_PWD=1
         log_success "Mot de passe admin genere"
@@ -359,7 +373,8 @@ start_docker_services() {
 
     # Verifier que le serveur repond
     for i in {1..30}; do
-        if curl -s http://localhost:4500/health | grep -q "ok"; then
+        # grep sans -q : lit tout le flux (pas de SIGPIPE sur curl avec pipefail).
+        if curl -s http://127.0.0.1:4500/health | grep "ok" >/dev/null; then
             log_success "Serveur demarre!"
             return 0
         fi

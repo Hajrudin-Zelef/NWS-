@@ -83,10 +83,30 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 |---|---|
 | `DATA_HOST_DIR` | Dossier hôte monté sur `/app/data` (défaut `./data`) |
 | `CORPUS_HOST_DIR` | Dossier hôte du corpus de base, monté en lecture seule (défaut `./corpus`) |
+| `NWS_BIND_ADDR` | Adresse hôte publiée pour le port 4500 (défaut `127.0.0.1` ; `0.0.0.0` seulement derrière un proxy externe) |
+| `NWS_PREMIUM_BIND_ADDR` | Adresse hôte publiée pour le service Premium 4600 (défaut `127.0.0.1`) |
+| `SEARXNG_IMAGE`, `NGINX_IMAGE` | Remplacent les images épinglées par digest |
+
+### Image Docker (uvicorn)
+
+| Variable | Effet |
+|---|---|
+| `FORWARDED_ALLOW_IPS` | Proxys de confiance pour `X-Forwarded-For` (défaut : réseaux privés ; jamais `*`) |
+| `UVICORN_LIMIT_CONCURRENCY` | Connexions simultanées max avant `503` (défaut 400) |
+| `TIKTOKEN_CACHE_DIR` | Encodage tiktoken embarqué dans l'image (aucun téléchargement au démarrage) |
 
 ### Authentification
 
-`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `ADMIN_RECOVERY_CODE`, `JWT_SECRET`, `ALLOW_DB_RESET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`.
+`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `ADMIN_RECOVERY_CODE`, `JWT_SECRET`, `ALLOW_DB_RESET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`, `NWS_CSRF_KEY_FILE` (clé CSRF partagée entre workers, défaut `data/csrf.key` ; Redis en mode Échelle).
+
+`POST /admin/env` **refuse** les clés d'authentification et de sécurité (ci-dessus, `ENVIRONMENT`,
+`CODE_PLUGIN_PUBLIC_KEY`, `CORS_ORIGINS`, `DATABASE_URL`, `REDIS_URL`…) ainsi que les variables du
+processus (`PATH`, `LD_*`, `PYTHON*`) ; elles sont listées dans `rejected`. Mot de passe et 2FA se
+changent par leurs écrans dédiés ; le reste se règle au déploiement. Au démarrage, `data/.env`
+n'applique jamais `PATH`, `LD_*` ni `PYTHON*`.
+
+En production, un mot de passe trivial (`admin`, `password`, `changeme`, `123456`…) bloque le
+démarrage ; moins de 12 caractères ou `ADMIN_USER=admin` produisent un avertissement.
 
 ### Stockage et journal
 
