@@ -466,3 +466,8 @@ html[data-theme="dark"] ::placeholder { color: #ffffff !important; opacity: 1 !i
 .act-select { color: var(--text) !important; }
 .nws-topbar-status { color: var(--nws-topbar-text) !important; opacity: 1 !important; }
 .sidebar-server-status, .sidebar-footer { color: #ffffff !important; }
+
+/* Tailles du logo Premium (robuste meme si premium.css est en cache). */
+.premium-btn-logo { width: 22px !important; height: 22px !important; border-radius: 4px !important; object-fit: cover !important; }
+.premium-brand-logo { width: 34px !important; height: 34px !important; border-radius: 6px !important; object-fit: cover !important; }
+.premium-stamp-logo { width: 18px !important; height: 18px !important; border-radius: 4px !important; object-fit: cover !important; }
