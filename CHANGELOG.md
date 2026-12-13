@@ -8,9 +8,13 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ### Design — nouveau logo NWS
 
-- Logo transparent, déclinaisons `brand-mark`, `brand-logo`, favicons et
-  icônes PWA 180/192/512/maskable ; header, sidebar, login, chat, docs,
-  install, manifest et service worker mis à jour.
+- Emblème transparent `nws-mark.png` pour les petites tailles (header,
+  sidebar, Premium, chat) et logo complet `nws-logo.png` pour le login et
+  le README.
+- Icônes PWA 180/192/512/maskable fournies avec le pack ; fonds dégradés
+  retirés derrière le logo, tailles Premium contraintes.
+- Header 40 px, mobile 32 px, login 176 px, accueil chat 96 px ; manifest
+  renommé « NWS Agent », service worker `v75`.
 
 ### P4.9 — RGPD par client
 
