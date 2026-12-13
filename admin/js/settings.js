@@ -429,6 +429,7 @@ async function loadDeveloper() {
         if ($('#set-log-level')) $('#set-log-level').value = data.log_level || 'INFO';
         if ($('#set-log-format')) $('#set-log-format').value = data.log_format || 'text';
         if ($('#set-log-redaction')) $('#set-log-redaction').checked = data.log_redaction !== false;
+        if ($('#set-log-sampling')) $('#set-log-sampling').value = data.log_sampling ?? 100;
         if ($('#set-webhook-url')) $('#set-webhook-url').value = data.webhook_url || '';
         if ($('#set-webhook-secret')) $('#set-webhook-secret').placeholder = data.webhook_secret_set ? '•••••• (configuré)' : 'Secret HMAC';
         if ($('#set-webhook-retries')) $('#set-webhook-retries').value = data.webhook_retries ?? 3;
@@ -447,7 +448,96 @@ async function loadDeveloper() {
         const sys = data.system || {};
         const sysEl = $('#developer-system');
         if (sysEl) sysEl.textContent = `${sys.version || '?'} (${sys.commit || 'dev'}) · ${sys.db_mode || '?'} · Redis ${sys.redis ? (sys.redis_ok ? 'OK' : 'KO') : 'non configuré'} · uptime ${Math.floor((sys.uptime_s || 0) / 60)} min`;
+
+        const limits = data.limits || {};
+        const limitsEl = $('#developer-limits');
+        if (limitsEl) {
+            limitsEl.textContent = `Concurrence LLM ${limits.max_concurrent_llm ?? '?'} · attente ${limits.concurrency_wait_s ?? '?'} s · rate-limit defaut ${limits.rate_limit_default ?? '?'}/min · outils ${limits.tool_timeout ?? '?'} s · synthese ${limits.synthesis_timeout ?? '?'} s`;
+        }
+        const api = data.api || {};
+        const links = $('#developer-api-links');
+        if (links) {
+            const parts = [];
+            if (api.docs_url) parts.push(`<a href="${api.docs_url}" target="_blank" rel="noopener">OpenAPI / Docs</a>`);
+            if (api.openapi_url) parts.push(`<a href="${api.openapi_url}" target="_blank" rel="noopener">openapi.json</a>`);
+            links.innerHTML = parts.length ? parts.join(' · ') : 'OpenAPI desactive en production.';
+        }
+        const examples = $('#developer-api-examples');
+        if (examples) {
+            examples.innerHTML = `<pre style="white-space:pre-wrap;margin:0">${escapeHtml(api.chat_curl || '')}\n${escapeHtml(api.search_curl || '')}</pre>`;
+        }
+        const mig = data.migrations || {};
+        const migEl = $('#developer-migrations');
+        if (migEl) {
+            migEl.textContent = `Migrations appliquees : ${(mig.applied || []).join(', ') || '—'} · en attente : ${(mig.pending || []).join(', ') || 'aucune'} · Alembic : ${mig.alembic || '—'}`;
+        }
+        loadDeveloperKeys();
     } catch (e) { console.error('[settings.js]', e); }
+}
+
+async function loadDeveloperKeys(btn) {
+    const summary = document.getElementById('developer-keys-summary');
+    const host = document.getElementById('developer-keys');
+    if (!summary || !host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const [dev, providers] = await Promise.all([
+            api('/admin/developer'),
+            api('/admin/models/providers').catch(() => ({ providers: [] })),
+        ]);
+        const keys = dev.api_keys || {};
+        const configured = Object.entries(keys).filter(([, ok]) => ok).map(([name]) => name);
+        const counts = dev.keys_summary || { configured: configured.length, total: Object.keys(keys).length };
+        summary.textContent = `${counts.configured}/${counts.total} cles configurees`;
+        const providerRows = (providers.providers || []).map((p) => {
+            const badge = p.blocked_s > 0
+                ? `<span class="status-badge error">Bloque ${Math.ceil(p.blocked_s)} s</span>`
+                : p.configured
+                    ? '<span class="status-badge success">Configure</span>'
+                    : '<span class="status-badge warning">Cle absente</span>';
+            return `<div class="models-provider-row"><div class="models-provider-name">${escapeHtml(p.label || p.id)}</div><div class="models-provider-meta">${escapeHtml(p.key_env || '')}</div><div>${badge}</div></div>`;
+        }).join('');
+        host.innerHTML = `${providerRows || '<div>Aucun provider.</div>'}<div class="settings-form-hint" style="margin-top:8px">Cles configurees : ${configured.length ? configured.map(escapeHtml).join(', ') : 'aucune'}.</div>`;
+    } catch (e) {
+        host.textContent = 'Cles et providers indisponibles.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function applyMigrations(btn) {
+    const confirm = prompt('Tapez MIGRER pour appliquer les migrations en attente');
+    if (confirm !== 'MIGRER') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/migrations/apply', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Migrations appliquees : ${(result.applied || []).join(', ') || 'aucune'}`, 'success');
+        loadDeveloper();
+    } catch (e) {
+        toast(e.message || 'Erreur migrations', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function vacuumDatabase(btn) {
+    const confirm = prompt('Tapez VACUUM pour compacter la base SQLite');
+    if (confirm !== 'VACUUM') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/vacuum', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Vacuum : ${result.file} (${Math.round((result.saved_bytes || 0) / 1024)} Ko liberes)`, 'success');
+    } catch (e) {
+        toast(e.message || 'Erreur vacuum', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function applyTheme(theme) {
@@ -704,6 +794,7 @@ async function saveDeveloper() {
         log_level: $('#set-log-level')?.value || 'INFO',
         log_format: $('#set-log-format')?.value || 'text',
         log_redaction: $('#set-log-redaction')?.checked ?? true,
+        log_sampling: Number($('#set-log-sampling')?.value ?? 100),
         webhooks_enabled: $('#set-webhooks')?.checked ?? false,
         webhook_url: $('#set-webhook-url')?.value || '',
         webhook_events: events,

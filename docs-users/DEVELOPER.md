@@ -38,6 +38,7 @@ Le bouton **Tester** envoie `webhook.test`, quel que soit le filtre. Détails :
 | Niveau | DEBUG, INFO, WARNING, ERROR | Verbosité des loggers applicatifs |
 | Format | `json` (défaut), `text` | JSONL structuré ou logs lisibles |
 | Redaction | activée (défaut) | Masque les emails et les PII |
+| Sampling | 0 à 100 % | Échantillonne INFO/DEBUG ; WARNING+ toujours conservés |
 
 - Les **secrets sont toujours masqués**, même si la redaction des PII est
   désactivée.
@@ -68,10 +69,15 @@ Un flag désactivé renvoie `403` (ou `402` si Premium/licence manque).
 
 ---
 
-## 5. Cache et système
+## 5. Cache, clés et système
 
 - **Vider les caches** : purge le cache agent et le cache de recherche.
+- **Clés & providers** : nombre de clés configurées, état des providers
+  (configuré, clé absente, bloqué). Les valeurs ne sont jamais affichées.
+- **Limites effectives** : concurrence LLM, attente, rate-limit par défaut,
+  timeouts outils et synthèse (lecture seule).
 - **Système** : version, commit, mode de base, état Redis, uptime.
+- **API** : liens OpenAPI/Docs (si activés) et exemples cURL.
 - **Rafraîchir** relit l'état courant.
 
 ---
@@ -82,6 +88,8 @@ Un flag désactivé renvoie `403` (ou `402` si Premium/licence manque).
 |---|---|
 | Sauvegarder | Crée une archive tar.gz + SHA256 dans `backups/` |
 | Réindexer le corpus | Reconstruit l'index FTS5 |
+| Migrations | Affiche l'état et applique les migrations en attente (confirmation `MIGRER`) |
+| Vacuum | Compacte la base SQLite (confirmation `VACUUM`) |
 | Réinitialiser dev | Remet les réglages développeur par défaut |
 
 La sauvegarde complète et la purge sont détaillées dans [DATA](./DATA.md).
@@ -99,6 +107,9 @@ La sauvegarde complète et la purge sont détaillées dans [DATA](./DATA.md).
 | `POST` | `/admin/developer/cache/clear` | Vider les caches |
 | `GET` | `/admin/developer/system` | Informations système |
 | `POST` | `/admin/developer/reset` | Réinitialiser les réglages dev |
+| `GET` | `/admin/developer/migrations` | État des migrations |
+| `POST` | `/admin/developer/migrations/apply` | Appliquer (confirmation `MIGRER`) |
+| `POST` | `/admin/developer/vacuum` | Vacuum SQLite (confirmation `VACUUM`) |
 
 ---
 

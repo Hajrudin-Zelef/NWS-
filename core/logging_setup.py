@@ -17,6 +17,7 @@ import contextvars
 import json
 import logging
 import os
+import random
 import re
 import sys
 import time
@@ -56,6 +57,9 @@ _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 #: Redaction des PII (emails). Les secrets sont toujours masques, quel que
 #: soit ce reglage.
 _redaction_enabled = True
+
+#: Taux d'echantillonnage des logs INFO/DEBUG (1.0 = tout, 0.0 = rien).
+_sampling_rate = 1.0
 
 _SECRET_KEYS = {
     "authorization",
@@ -118,6 +122,28 @@ def redact_value(key: str, value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [redact_value(key, item) for item in value]
     return value
+
+
+def set_sampling_rate(rate: float) -> None:
+    global _sampling_rate
+    _sampling_rate = max(0.0, min(float(rate), 1.0))
+
+
+class SamplingFilter(logging.Filter):
+    """Echantillonne INFO/DEBUG sans jamais perdre WARNING et au-dela."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno >= logging.WARNING:
+            return True
+        if _sampling_rate >= 1.0:
+            return True
+        if _sampling_rate <= 0.0:
+            return False
+        decision = getattr(record, "_nws_sampled", None)
+        if decision is None:
+            decision = random.random() < _sampling_rate
+            record._nws_sampled = decision
+        return bool(decision)
 
 
 class JsonFormatter(logging.Formatter):
@@ -192,6 +218,7 @@ def _rotating(path: Path, formatter: logging.Formatter, level: int) -> RotatingF
     # DEBUG doit pouvoir ecrire malgre un parent en INFO).
     handler.setLevel(logging.NOTSET)
     handler.addFilter(RequestIdFilter())
+    handler.addFilter(SamplingFilter())
     return handler
 
 
@@ -245,6 +272,7 @@ def configure_logging(
     log_format: str | None = None,
     redaction: bool | None = None,
     debug: bool | None = None,
+    sampling: float | None = None,
 ) -> dict[str, str]:
     """Configure les flux de logs et retourne les chemins ecrits.
 
@@ -266,6 +294,12 @@ def configure_logging(
         else bool(_setting("developer", "log_redaction", True))
     )
     set_redaction_enabled(redaction_on)
+    if sampling is not None:
+        sampling_value = float(sampling)
+    else:
+        raw_sampling = _setting("developer", "log_sampling", 100)
+        sampling_value = (100.0 if raw_sampling is None else float(raw_sampling)) / 100.0
+    set_sampling_rate(sampling_value)
     if debug is None:
         from core import features
 

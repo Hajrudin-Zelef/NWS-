@@ -2364,6 +2364,22 @@
                                     </div>
                                     <label class="toggle"><input type="checkbox" id="set-log-redaction" onchange="saveDeveloper()"><span class="toggle-slider"></span></label>
                                 </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Echantillonnage INFO/DEBUG (%)</label>
+                                    <input id="set-log-sampling" type="number" min="0" max="100" class="settings-form-input" style="width:90px" onchange="saveDeveloper()">
+                                    <div class="settings-form-hint">100 = tout, 0 = uniquement WARNING et erreurs.</div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Cles &amp; providers</div>
+                                        <div class="settings-card-desc" id="developer-keys-summary">Chargement...</div>
+                                    </div>
+                                </div>
+                                <div id="developer-keys" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDeveloperKeys(this)">Rafraichir</button>
                             </div>
 
                             <div class="settings-card">
@@ -2403,15 +2419,37 @@
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
+                                        <div class="settings-card-title">Limites effectives</div>
+                                        <div class="settings-card-desc" id="developer-limits">Chargement...</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">API</div>
+                                        <div class="settings-card-desc" id="developer-api-links">Chargement...</div>
+                                    </div>
+                                </div>
+                                <div id="developer-api-examples" class="settings-form-hint"></div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
                                         <div class="settings-card-title">Maintenance</div>
-                                        <div class="settings-card-desc">Sauvegarde, corpus, reinitialisation</div>
+                                        <div class="settings-card-desc">Sauvegarde, corpus, migrations, vacuum</div>
                                     </div>
                                 </div>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Sauvegarder</button>
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer le corpus</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="applyMigrations(this)">Migrations</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="vacuumDatabase(this)">Vacuum</button>
                                     <button type="button" class="btn-danger" onclick="resetDeveloper(this)">Reinitialiser dev</button>
                                 </div>
+                                <div class="settings-form-hint" id="developer-migrations" style="margin-top:var(--sp-3)"></div>
                             </div>
 
                             <div class="settings-card">

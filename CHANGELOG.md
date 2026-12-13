@@ -6,6 +6,16 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.5 — Développeur enrichi
+
+- Carte **Clés & providers** : clés configurées, état des providers, valeurs
+  jamais affichées.
+- **Sampling** des logs INFO/DEBUG (0–100 %), WARNING+ toujours conservés.
+- Carte **Limites effectives** (concurrence, attente, rate-limit, timeouts).
+- Carte **API** : liens OpenAPI/Docs et exemples cURL.
+- Maintenance : état et application des **migrations** (`MIGRER`), **vacuum**
+  SQLite (`VACUUM`).
+
 ### P4 — Plug-ins code sandboxés (v2)
 
 - Manifeste signé Ed25519 obligatoire, hash du code vérifié à chaque exécution.

@@ -2128,23 +2128,109 @@ def _usage_summary(days: int = 30) -> dict:
     }
 
 
-def _developer_payload() -> dict:
+def _migrations_status() -> dict:
+    from migrations import registry
+
+    applied = sorted(registry.applied())
+    pending = [item["version"] for item in registry.pending()]
+    alembic = None
+    try:
+        from sqlalchemy import inspect, text
+
+        from infra.db import get_engine
+
+        engine = get_engine()
+        if "alembic_version" in inspect(engine).get_table_names():
+            with engine.connect() as conn:
+                alembic = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    except Exception as exc:  # silent-ok: etat Alembic indisponible
+        logger.debug("etat Alembic indisponible: %s", exc)
+    return {"applied": applied, "pending": pending, "alembic": alembic}
+
+
+def _limits_info() -> dict:
+    from clients import DEFAULT_RATE_LIMIT
+    from core.concurrency import DEFAULT_WAIT, GLOBAL_LIMIT
+    from core.models import _get_synthesis_timeout, _get_tool_timeout
+
+    return {
+        "max_concurrent_llm": int(GLOBAL_LIMIT),
+        "concurrency_wait_s": float(DEFAULT_WAIT),
+        "rate_limit_default": int(DEFAULT_RATE_LIMIT),
+        "tool_timeout": float(_get_tool_timeout()),
+        "synthesis_timeout": float(_get_synthesis_timeout()),
+    }
+
+
+def _api_info(request: Request | None) -> dict:
+    docs_url = getattr(getattr(request, "app", None), "docs_url", None)
+    openapi_url = getattr(getattr(request, "app", None), "openapi_url", None)
+    return {
+        "docs_url": docs_url,
+        "openapi_url": openapi_url,
+        "chat_curl": 'curl -X POST http://localhost:4500/chat -H "X-API-Key: <cle>" '
+                     '-H "Content-Type: application/json" -d \'{"message":"Bonjour"}\'',
+        "search_curl": 'curl "http://localhost:4500/search?q=exemple" -H "X-API-Key: <cle>"',
+    }
+
+
+def _vacuum_sqlite() -> dict:
+    import sqlite3
+
+    from infra.db import database_url
+
+    url = database_url()
+    if not url.startswith("sqlite:"):
+        raise HTTPException(status_code=400, detail="VACUUM disponible en mode SQLite uniquement.")
+    raw = url.split("sqlite:///", 1)[-1]
+    path = Path(raw)
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Base SQLite introuvable.")
+    before = path.stat().st_size
+    conn = sqlite3.connect(str(path), timeout=10)
+    try:
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
+    after = path.stat().st_size
+    logger.info("VACUUM SQLite: %s (%d -> %d octets)", path.name, before, after)
+    return {
+        "ok": True,
+        "file": path.name,
+        "before_bytes": before,
+        "after_bytes": after,
+        "saved_bytes": max(0, before - after),
+    }
+
+
+def _developer_payload(request: Request | None = None) -> dict:
     settings = _load_settings()
     dev = settings.get("developer", {})
     from core import features
     from core.secrets import KNOWN_KEYS, get_secret
 
+    keys = {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)}
     return {
         "log_level": dev.get("log_level", "INFO"),
-        "log_format": dev.get("log_format", "text"),
+        "log_format": dev.get("log_format", "json"),
         "log_redaction": dev.get("log_redaction", True),
+        "log_sampling": int(dev.get("log_sampling", 100)),
         "webhook_url": dev.get("webhook_url", ""),
         "webhooks_enabled": dev.get("webhooks_enabled", False),
         "webhook_events": dev.get("webhook_events", ["chat.completed", "search.completed", "alert.*"]),
         "webhook_retries": int(dev.get("webhook_retries", 2)),
         "webhook_secret_set": bool(get_secret("WEBHOOK_SECRET") or dev.get("webhook_secret")),
         "feature_flags": features.snapshot(),
-        "api_keys": {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)},
+        "api_keys": keys,
+        "keys_summary": {
+            "configured": sum(1 for value in keys.values() if value),
+            "total": len(keys),
+        },
+        "limits": _limits_info(),
+        "migrations": _migrations_status(),
+        "api": _api_info(request),
         "cache": _cache_stats(),
         "system": _system_info(),
         "usage": _usage_summary(30),
@@ -2161,8 +2247,29 @@ async def _confirm(request: Request, expected: str = "SUPPRIMER") -> None:
 
 
 @router.get("/admin/developer", summary="Settings developpeur", description="Retourne les settings developpeur (webhooks, log level, streaming, RAG).")
-async def get_developer():
-    return _developer_payload()
+async def get_developer(request: Request):
+    return _developer_payload(request)
+
+
+@router.get("/admin/developer/migrations", summary="Etat des migrations")
+async def get_migrations():
+    return _migrations_status()
+
+
+@router.post("/admin/developer/migrations/apply", summary="Appliquer les migrations en attente")
+async def apply_migrations(request: Request):
+    await _confirm(request, "MIGRER")
+    from migrations import registry
+
+    applied = await run_in_threadpool(registry.run_pending)
+    logger.warning("migrations appliquees depuis l'admin: %s", applied)
+    return {"status": "ok", "applied": applied, **_migrations_status()}
+
+
+@router.post("/admin/developer/vacuum", summary="Vacuum SQLite")
+async def vacuum_database(request: Request):
+    await _confirm(request, "VACUUM")
+    return await run_in_threadpool(_vacuum_sqlite)
 
 
 @router.post("/admin/developer", summary="Mettre a jour les settings developpeur", description="Ecrit les settings developpeur (webhooks, log level, streaming, RAG).")
@@ -2182,6 +2289,12 @@ async def update_developer(request: Request):
     for key in ["log_level", "webhook_url", "webhooks_enabled", "log_format", "log_redaction"]:
         if key in data:
             dev[key] = data[key]
+    if "log_sampling" in data:
+        try:
+            dev["log_sampling"] = max(0, min(int(data["log_sampling"]), 100))
+        except (TypeError, ValueError):
+            # silent-ok: valeur de sampling invalide ignoree
+            pass
     if "webhook_events" in data and isinstance(data["webhook_events"], list):
         dev["webhook_events"] = [str(item)[:80] for item in data["webhook_events"]][:20]
     if "webhook_retries" in data:
@@ -2195,7 +2308,7 @@ async def update_developer(request: Request):
         for key, value in data["feature_flags"].items():
             flags[str(key)[:40]] = bool(value)
     _save_settings(settings)
-    if any(key in data for key in ("log_level", "log_format", "log_redaction", "feature_flags")):
+    if any(key in data for key in ("log_level", "log_format", "log_redaction", "log_sampling", "feature_flags")):
         from core.logging_setup import reconfigure_from_settings
 
         reconfigure_from_settings()

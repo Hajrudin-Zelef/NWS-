@@ -40,7 +40,7 @@ Le fichier est écrit de manière atomique et protégé en `0600`. Il contient l
 | `agent` | `system_prompt`, `refusal_markers` | Prompt et détection de refus |
 | `security` | `two_factor_enabled` | 2FA admin |
 | `plugins` | `disabled_sources`, `enabled_modules` | Sources et modules actifs |
-| `developer` | `webhooks_enabled`, `webhook_url`, `webhook_events`, `webhook_retries`, `log_level`, `log_format`, `log_redaction`, `feature_flags` | Webhooks, journaux et interrupteurs de fonctions |
+| `developer` | `webhooks_enabled`, `webhook_url`, `webhook_events`, `webhook_retries`, `log_level`, `log_format`, `log_redaction`, `log_sampling`, `feature_flags` | Webhooks, journaux et interrupteurs de fonctions |
 | `models` | `max_tokens_tool_selection`, `max_tokens_synthesis`, `reasoning_headroom`, `tool_timeout`, `synthesis_timeout` | Budgets LLM |
 | `chat` | `model` | Modèle par défaut du chat |
 | `sources` | `paid_daily_cap` | Plafond quotidien payant |
