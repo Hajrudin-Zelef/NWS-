@@ -566,6 +566,9 @@ async def startup_event():
                 await asyncio.sleep(60)
                 _cleanup_rate_history()
                 _cleanup_sessions()
+                from core.retention import maybe_run_scheduled
+
+                await asyncio.to_thread(maybe_run_scheduled)
             except Exception as e:
                 logger.error("Cleanup error: %s", e)
 

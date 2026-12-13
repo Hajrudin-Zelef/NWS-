@@ -36,8 +36,8 @@ GET /admin/data/overview
 
 ## 3. Export
 
-**Paramètres → Données → Exportation** exporte les conversations en JSON ou
-CSV, avec un filtre de jours (`0` = tout).
+**Paramètres → Données → Exportation** exporte les conversations en JSON,
+CSV ou **Markdown**, avec un filtre de jours (`0` = tout).
 
 ```http
 GET /admin/data/export?format=json&days=30
@@ -48,7 +48,23 @@ L'export ne contient pas les secrets ni les clés API.
 
 ---
 
-## 4. Rétention et purge
+## 4. Import
+
+**Paramètres → Données → Import** accepte un fichier JSON :
+
+- **Conversations** : `{"threads": [{"title": "...", "messages": [{"role": "user", "content": "..."}]}]}`.
+  Rôles autorisés : `user`, `assistant`, `system`, `tool`. Limites : 1 000
+  conversations, 10 000 messages, 100 000 caractères par message.
+- **Réglages** : sections `general`, `appearance`, `ai`, `agent`, `models`,
+  `chat`, `privacy`, `alerts`, `search_enrich`, `sources`, `source_groups`.
+  Les sections `api_keys`, `developer`, `security` et `license` sont **refusées**.
+
+Cliquer sur **Valider** (simulation) avant **Importer**. Aucun secret n'est
+importé.
+
+---
+
+## 5. Rétention et purge
 
 1. Saisir un nombre de jours (30 par défaut).
 2. Cliquer sur **Simuler** : aucune donnée n'est supprimée.
@@ -64,14 +80,21 @@ La purge concerne les conversations, les logs et l'usage plus anciens que la
 limite. La rétention globale se règle aussi via `privacy.retention_days` et
 `PRIVACY_RETENTION_DAYS`.
 
+La **purge automatique quotidienne** s'active avec `privacy.auto_purge` ; elle
+applique `retention_days` une fois par jour.
+
 > La simulation est fortement recommandée avant toute purge réelle.
 
 ---
 
-## 5. Sauvegardes
+## 6. Sauvegardes
 
 - **Créer une sauvegarde** : archive `tar.gz` horodatée avec empreinte SHA256.
-- **Lister les sauvegardes** : nom, taille, date.
+- **Lister les sauvegardes** : nom, taille, date, checksum.
+- **Télécharger** une sauvegarde depuis l'admin.
+- **Restaurer** : prépare une extraction **hors ligne** dans
+  `data/restore-<date>/` après vérification du checksum ; le service doit être
+  arrêté avant de remplacer `data/`.
 
 ```http
 POST /admin/data/backup
@@ -84,7 +107,7 @@ restauration.
 
 ---
 
-## 6. Usage
+## 7. Usage
 
 **Paramètres → Données → Usage** affiche sur 30 jours : appels, tokens,
 coût, appels LLM, erreurs et répartition par modèle.
@@ -97,7 +120,7 @@ Le budget mensuel et son alerte sont visibles dans **Premium → Modèles**.
 
 ---
 
-## 7. Corpus
+## 8. Corpus
 
 **Paramètres → Données → Corpus** permet de :
 
@@ -108,19 +131,20 @@ Ces actions ne suppriment pas les fichiers sources du corpus.
 
 ---
 
-## 8. Confidentialité
+## 9. Confidentialité
 
 **Paramètres → Données → Confidentialité** :
 
 - **Anonymiser les IP** : IPv4 dernier octet à 0, IPv6 préfixe /48 ;
-- **Rétention** : durée de conservation des conversations.
+- **Rétention** : durée de conservation des conversations ;
+- **Purge automatique** : exécution quotidienne de la rétention.
 
 Le journal d'appels ne stocke que des métadonnées, jamais les prompts ou les
 réponses. Détails : [PRIVACY](./PRIVACY.md).
 
 ---
 
-## 9. Endpoints
+## 10. Endpoints
 
 | Méthode | Endpoint | Usage |
 |---|---|---|
@@ -129,8 +153,11 @@ réponses. Détails : [PRIVACY](./PRIVACY.md).
 | `GET` | `/admin/data/export` | Export JSON/CSV |
 | `DELETE` | `/admin/data/history` | Supprimer toutes les conversations |
 | `POST` | `/admin/data/purge` | Purge avec simulation |
+| `POST` | `/admin/data/import` | Importer conversations ou réglages |
 | `POST` | `/admin/data/backup` | Créer une sauvegarde |
 | `GET` | `/admin/data/backups` | Lister les sauvegardes |
+| `GET` | `/admin/data/backups/{name}` | Télécharger une sauvegarde |
+| `POST` | `/admin/data/backups/{name}/restore` | Préparer une restauration (`RESTAURER`) |
 
 Les suppressions passent par **Paramètres → Données** ou **Zone danger**
 ([DANGER](./DANGER.md)).

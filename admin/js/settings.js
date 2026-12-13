@@ -148,6 +148,7 @@ async function loadSettings() {
         if (anon) anon.checked = privacy.anonymize_ip !== false;
         const retention = $('#set-retention-days');
         if (retention) retention.value = privacy.retention_days || 30;
+        if ($('#set-auto-purge')) $('#set-auto-purge').checked = !!privacy.auto_purge;
 
         const searchSpeed = data.ai?.search_speed || 'normal';
         $$(`#search-speed-selector .radio-card`).forEach(c => {
@@ -731,6 +732,7 @@ async function saveSettings() {
         privacy: {
             anonymize_ip: $('#set-anonymize-ip')?.checked ?? true,
             retention_days: parseInt($('#set-retention-days')?.value || '30', 10) || 30,
+            auto_purge: $('#set-auto-purge')?.checked ?? false,
         },
     };
 
@@ -1009,11 +1011,67 @@ async function loadBackups(btn) {
         const data = await api('/admin/data/backups');
         const list = data.backups || [];
         const el = document.getElementById('data-backups');
-        if (el) el.textContent = list.length
-            ? list.slice(0, 3).map((b) => `${b.name} (${b.size_mb} Mo)`).join(' · ')
-            : 'Aucune sauvegarde.';
+        if (el) el.textContent = list.length ? `${list.length} sauvegarde(s)` : 'Aucune sauvegarde.';
+        const host = document.getElementById('data-backups-list');
+        if (host) {
+            host.innerHTML = list.length
+                ? list.slice(0, 10).map((b) => `<div class="code-plugin-row">
+                    <div>
+                        <div class="code-plugin-name">${escapeHtml(b.name)}</div>
+                        <div class="input-hint">${b.size_mb} Mo · ${b.sha256 ? 'SHA256 verifie' : 'sans checksum'}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        <a class="btn btn-sm btn-ghost" href="/admin/data/backups/${encodeURIComponent(b.name)}">Telecharger</a>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="stageRestore('${escapeHtml(b.name)}', this)">Restaurer</button>
+                    </div>
+                </div>`).join('')
+                : 'Aucune sauvegarde.';
+        }
     } catch (e) { toast(e.message || 'Erreur', 'error'); }
     finally { if (btn) btn.disabled = false; }
+}
+
+async function importData(dryRun, btn) {
+    const kind = document.getElementById('data-import-kind')?.value || 'conversations';
+    const file = document.getElementById('data-import-file')?.files?.[0];
+    const out = document.getElementById('data-import-result');
+    if (!file) { if (out) out.textContent = 'Choisir un fichier JSON.'; return; }
+    if (btn) btn.disabled = true;
+    if (out) out.textContent = 'Lecture...';
+    try {
+        const data = JSON.parse(await file.text());
+        const result = await api('/admin/data/import', {
+            method: 'POST',
+            body: JSON.stringify({ kind, data, dry_run: !!dryRun }),
+        });
+        if (out) {
+            out.textContent = dryRun
+                ? `Validation OK · ${result.threads ?? 0} conversation(s), ${result.messages ?? 0} message(s) · sections ${(result.sections || []).join(', ') || '—'}`
+                : `Importe · conversations ${result.threads ?? 0}, messages ${result.messages ?? 0}, sections ${(result.sections || []).join(', ') || '—'}`;
+        }
+        if (!dryRun) { toast('Import termine', 'success'); loadBackups(); }
+    } catch (e) {
+        if (out) out.textContent = `Echec · ${e.message || 'JSON invalide'}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function stageRestore(name, btn) {
+    const confirm = prompt('Tapez RESTAURER pour preparer la restauration hors ligne');
+    if (confirm !== 'RESTAURER') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api(`/admin/data/backups/${encodeURIComponent(name)}/restore`, {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Restauration preparee : ${result.path}`, 'success');
+    } catch (e) {
+        toast(e.message || 'Erreur restauration', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function reindexCorpus(btn) {

@@ -45,7 +45,7 @@ Le fichier est écrit de manière atomique et protégé en `0600`. Il contient l
 | `chat` | `model` | Modèle par défaut du chat |
 | `sources` | `paid_daily_cap` | Plafond quotidien payant |
 | `source_groups` | `<outil>` | Override de groupe (`payant`, `gratuit`, `data`, `autre`) |
-| `privacy` | `anonymize_ip`, `retention_days` | Confidentialité |
+| `privacy` | `anonymize_ip`, `retention_days`, `auto_purge` | Confidentialité et purge planifiée |
 | `alerts` | `error_rate_pct`, `p95_s`, `window_min`, `min_requests`, `budget_pct`, `ip_max_5min`, `cooldown_min`, `interval_s` | Seuils d'alerte |
 | `deepsearch` | `model`, `mode`, `monthly_budget_usd` | Deepsearch |
 | `api_keys` | noms de clés | Coffre de secrets, jamais exposé par `GET /admin/settings` |

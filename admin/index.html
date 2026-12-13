@@ -2512,11 +2512,33 @@
                                     <select id="data-export-format" class="settings-form-select" style="width:120px">
                                         <option value="json">JSON</option>
                                         <option value="csv">CSV</option>
+                                        <option value="markdown">Markdown</option>
                                     </select>
                                     <input id="data-export-days" type="number" min="0" value="0" class="settings-form-input" style="width:90px" title="0 = tout">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="exportDataFormat(this)">Exporter</button>
                                 </div>
                                 <div class="settings-form-hint">Jours : 0 pour tout exporter.</div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Import</div>
+                                        <div class="settings-card-desc">Conversations ou reglages (JSON), validation avant ecriture</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                    <select id="data-import-kind" class="settings-form-select" style="width:160px">
+                                        <option value="conversations">Conversations</option>
+                                        <option value="settings">Reglages</option>
+                                    </select>
+                                    <input id="data-import-file" type="file" accept=".json,application/json" class="settings-form-input" style="flex:1;min-width:200px">
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--sp-2)">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="importData(true, this)">Valider</button>
+                                    <button type="button" class="btn-danger" onclick="importData(false, this)">Importer</button>
+                                </div>
+                                <div class="settings-form-hint" id="data-import-result"></div>
                             </div>
 
                             <div class="settings-card">
@@ -2542,6 +2564,7 @@
                                     </div>
                                 </div>
                                 <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Creer une sauvegarde</button>
+                                <div id="data-backups-list" class="settings-form-hint" style="margin-top:var(--sp-3)">Chargement...</div>
                             </div>
 
                             <div class="settings-card">
@@ -2564,6 +2587,7 @@
                                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer</button>
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="dedupCorpus(this)">Dedupliquer</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="vacuumDatabase(this)">Vacuum</button>
                                 </div>
                             </div>
 
@@ -2590,6 +2614,13 @@
                                         <input class="settings-form-input" id="set-retention-days" type="number" min="1" max="365" step="1" value="30" style="width:90px">
                                         <span class="text-sm text-muted">jours</span>
                                     </div>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Purge automatique quotidienne</div>
+                                        <div class="toggle-row-desc">Applique la retention ci-dessus une fois par jour</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-auto-purge"><span class="toggle-slider"></span></label>
                                 </div>
                                 <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="anonymizeExistingIps(this)">Anonymiser les IP existantes</button>

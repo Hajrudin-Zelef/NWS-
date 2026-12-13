@@ -6,6 +6,16 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.7 — Données enrichies
+
+- Export **Markdown** en plus de JSON/CSV.
+- **Import** de conversations et de réglages (validation, simulation, secrets
+  refusés).
+- Sauvegardes : **téléchargement** et **préparation de restauration** hors
+  ligne avec vérification du checksum.
+- **Purge automatique quotidienne** (`privacy.auto_purge`).
+- Bouton **Vacuum** dans Données.
+
 ### P4.6 — Playground et inspecteur API
 
 - Playground admin en lecture : `/health`, `/search`, `/datasets`, `/metrics`,

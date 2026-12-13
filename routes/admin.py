@@ -1464,6 +1464,7 @@ _SETTINGS_SCHEMA: dict[str, dict[str, type]] = {
     "privacy": {
         "anonymize_ip": bool,
         "retention_days": int,
+        "auto_purge": bool,
     },
     "alerts": {
         "error_rate_pct": float,
@@ -2448,7 +2449,7 @@ async def update_api_keys(request: Request):
 # ============================================================================
 
 @router.get("/admin/data/export", summary="Exporter les conversations", description="Exporte les conversations en JSON ou CSV.")
-async def export_data(format: str = Query("json", pattern="^(json|csv)$"), days: int = Query(0, ge=0)):
+async def export_data(format: str = Query("json", pattern="^(json|csv|markdown)$"), days: int = Query(0, ge=0)):
     import csv
     import io
     import json
@@ -2482,6 +2483,25 @@ async def export_data(format: str = Query("json", pattern="^(json|csv)$"), days:
             iter([output.getvalue()]),
             media_type="text/csv",
             headers={"Content-Disposition": "attachment; filename=conversations.csv"},
+        )
+
+    if format == "markdown":
+        lines = ["# Conversations NWS", ""]
+        for thread in threads:
+            lines.append(f"## {thread['title']}")
+            lines.append(f"- id: `{thread['id']}` · créé: {thread.get('created_at')} · màj: {thread.get('updated_at')}")
+            lines.append("")
+            for message in thread["messages"]:
+                lines.append(f"**{message['role']}** ({message.get('created_at')})")
+                lines.append("")
+                lines.append(message["content"])
+                lines.append("")
+            lines.append("---")
+            lines.append("")
+        return StreamingResponse(
+            iter(["\n".join(lines)]),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=conversations.md"},
         )
 
     return {"threads": threads, "count": len(threads)}
@@ -2525,37 +2545,66 @@ async def data_usage(days: int = 30):
     return _usage_summary(days)
 
 
+@router.post("/admin/data/import", summary="Importer conversations ou reglages")
+async def import_data(request: Request):
+    from core.data_transfer import import_conversations
+
+    body = await request.json()
+    kind = str((body or {}).get("kind") or "")
+    data = (body or {}).get("data")
+    dry = bool((body or {}).get("dry_run", True))
+
+    if kind == "conversations":
+        try:
+            result = await run_in_threadpool(import_conversations, data, dry)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        log_event(logger, "data.import.conversations", dry_run=dry, threads=result.get("threads", 0))
+        return {"kind": kind, **result}
+
+    if kind == "settings":
+        if not isinstance(data, dict):
+            raise HTTPException(status_code=400, detail="Reglages invalides.")
+        allowed = (
+            "general", "appearance", "ai", "agent", "models", "chat",
+            "privacy", "alerts", "search_enrich", "sources", "source_groups",
+        )
+        accepted: dict = {}
+        rejected: list[str] = []
+        for section, payload in data.items():
+            if section not in allowed or not isinstance(payload, dict):
+                rejected.append(str(section))
+                continue
+            clean = _clean_section(str(section), payload)
+            if clean is None:
+                rejected.append(str(section))
+                continue
+            accepted[str(section)] = clean
+        if not dry and accepted:
+            settings = _load_settings()
+            for section, values in accepted.items():
+                settings[section] = {**settings.get(section, {}), **values}
+            _save_settings(settings)
+        log_event(logger, "data.import.settings", dry_run=dry, sections=len(accepted))
+        return {
+            "kind": kind,
+            "dry_run": dry,
+            "sections": sorted(accepted),
+            "rejected": sorted(rejected),
+            "imported": bool(not dry and accepted),
+        }
+
+    raise HTTPException(status_code=400, detail="kind doit etre 'conversations' ou 'settings'.")
+
+
 @router.post("/admin/data/purge", summary="Purger les donnees anciennes")
 async def purge_data(request: Request):
-    import sqlite3
-
-    from sqlalchemy import delete
-
-    from infra.db import session_scope
-    from infra.models import ClientLog, Message, Thread
-
     body = await request.json()
     days = max(1, min(int(body.get("days", 30)), 3650))
     dry = bool(body.get("dry_run", False))
-    cutoff = time.time() - days * 86400
-    with session_scope() as session:
-        messages = session.execute(delete(Message).where(Message.created_at < cutoff)).rowcount
-        threads = session.execute(delete(Thread).where(Thread.updated_at < cutoff)).rowcount
-        client_logs = session.execute(delete(ClientLog).where(ClientLog.timestamp < cutoff)).rowcount
-        if dry:
-            session.rollback()
-    api_calls = 0
-    api_path = BASE_DIR / "data" / "api_calls.db"
-    if api_path.exists():
-        conn = sqlite3.connect(api_path)
-        if dry:
-            api_calls = conn.execute("SELECT COUNT(*) FROM api_calls WHERE ts<?", (cutoff,)).fetchone()[0]
-        else:
-            api_calls = conn.execute("DELETE FROM api_calls WHERE ts<?", (cutoff,)).rowcount
-            conn.commit()
-        conn.close()
-    return {"days": days, "dry_run": dry, "messages": messages, "threads": threads,
-            "client_logs": client_logs, "api_calls": api_calls}
+    from core.retention import purge_older_than
+
+    return await run_in_threadpool(purge_older_than, days, dry)
 
 
 @router.post("/admin/data/backup", summary="Creer une sauvegarde")
@@ -2576,6 +2625,56 @@ async def create_backup():
     (backups_dir / f"{name}.sha256").write_text(digest, encoding="utf-8")
     return {"status": "ok", "name": name,
             "size_mb": round(path.stat().st_size / (1024 * 1024), 1), "sha256": digest}
+
+
+def _backup_path(name: str) -> Path:
+    if not name.endswith(".tar.gz") or "/" in name or "\\" in name or ".." in name:
+        raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
+    root = (BASE_DIR / "backups").resolve()
+    target = (root / name).resolve()
+    if target.parent != root:
+        raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Sauvegarde introuvable.")
+    return target
+
+
+@router.get("/admin/data/backups/{name}", summary="Telecharger une sauvegarde")
+async def download_backup(name: str):
+    path = _backup_path(name)
+    return FileResponse(path, media_type="application/gzip", filename=name)
+
+
+@router.post("/admin/data/backups/{name}/restore", summary="Preparer une restauration")
+async def stage_backup_restore(name: str, request: Request):
+    await _confirm(request, "RESTAURER")
+    import hashlib
+    import tarfile
+
+    path = _backup_path(name)
+    sidecar = path.with_name(f"{path.name}.sha256")
+    if sidecar.is_file():
+        expected = sidecar.read_text(encoding="utf-8").strip()
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if expected and actual != expected:
+            raise HTTPException(status_code=400, detail="Checksum de sauvegarde invalide.")
+    dest = BASE_DIR / "data" / f"restore-{time.strftime('%Y%m%d-%H%M%S')}"
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(path, "r:gz") as tar:
+        members = tar.getmembers()
+        for member in members:
+            parts = Path(member.name).parts
+            if member.name.startswith("/") or ".." in parts:
+                raise HTTPException(status_code=400, detail="Archive non sure.")
+        tar.extractall(dest, members=members, filter="data")
+    log_event(logger, "data.restore.staged", backup=name, dest=str(dest.relative_to(BASE_DIR)))
+    return {
+        "status": "staged",
+        "backup": name,
+        "path": str(dest.relative_to(BASE_DIR)),
+        "files": [member.name for member in members][:50],
+        "message": "Restauration preparee hors ligne. Arreter le service avant de remplacer data/.",
+    }
 
 
 @router.get("/admin/data/backups", summary="Lister les sauvegardes")
