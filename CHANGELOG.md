@@ -6,6 +6,12 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### Design — nouveau logo NWS
+
+- Logo transparent, déclinaisons `brand-mark`, `brand-logo`, favicons et
+  icônes PWA 180/192/512/maskable ; header, sidebar, login, chat, docs,
+  install, manifest et service worker mis à jour.
+
 ### P4.9 — RGPD par client
 
 - `GET /admin/clients/{id}/gdpr-export` : app, conversations, logs, appels API

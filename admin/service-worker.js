@@ -1,4 +1,4 @@
-const SW_VERSION = 'v66';
+const SW_VERSION = 'v67';
 const STATIC_CACHE = `websearch-static-${SW_VERSION}`;
 const RUNTIME_CACHE = `websearch-runtime-${SW_VERSION}`;
 
@@ -17,7 +17,9 @@ const STATIC_ASSETS = [
   '/admin/img/icon-512.png',
   '/admin/img/icon-512-maskable.png',
   '/admin/img/icon-180.png',
-  '/admin/img/web.svg',
+  '/admin/img/brand-mark.png',
+  '/admin/img/brand-logo-512.png',
+  '/admin/img/favicon-32.png',
   '/admin/manifest.json'
 ];
 
