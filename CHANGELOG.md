@@ -6,6 +6,12 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P2 — Documentation client
+
+- Nouvelles pages publiques : **PLUGINS**, **MODULES**, **DEVELOPER**,
+  **DATA**, **DANGER**.
+- Index `docs-users/README.md`, manifeste `/guides` et README racine mis à jour.
+
 ### P1 — Phase 7 IA
 
 - Premium → Modèles : bouton **Tester le modèle** (appel réel court, latence,

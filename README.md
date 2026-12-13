@@ -41,6 +41,8 @@ NWS est un service de recherche et d'assistance basé sur un LLM :
   `connector:read`, `mcp:tools`),
   plans et quotas configurables.
 - **Jetons JWT** : flux *client credentials* (style OAuth2) et jetons signés.
+- **Plug-ins et MCP** : connecteurs, serveurs MCP, skills ; catalogue visible
+  en gratuit, permissions par app (scopes + allowlist).
 - **Panneau d'administration** : clients, clés, plans, sources, réglages,
   activité, export, 2FA.
 - **Observabilité** : journal d'appels, métriques, alertes, santé des sources.
@@ -496,6 +498,11 @@ Index complet : [`docs-users/README.md`](docs-users/README.md).
 | [docs-users/API.md](docs-users/API.md) | Intégration API |
 | [docs-users/OAUTH.md](docs-users/OAUTH.md) | Jetons JWT (style OAuth2) |
 | [docs-users/MCP.md](docs-users/MCP.md) | Serveur MCP et connecteurs |
+| [docs-users/PLUGINS.md](docs-users/PLUGINS.md) | Catalogue de plug-ins et permissions |
+| [docs-users/MODULES.md](docs-users/MODULES.md) | Modules métier |
+| [docs-users/DEVELOPER.md](docs-users/DEVELOPER.md) | Réglages développeur |
+| [docs-users/DATA.md](docs-users/DATA.md) | Données, export, purge |
+| [docs-users/DANGER.md](docs-users/DANGER.md) | Zone danger |
 | [docs-users/CLIENTS_PLANS.md](docs-users/CLIENTS_PLANS.md) | Clients, scopes, plans |
 | [docs-users/LIMITS.md](docs-users/LIMITS.md) | Quotas et concurrence |
 | [docs-users/SECURITY.md](docs-users/SECURITY.md) | Sécurité |

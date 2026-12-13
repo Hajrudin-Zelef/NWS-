@@ -1,0 +1,124 @@
+# PLUG-INS — Catalogue, installation et permissions
+
+> Voir aussi : [MCP](./MCP.md), [MODULES](./MODULES.md), [WEBHOOKS](./WEBHOOKS.md), [SECURITY](./SECURITY.md)
+
+---
+
+## 1. Principe
+
+Le catalogue de plug-ins regroupe les intégrations que vous ajoutez à NWS :
+
+- **connecteurs** : services externes (Notion, GitHub, GitLab, Slack, bases de
+  données, stockage objet, moteurs de recherche…) ;
+- **serveurs MCP** : outils exposés par un serveur MCP distant ;
+- **skills** : prompts spécialisés injectés à la demande sur `/chat` ;
+- **intégrations natives** : webhook, RSS, fetch, mémoire, fichiers… ;
+- **bundles** : connecteur et skills associés.
+
+Aucun code tiers n'est exécuté. Les connecteurs sont déclaratifs et les skills
+sont des prompts.
+
+**À ne pas confondre** avec les **modules métier** ([MODULES](./MODULES.md)),
+qui ajoutent des consignes au prompt, ni avec les **sources de recherche**
+([SEARCH_SOURCES](./SEARCH_SOURCES.md)).
+
+---
+
+## 2. Types et états
+
+| Type | Rôle | Configuration |
+|---|---|---|
+| `native` | Fonction intégrée | URL ou paramètres simples |
+| `connector` | Appel sortant vers un service | Clé API ou jeton OAuth |
+| `mcp` | Relais vers un serveur MCP distant | Endpoint HTTP + jeton |
+| `skill` | Prompt spécialisé | Aucune |
+| `bundle` | Connecteur + skills | Selon le bundle |
+
+Un plug-in peut être **inclus** (déjà disponible), **installable** ou
+**bientôt disponible**. Les secrets de configuration sont stockés côté serveur
+et ne sont jamais renvoyés en clair.
+
+---
+
+## 3. Gratuit et Premium
+
+- **Gratuit** : le catalogue est **visible en lecture seule**. Les boutons
+  d'installation, de configuration, de test et de suppression sont masqués.
+- **Premium** : installation, configuration, test, activation/désactivation et
+  suppression.
+
+Toute mutation sans licence renvoie `402`.
+
+---
+
+## 4. Installer et configurer
+
+1. Ouvrir **Paramètres → Plug-ins**.
+2. Filtrer par type (connecteurs, skills, MCP) ou rechercher par nom.
+3. Cliquer sur **Installer** (ou **Configurer** si déjà installé).
+4. Renseigner les champs demandés (clé API, URL, jeton).
+5. Cliquer sur **Tester** : NWS effectue un appel réel court avec garde-fou
+   SSRF et timeout.
+6. Activer ou désactiver le plug-in à tout moment.
+7. **Supprimer** retire l'installation et efface les secrets associés.
+
+Un plug-in installé mais désactivé n'est pas utilisable par les apps.
+
+---
+
+## 5. Permissions par application
+
+L'installation est globale, mais son **usage est contrôlé par app** :
+
+| Contrôle | Effet |
+|---|---|
+| Scope `connector:read` | Autorise les connecteurs |
+| Scope `mcp:tools` | Autorise les serveurs MCP |
+| `allowed_plugins` | Liste des connecteurs/serveurs autorisés (`*` = tous) |
+| `allowed_tools` | Restreint les outils d'un serveur (`serveur:outil`, `serveur:*`) |
+
+Une liste vide refuse tout. `tools/list` ne renvoie que les outils autorisés et
+chaque appel est journalisé.
+
+Configuration : **Apps → Scopes & restrictions**.
+
+---
+
+## 6. Skills à la demande
+
+Les skills sont des prompts. Une fois installés et activés, ils peuvent être
+appelés sur un tour de chat :
+
+```json
+POST /chat
+{"message": "Résume ce document", "skill": "skill-resume"}
+```
+
+- `400` si le skill est inconnu ;
+- `403` s'il n'est pas installé ou désactivé.
+
+Les skills actifs sont aussi ajoutés au prompt système global.
+
+---
+
+## 7. Endpoints utiles
+
+| Méthode | Endpoint | Usage |
+|---|---|---|
+| `GET` | `/admin/plugins/catalog` | Catalogue + état d'installation |
+| `POST` | `/admin/plugins/catalog/{id}/install` | Installer / mettre à jour |
+| `POST` | `/admin/plugins/catalog/{id}/toggle` | Activer / désactiver |
+| `POST` | `/admin/plugins/catalog/{id}/test` | Tester la configuration |
+| `DELETE` | `/admin/plugins/catalog/{id}` | Désinstaller |
+| `GET` | `/admin/modules` | Modules métier (alias `/admin/plugins`) |
+
+---
+
+## 8. Sécurité et limites
+
+- Secrets masqués dans l'API et les logs.
+- URL validée contre le SSRF ; redirections refusées ou revalidées.
+- Timeouts courts sur les tests et les appels.
+- Aucun code tiers exécuté ; les plug-ins code sandboxés sont prévus en v2.
+- OAuth2 complet (refresh token) n'est pas encore intégré pour Google Drive et
+  Gmail : fournir un jeton valide.
