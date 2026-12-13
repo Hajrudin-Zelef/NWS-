@@ -8,6 +8,7 @@ Outils exposés : `search`, `corpus_search`, `deepsearch`.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
+from core import features, plans
 from routes.oauth import extract_and_verify_client, require_scope
 
 logger = logging.getLogger("websearch-agent.mcp")
@@ -49,7 +51,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "connector_search",
-        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab, Google Drive, Gmail, Elasticsearch).",
+        "description": "Recherche via un connecteur installé (Notion, GitHub, GitLab, Drive, Gmail, SQL, Redis, S3/MinIO, Elasticsearch, Qdrant).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -108,6 +110,80 @@ def _text_result(payload: Any) -> dict:
     }
 
 
+def _client_list(client: dict, key: str) -> list[str]:
+    raw = client.get(key)
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):  # silent-ok: liste invalide -> vide
+            raw = []
+    return [str(item) for item in raw] if isinstance(raw, list) else []
+
+
+def _has_scope(client: dict, scope: str) -> bool:
+    return scope in (client.get("scopes") or [])
+
+
+def _plugin_allowed(client: dict, plugin_id: str) -> bool:
+    allowed = _client_list(client, "allowed_plugins")
+    return "*" in allowed or plugin_id in allowed
+
+
+def _tool_allowed(client: dict, server: str, tool: str) -> bool:
+    allowed = _client_list(client, "allowed_tools")
+    if not allowed:
+        return True  # liste vide = tous les outils des serveurs autorises
+    for entry in allowed:
+        if entry in ("*", f"{server}:*", f"{server}:{tool}", f"{server}.{tool}"):
+            return True
+    return False
+
+
+def _available_tools(client: dict) -> list[dict[str, Any]]:
+    """Liste d'outils visible par une app (allowlist + scopes + plan)."""
+    from core.plugin_catalog import CATALOG_BY_ID
+    from core.settings import _get_setting
+
+    installed = _get_setting("plugins", "installed", {}) or {}
+    if not isinstance(installed, dict):
+        installed = {}
+
+    def usable(plugin_id: str) -> bool:
+        state = installed.get(plugin_id) or {}
+        return bool(state.get("enabled")) and _plugin_allowed(client, plugin_id)
+
+    connector_ok = _has_scope(client, "connector:read") and any(
+        usable(pid) and CATALOG_BY_ID.get(pid, {}).get("type") == "connector"
+        for pid in installed
+    )
+    mcp_ok = _has_scope(client, "mcp:tools") and any(
+        usable(pid) and CATALOG_BY_ID.get(pid, {}).get("type") == "mcp"
+        for pid in installed
+    )
+    try:
+        from routes.premium_license import FEATURE_DEEPSEARCH, premium_enabled
+
+        deepsearch_ok = (
+            premium_enabled(FEATURE_DEEPSEARCH)
+            and plans.for_client(client).deepsearch
+            and features.deepsearch()
+        )
+    except Exception:  # silent-ok: licence illisible = fonctionnalite masquee
+        deepsearch_ok = False
+
+    tools: list[dict[str, Any]] = []
+    for tool in TOOLS:
+        name = tool["name"]
+        if name == "connector_search" and not connector_ok:
+            continue
+        if name in ("mcp_list_tools", "mcp_call") and not mcp_ok:
+            continue
+        if name == "deepsearch" and not deepsearch_ok:
+            continue
+        tools.append(tool)
+    return tools
+
+
 async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
     if name == "search":
         from sources.pipeline import retrieve_web
@@ -137,6 +213,13 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
         query = str(arguments.get("query", "")).strip()
         if not connector_id or not query:
             raise ValueError("connector et query requis")
+        if not _has_scope(client, "connector:read"):
+            raise HTTPException(status_code=403, detail="Scope connector:read requis.")
+        if not _plugin_allowed(client, connector_id):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Connecteur '{connector_id}' non autorise pour cette application.",
+            )
         installed = _get_setting("plugins", "installed", {}) or {}
         state = installed.get(connector_id) if isinstance(installed, dict) else None
         if not state or not state.get("enabled"):
@@ -155,6 +238,13 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
         server = str(arguments.get("server", "")).strip()
         if not server:
             raise ValueError("server requis")
+        if not _has_scope(client, "mcp:tools"):
+            raise HTTPException(status_code=403, detail="Scope mcp:tools requis.")
+        if not _plugin_allowed(client, server):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Serveur MCP '{server}' non autorise pour cette application.",
+            )
         installed = _get_setting("plugins", "installed", {}) or {}
         state = installed.get(server) if isinstance(installed, dict) else None
         if not state or not state.get("enabled"):
@@ -168,6 +258,11 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
         tool = str(arguments.get("tool", "")).strip()
         if not tool:
             raise ValueError("tool requis")
+        if not _tool_allowed(client, server, tool):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Outil '{tool}' non autorise pour cette application.",
+            )
         return {
             "server": server,
             "result": await call_tool(endpoint, token, tool, arguments.get("arguments") or {}),
@@ -175,6 +270,14 @@ async def _call_tool(name: str, arguments: dict, client: dict) -> Any:
 
     if name == "deepsearch":
         from routes.deepsearch import DeepSearchRequest, _run
+        from routes.premium_license import FEATURE_DEEPSEARCH, premium_enabled
+
+        if not premium_enabled(FEATURE_DEEPSEARCH):
+            raise HTTPException(status_code=402, detail="Premium requis pour DeepSearch.")
+        if not plans.for_client(client).deepsearch:
+            raise HTTPException(status_code=403, detail="DeepSearch non inclus dans le plan.")
+        if not features.deepsearch():
+            raise HTTPException(status_code=403, detail="DeepSearch desactive par l'administrateur.")
 
         question = str(arguments.get("question", "")).strip()
         if not question:
@@ -241,7 +344,7 @@ async def mcp_endpoint(request: Request):
         return {"jsonrpc": "2.0", "id": rid, "result": {}}
 
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
+        return {"jsonrpc": "2.0", "id": rid, "result": {"tools": _available_tools(client)}}
 
     if method == "tools/call":
         name = params.get("name")
@@ -262,6 +365,19 @@ async def mcp_endpoint(request: Request):
                 "content": [{"type": "text", "text": str(exc)}],
                 "isError": True,
             }}
+        try:
+            from clients import log_request
+
+            await asyncio.to_thread(
+                log_request,
+                client["id"],
+                "/mcp",
+                "POST",
+                200,
+                metadata={"tools_used": [str(name)]},
+            )
+        except Exception:  # silent-ok: l'audit ne doit pas casser l'appel
+            logger.debug("audit MCP indisponible", exc_info=True)
         return {"jsonrpc": "2.0", "id": rid, "result": _text_result(result)}
 
     return JSONResponse(_error(rid, -32601, f"Méthode inconnue: {method}"), status_code=200)

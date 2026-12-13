@@ -6,6 +6,103 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 
 ## [Unreleased]
 
+### P4.9 — RGPD par client
+
+- `GET /admin/clients/{id}/gdpr-export` : app, conversations, logs, appels API
+  et audit.
+- `POST /admin/clients/{id}/gdpr-delete` : suppression ciblée avec confirmation
+  `SUPPRIMER`, sauvegarde préalable et option de suppression de l'app.
+- Boutons **Export complet** / **Supprimer les données** dans Apps → Export &
+  audit.
+
+### P4.8 — Zone danger durcie
+
+- **Sauvegarde automatique** avant chaque action destructive, avec nom renvoyé.
+- **Journal d'audit** des actions danger (`client_audit` + `GET /admin/danger/audit`).
+- **Délai de grâce** de 3 s côté interface (rechargement = annulation).
+- **Code de récupération** obligatoire pour désactiver la 2FA
+  (`ADMIN_RECOVERY_CODE`).
+- **Vacuum** SQLite depuis la zone danger.
+- **Reset schéma** gated (`ALLOW_DB_RESET=1`, confirmation `RESET`).
+
+### P4.7 — Données enrichies
+
+- Export **Markdown** en plus de JSON/CSV.
+- **Import** de conversations et de réglages (validation, simulation, secrets
+  refusés).
+- Sauvegardes : **téléchargement** et **préparation de restauration** hors
+  ligne avec vérification du checksum.
+- **Purge automatique quotidienne** (`privacy.auto_purge`).
+- Bouton **Vacuum** dans Données.
+
+### P4.6 — Playground et inspecteur API
+
+- Playground admin en lecture : `/health`, `/search`, `/datasets`, `/metrics`,
+  avec statut, latence et corps tronqué.
+- Inspecteur des dernières requêtes API (méthode, endpoint, client, statut,
+  latence, modèles).
+
+### P4.5 — Développeur enrichi
+
+- Carte **Clés & providers** : clés configurées, état des providers, valeurs
+  jamais affichées.
+- **Sampling** des logs INFO/DEBUG (0–100 %), WARNING+ toujours conservés.
+- Carte **Limites effectives** (concurrence, attente, rate-limit, timeouts).
+- Carte **API** : liens OpenAPI/Docs et exemples cURL.
+- Maintenance : état et application des **migrations** (`MIGRER`), **vacuum**
+  SQLite (`VACUUM`).
+
+### P4 — Plug-ins code sandboxés (v2)
+
+- Manifeste signé Ed25519 obligatoire, hash du code vérifié à chaque exécution.
+- Exécution en sous-processus avec limites mémoire/CPU/fichiers/descripteurs et
+  timeout ; aucun secret dans l'environnement.
+- Isolation réseau par `unshare -n` si la permission `network` n'est pas
+  déclarée (fail-closed si indisponible).
+- API admin : liste, installation, exécution, suppression, activation et
+  **kill switch** global (réglage + `CODE_PLUGINS_KILL`).
+- Outil `scripts/code_plugin_sign.py` (keygen, signature).
+- UI : carte « Plug-ins code (v2) » avec état et interrupteur.
+
+### P3 — Profondeur des connecteurs
+
+- Google Drive / Gmail : OAuth2 avec refresh token automatique et cache.
+- PostgreSQL / MySQL / SQLite : requêtes `SELECT`/`WITH` en lecture seule,
+  limite de lignes et timeout.
+- Redis : recherche de clés (`SCAN`) et lecture des valeurs.
+- S3 / MinIO : listage d'objets et aperçu d'une clé exacte.
+- Qdrant : recherche vectorielle via embeddings OpenAI-compatible, ou
+  scroll/full-text avec filtrage local.
+
+### P2 — Documentation client
+
+- Nouvelles pages publiques : **PLUGINS**, **MODULES**, **DEVELOPER**,
+  **DATA**, **DANGER**.
+- Index `docs-users/README.md`, manifeste `/guides` et README racine mis à jour.
+
+### P1 — Phase 7 IA
+
+- Premium → Modèles : bouton **Tester le modèle** (appel réel court, latence,
+  tokens, coût estimé) sans exposer de secret.
+- Carte **Providers** : clé configurée, endpoint, modèles disponibles, blocage
+  d'authentification.
+- **Budget mensuel** visible : dépensé / plafond / reste, jauge et alerte 80 %.
+- Paramètres → IA : résumé du modèle courant et accès direct à la page Modèles.
+
+### P0 — Réglages réellement appliqués
+
+- Webhooks : filtre `webhook_events` (exact, `préfixe.*`, `*`) et
+  `webhook_retries` (0 à 5) appliqués à chaque livraison.
+- Logs : `log_format` (JSON/texte) et `log_redaction` appliqués sans
+  redémarrage. Les secrets restent toujours masqués ; le mode texte désactive
+  les vues structurées.
+- Feature flags `streaming`, `rag`, `deepsearch`, `anonymous`, `debug` branchés
+  comme interrupteurs, sans élargir les droits du plan ou de la licence.
+- Permissions par application : `allowed_plugins`, `allowed_tools`, scopes
+  `connector:read` / `mcp:tools` ; `tools/list` filtré ; audit des appels MCP.
+- Catalogue de plug-ins visible en gratuit en **lecture seule** ; mutations
+  réservées à Premium.
+
 ### Plug-ins, connecteurs et MCP
 
 - Catalogue de **47 plug-ins** (connecteurs, MCP, skills, natifs) avec 36

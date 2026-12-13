@@ -53,7 +53,6 @@ COPY scripts/ ./scripts/
 COPY migrations/ ./migrations/
 COPY alembic.ini ./
 COPY alembic/ ./alembic/
-COPY settings.json* ./
 
 # Copy entrypoint
 COPY docker-entrypoint.sh /docker-entrypoint.sh

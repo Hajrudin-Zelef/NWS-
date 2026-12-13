@@ -37,9 +37,14 @@ NWS est un service de recherche et d'assistance basé sur un LLM :
 - **Agent avec outils** : le modèle choisit dynamiquement les sources et les
   outils (recherche web, extraction de contenu, RAG, datasets…).
 - **Sources multiples** : moteurs de recherche, API spécialisées, corpus local.
-- **API externe** : clés API par client, scopes (`read`, `write`, `admin`),
+- **API externe** : clés API par client, scopes (`read`, `write`, `admin`,
+  `connector:read`, `mcp:tools`),
   plans et quotas configurables.
 - **Jetons JWT** : flux *client credentials* (style OAuth2) et jetons signés.
+- **Plug-ins et MCP** : connecteurs, serveurs MCP, skills ; catalogue visible
+  en gratuit, permissions par app (scopes + allowlist).
+- **Plug-ins code (v2)** : manifeste signé, exécution sandboxée, permissions et
+  kill switch.
 - **Panneau d'administration** : clients, clés, plans, sources, réglages,
   activité, export, 2FA.
 - **Observabilité** : journal d'appels, métriques, alertes, santé des sources.
@@ -277,6 +282,7 @@ un **leader lock** pour ne pas s'exécuter en double.
 |---|---|---|
 | `POST` | `/chat` | Recherche conversationnelle (agent) |
 | `GET` | `/search` | Recherche structurée multi-sources |
+| `POST` | `/mcp` | Serveur MCP entrant (JSON-RPC 2.0) |
 | `GET` | `/datasets` | Recherche de datasets publics |
 | `GET` | `/threads` | Liste des conversations |
 | `GET` | `/threads/{id}` | Détail d'une conversation |
@@ -317,9 +323,19 @@ et `docs-users/LIMITS.md`.
 
 Le panneau `/admin` permet de gérer :
 
-- **clients** : création, clés API, secrets, scopes, plans, quotas ;
+- **clients / apps** : création, clés API, secrets, scopes, plans, quotas ;
+  permissions par app (connecteurs et outils MCP autorisés) ;
 - **sources** : grille de cartes + tiroir de détails, lecture seule (gratuit) ;
   pilotage complet en Premium (actions, pools de clés, routage) ;
+- **plug-ins** : catalogue de connecteurs, serveurs MCP et skills ; visible en
+  lecture seule en gratuit, installation et configuration en Premium ;
+- **modèles** : modèle du chat, budgets/timeouts, test réel, état des
+  providers, budget mensuel et alerte ;
+- **développeur** : webhooks (URL, secret, événements, retries), logs
+  (niveau/format/redaction/sampling), feature flags, clés & providers, limites,
+  playground/inspecteur API, migrations et vacuum ;
+- **données** : export JSON/CSV/Markdown, import, purge automatique,
+  sauvegardes (téléchargement/restauration), vacuum ;
 - **réglages** : modèle par défaut, apparence, confidentialité ;
 - **activité** : appels, erreurs, latences (analyse complète tokens/coûts en Premium) ;
 - **export** : conversations (JSON/CSV) ;
@@ -419,6 +435,11 @@ docker compose logs -f
 journalctl -u websearch-agent -f
 ```
 
+Les logs applicatifs sont aussi écrits en **JSONL structuré** dans
+`data/logs/`. Le format, la redaction des PII, le niveau et les feature flags
+se règlent dans **Paramètres → Développeur** ; les secrets restent toujours
+masqués, même quand la redaction des PII est désactivée.
+
 ### Sauvegarde / restauration
 
 ```bash
@@ -458,7 +479,10 @@ Voir `docs-users/TROUBLESHOOT.md`.
 - Clés API **hachées** en base ; secrets jamais renvoyés après création.
 - Mots de passe admin **Argon2id** ; 2FA recommandée.
 - Rate limiting par client et par IP ; concurrence bornée.
-- Journalisation **sans contenu** (prompts/réponses exclus).
+- Permissions par app : scopes `connector:read` / `mcp:tools` **et** allowlist
+  de connecteurs/outils MCP ; `tools/list` ne montre que ce qui est autorisé.
+- Journalisation **sans contenu** (prompts/réponses exclus) ; secrets toujours
+  masqués.
 - En production : TLS terminé par un reverse proxy, port applicatif non exposé,
   docs restreintes, CORS explicite.
 
@@ -478,6 +502,11 @@ Index complet : [`docs-users/README.md`](docs-users/README.md).
 | [docs-users/API.md](docs-users/API.md) | Intégration API |
 | [docs-users/OAUTH.md](docs-users/OAUTH.md) | Jetons JWT (style OAuth2) |
 | [docs-users/MCP.md](docs-users/MCP.md) | Serveur MCP et connecteurs |
+| [docs-users/PLUGINS.md](docs-users/PLUGINS.md) | Catalogue de plug-ins et permissions |
+| [docs-users/MODULES.md](docs-users/MODULES.md) | Modules métier |
+| [docs-users/DEVELOPER.md](docs-users/DEVELOPER.md) | Réglages développeur |
+| [docs-users/DATA.md](docs-users/DATA.md) | Données, export, purge |
+| [docs-users/DANGER.md](docs-users/DANGER.md) | Zone danger |
 | [docs-users/CLIENTS_PLANS.md](docs-users/CLIENTS_PLANS.md) | Clients, scopes, plans |
 | [docs-users/LIMITS.md](docs-users/LIMITS.md) | Quotas et concurrence |
 | [docs-users/SECURITY.md](docs-users/SECURITY.md) | Sécurité |

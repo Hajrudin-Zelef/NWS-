@@ -33,6 +33,38 @@ def _get_webhook_url() -> str:
     return _get_setting("developer", "webhook_url", "")
 
 
+DEFAULT_EVENTS = ("chat.completed", "search.completed", "alert.*")
+
+
+def _webhook_events() -> list[str]:
+    raw = _get_setting("developer", "webhook_events", None)
+    if raw is None or not isinstance(raw, list):
+        return list(DEFAULT_EVENTS)
+    return [str(item).strip() for item in raw if str(item).strip()]
+
+
+def _event_allowed(event_type: str, patterns: list[str]) -> bool:
+    for pattern in patterns:
+        if pattern in ("*", event_type):
+            return True
+        if pattern.endswith(".*") and event_type.startswith(pattern[:-1]):
+            return True
+    return False
+
+
+def _webhook_retries() -> int:
+    raw = _get_setting("developer", "webhook_retries", None)
+    try:
+        value = int(raw) if raw is not None else 2
+    except (TypeError, ValueError):  # silent-ok: valeur invalide -> defaut
+        value = 2
+    return max(0, min(value, 5))
+
+
+def _max_attempts() -> int:
+    return 1 + _webhook_retries()
+
+
 def _log_delivery(event_type: str, url: str, attempt: int, status: int, ok: bool, error: str = "") -> None:
     path = Path(__file__).resolve().parent.parent / "data" / "webhook_deliveries.jsonl"
     entry = {
@@ -82,6 +114,11 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
     if not url:
         return
 
+    if event_type != "webhook.test" and not _event_allowed(event_type, _webhook_events()):
+        logger.debug("Webhook %s ignore par le filtre d'evenements", event_type)
+        return
+
+    max_attempts = _max_attempts()
     validation = validate_url_for_fetch(url)
     if not validation["safe"]:
         logger.warning(
@@ -113,7 +150,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
         ).hexdigest()
         headers["X-NWS-Signature"] = f"sha256={signature}"
 
-    for attempt in range(3):
+    for attempt in range(max_attempts):
         current_url = url
         resolved_ips = validation["resolved_ips"]
         retry = False
@@ -135,7 +172,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
                     current_url = location
                     resolved_ips = redirect_validation["resolved_ips"]
                     continue
-                if status >= 500 and attempt < 2:
+                if status >= 500 and attempt < max_attempts - 1:
                     retry = True
                     break
                 if status >= 400:
@@ -150,7 +187,7 @@ async def fire_webhook(event_type: str, data: dict[str, Any]) -> None:
             return
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
             _log_delivery(event_type, current_url, attempt + 1, 0, False, str(exc))
-            if attempt < 2:
+            if attempt < max_attempts - 1:
                 await asyncio.sleep(0.5 * (2 ** attempt))
                 continue
             logger.warning("Webhook %s -> %s failed: %s", event_type, url, exc)

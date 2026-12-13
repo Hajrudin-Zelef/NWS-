@@ -13,6 +13,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 - **Deepsearch** : recherche approfondie multi-sources avec budget et citations.
 - **API multi-tenant** : clés API, jetons JWT (style OAuth2), scopes, plans, concurrence, rate limiting.
 - **Administration** : dashboard, sources, clients, corpus, deepsearch, logs, métriques, alertes, paramètres.
+- **Plug-ins** : connecteurs, serveurs MCP et skills ; catalogue lecture seule en gratuit, permissions par app.
+- **Modules métier** : 16 domaines qui orientent le prompt de l'agent.
 - **Observabilité** : journal d'appels, spans, logs JSONL rédigés, snapshots, alertes.
 - **Sécurité** : Argon2id, 2FA TOTP, CSRF, SSRF, anonymisation IP, rétention.
 
@@ -33,7 +35,8 @@ Agent IA de recherche web multi-sources avec interface d'administration. Il reç
 | Métriques — serveur, sources, budget, alertes | ❌ | ✅ |
 | Services — statut, redémarrage, arrêt, cache | ❌ | ✅ |
 | Paramètres — général, apparence, compte, sécurité, danger | ✅ | ✅ |
-| Paramètres — IA, intégrations, plugins, développeur, données | ❌ | ✅ |
+| Paramètres — plug-ins (catalogue) | ✅ (lecture seule) | ✅ |
+| Paramètres — IA, intégrations, développeur, données | ❌ | ✅ |
 | DeepSearch — corpus + réponse citée, historique, usage, export | ❌ | ✅ |
 | Corpus — page d'état (installé, compteurs, add-on) | ✅ | ✅ |
 | Corpus — collections, explorateur, recherche, santé, édition | ❌ | ✅ |
@@ -105,6 +108,8 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [API](./API.md) | Guide d'intégration et exemples |
 | [OAUTH](./OAUTH.md) | Jetons JWT (style OAuth2), scopes |
 | [MCP](./MCP.md) | Serveur MCP et connecteurs |
+| [PLUGINS](./PLUGINS.md) | Catalogue de plug-ins et permissions |
+| [MODULES](./MODULES.md) | Modules métier |
 | [CLIENTS_PLANS](./CLIENTS_PLANS.md) | Clients, clés, plans, concurrence |
 | [LIMITS](./LIMITS.md) | Toutes les limites et valeurs par défaut |
 | [SEARCH_SOURCES](./SEARCH_SOURCES.md) | Sources, groupes, rotation, quotas |
@@ -116,6 +121,9 @@ Guide complet : [INSTALL](./INSTALL.md).
 | [CORPUS_ADMIN](./CORPUS_ADMIN.md) | Administration, vérification, export |
 | [DEEPSEARCH](./DEEPSEARCH.md) | Recherche approfondie |
 | [ADMIN_UI](./ADMIN_UI.md) | Interface d'administration |
+| [DEVELOPER](./DEVELOPER.md) | Réglages développeur, logs, feature flags |
+| [DATA](./DATA.md) | Données, export, purge, sauvegardes |
+| [DANGER](./DANGER.md) | Zone danger et actions irréversibles |
 | [OBSERVABILITY](./OBSERVABILITY.md) | Logs, métriques, alertes |
 | [PRIVACY](./PRIVACY.md) | Données, anonymisation, rétention |
 | [CACHING](./CACHING.md) | Caches et invalidation |

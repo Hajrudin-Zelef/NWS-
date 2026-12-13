@@ -40,12 +40,12 @@ Le fichier est écrit de manière atomique et protégé en `0600`. Il contient l
 | `agent` | `system_prompt`, `refusal_markers` | Prompt et détection de refus |
 | `security` | `two_factor_enabled` | 2FA admin |
 | `plugins` | `disabled_sources`, `enabled_modules` | Sources et modules actifs |
-| `developer` | `webhooks_enabled`, `webhook_url`, `log_level` | Webhooks et verbosité |
+| `developer` | `webhooks_enabled`, `webhook_url`, `webhook_events`, `webhook_retries`, `log_level`, `log_format`, `log_redaction`, `log_sampling`, `feature_flags` | Webhooks, journaux et interrupteurs de fonctions |
 | `models` | `max_tokens_tool_selection`, `max_tokens_synthesis`, `reasoning_headroom`, `tool_timeout`, `synthesis_timeout` | Budgets LLM |
 | `chat` | `model` | Modèle par défaut du chat |
 | `sources` | `paid_daily_cap` | Plafond quotidien payant |
 | `source_groups` | `<outil>` | Override de groupe (`payant`, `gratuit`, `data`, `autre`) |
-| `privacy` | `anonymize_ip`, `retention_days` | Confidentialité |
+| `privacy` | `anonymize_ip`, `retention_days`, `auto_purge` | Confidentialité et purge planifiée |
 | `alerts` | `error_rate_pct`, `p95_s`, `window_min`, `min_requests`, `budget_pct`, `ip_max_5min`, `cooldown_min`, `interval_s` | Seuils d'alerte |
 | `deepsearch` | `model`, `mode`, `monthly_budget_usd` | Deepsearch |
 | `api_keys` | noms de clés | Coffre de secrets, jamais exposé par `GET /admin/settings` |
@@ -86,7 +86,7 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 
 ### Authentification
 
-`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`.
+`ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `ADMIN_RECOVERY_CODE`, `JWT_SECRET`, `ALLOW_DB_RESET`, `OAUTH_ALLOW_ACCESS_TOKEN_REFRESH`.
 
 ### Stockage et journal
 
@@ -99,6 +99,10 @@ Les noms sont regroupés par domaine. Les valeurs ne doivent jamais être publi�
 ### Corpus et RAG
 
 `CORPUS_DIR`, `CORPUS_OVERLAY_DIR`, `CORPUS_INDEX_PATH`, `RAG_CROSSLINGUAL`, `RAG_MIN_RATIO`, `RAG_MIN_MATCHED`, `RAG_QUALITY_MIN_BM25`, `RAG_RERANK_URL`, `RAG_RERANK_KEY`, `RAG_RERANK_MIN`, `RAG_RERANK_TOP`, `RAG_STALE_DAYS`, `RAG_ALLOW_EMPTY_CORPUS`, `RAG_TRANSLATE_BUDGET_MS`.
+
+### Plug-ins code
+
+`CODE_PLUGIN_PUBLIC_KEY`, `CODE_PLUGINS_DIR`, `CODE_PLUGINS_KILL`.
 
 ### Modèles et budget
 

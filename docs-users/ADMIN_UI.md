@@ -263,6 +263,10 @@ au rafraîchissement du navigateur.
 - Catalogue complet (exemples : Mistral, OpenCode, LiteLLM, endpoint custom).
   Le client peut utiliser d'autres modèles via LiteLLM ou un endpoint custom.
 - Choix du modèle de chat.
+- **Tester le modèle** : appel réel court, latence, tokens, coût estimé.
+- **Providers** : clé configurée ou absente, endpoint, nombre de modèles,
+  blocage d'authentification éventuel.
+- **Budget mensuel** : dépensé / plafond / reste, jauge, alerte à 80 %.
 - Budgets : `max_tokens` outils/synthèse, marge raisonnement, timeouts.
 - Dernier modèle servi.
 
@@ -273,6 +277,12 @@ au rafraîchissement du navigateur.
 - Le socle est identique à la version Premium.
 
 ### Apps Premium
+
+- **Scopes & restrictions** : modèles, sources, **plug-ins autorisés** et
+  **outils MCP autorisés** par application. Aucune sélection de plug-in =
+  aucun accès.
+- **Export & audit** : export des logs, **export RGPD complet** et
+  **suppression RGPD** des données de l'app (avec sauvegarde préalable).
 
 - Bouton **⭐** sur chaque app → tiroir Premium avec trois onglets.
 - **Analytique** : tokens, coût, latence p50/p95, erreurs, tendances
@@ -368,10 +378,17 @@ au rafraîchissement du navigateur.
 - **IA** : system prompt, style de réponse, vitesse de recherche, marqueurs de
   refus.
 - **Intégrations** : webhooks (les clients API sont gérés dans **Apps**).
-- **Plugins** : sources de recherche, modules métier.
-- **Développeur** : niveau de log.
-- **Données** : anonymisation IP, rétention, export, suppression de
-  l'historique.
+- **Plug-ins** : catalogue de connecteurs, serveurs MCP et skills.
+  En gratuit, le catalogue reste **visible en lecture seule** ; installation et
+  configuration exigent Premium.
+- **Développeur** : webhooks (URL, secret, événements, retries), niveau,
+  format, redaction et **sampling** des logs, feature flags (`streaming`, `rag`,
+  `deepsearch`, `anonymous`, `debug`), clés & providers, limites effectives,
+  playground/inspecteur API, migrations et vacuum.
+- **Données** : stockage, export JSON/CSV/**Markdown**, **import** de
+  conversations/réglages, rétention et **purge automatique**, sauvegardes
+  (création, téléchargement, préparation de restauration), vacuum, usage,
+  corpus et anonymisation IP.
 - Le **nom de l'assistant** reste dans **Général**, donc disponible dans les
   deux versions.
 

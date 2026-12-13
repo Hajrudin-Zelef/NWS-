@@ -64,6 +64,7 @@ ADMIN_ALLOW_LOCAL_CORS = os.getenv("ADMIN_ALLOW_LOCAL_CORS", "false").lower() ==
 
 # Routes extraites
 from routes.admin import router as admin_router
+from routes.code_plugins import router as code_plugins_router
 from routes.api import router as api_router
 from routes.auth import _cleanup_sessions
 from routes.chunk import router as chunk_router
@@ -90,14 +91,14 @@ LOG_PATHS = configure_logging(log_dir=LOG_DIR)
 logger = logging.getLogger("websearch-agent")
 audit_logger = logging.getLogger("websearch-agent.audit")
 
-# Le niveau de log est une preference persistante : on la reapplique au boot.
+# Format, redaction, niveau et flag debug sont des preferences persistantes :
+# on les reapplique au boot.
 try:
-    from core.settings import _get_setting
+    from core.logging_setup import reconfigure_from_settings
 
-    _log_level = str(_get_setting("developer", "log_level", "INFO") or "INFO").upper()
-    logging.getLogger().setLevel(getattr(logging, _log_level, logging.INFO))
+    LOG_PATHS = reconfigure_from_settings()
 except Exception as exc:  # une config illisible ne doit pas empecher le demarrage
-    logger.debug("niveau de log non applique: %s", exc)
+    logger.debug("preferences de logs non appliquees: %s", exc)
 
 _docs_url = "/docs"
 _redoc_url = "/redoc"
@@ -336,6 +337,7 @@ from routes.activity import router as activity_router
 app.include_router(activity_router)
 from routes.feedback import router as feedback_router
 app.include_router(feedback_router)
+app.include_router(code_plugins_router)
 app.include_router(admin_router)
 app.include_router(oauth_router)
 app.include_router(premium_license_router)
@@ -474,6 +476,16 @@ def _run_sqlite_migrations() -> None:
     except Exception as exc:
         logger.error("migration 003 (plan client) echouee: %s", exc)
 
+    # Migrations SQLAlchemy restantes (004 : permissions de plug-ins).
+    try:
+        from migrations import registry as _migrations
+
+        applied = _migrations.run_pending(start_version=4)
+        if applied:
+            logger.info("migrations appliquees: %s", applied)
+    except Exception as exc:  # silent-ok: ne bloque pas le demarrage
+        logger.error("migrations applicatives echouees: %s", exc)
+
 
 @app.on_event("startup")
 async def startup_event():
@@ -554,6 +566,9 @@ async def startup_event():
                 await asyncio.sleep(60)
                 _cleanup_rate_history()
                 _cleanup_sessions()
+                from core.retention import maybe_run_scheduled
+
+                await asyncio.to_thread(maybe_run_scheduled)
             except Exception as e:
                 logger.error("Cleanup error: %s", e)
 

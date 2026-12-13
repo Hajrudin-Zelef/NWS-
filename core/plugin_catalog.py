@@ -76,6 +76,26 @@ def _url(name: str = "URL", *, required: bool = True, hint: str = "") -> dict:
     }
 
 
+def _text(key: str, label: str, *, required: bool = False, hint: str = "") -> dict:
+    return {
+        "key": key,
+        "label": label,
+        "type": "text",
+        "required": required,
+        "hint": hint,
+    }
+
+
+def _pw(key: str, label: str, *, required: bool = False, hint: str = "") -> dict:
+    return {
+        "key": key,
+        "label": label,
+        "type": "password",
+        "required": required,
+        "hint": hint or "Stocké chiffré dans settings.json.",
+    }
+
+
 CATALOG: list[dict[str, Any]] = [
     # ── Inclus / natifs (gratuit) ────────────────────────────────────────
     _p("webhook", "Webhook générique", "native", "NWS",
@@ -185,13 +205,27 @@ CATALOG: list[dict[str, Any]] = [
        category="Productivité", direction="outbound", status="available",
        logo=f"{_PLUG}/productivite/google-drive.svg",
        logo_dark=f"{_PLUG}/productivite/google-drive-blanc.svg",
-       scopes=["connector:read"], config=[_key("Jeton OAuth Google Drive")]),
+       scopes=["connector:read"],
+       config=[
+           _key("Jeton OAuth Google Drive", required=False,
+                hint="Access token, ou laisser vide si un refresh token est fourni."),
+           _text("client_id", "Client ID OAuth"),
+           _pw("client_secret", "Client secret OAuth"),
+           _pw("refresh_token", "Refresh token OAuth"),
+       ]),
     _p("gmail", "Gmail", "connector", "Google",
        "Lecture et envoi d'e-mails.",
        category="Productivité", direction="outbound", status="available",
        logo=f"{_PLUG}/productivite/gmail.svg",
        logo_dark=f"{_PLUG}/productivite/gmail-blanc.svg",
-       scopes=["connector:read", "connector:write"], config=[_key("Jeton OAuth Gmail")]),
+       scopes=["connector:read", "connector:write"],
+       config=[
+           _key("Jeton OAuth Gmail", required=False,
+                hint="Access token, ou laisser vide si un refresh token est fourni."),
+           _text("client_id", "Client ID OAuth"),
+           _pw("client_secret", "Client secret OAuth"),
+           _pw("refresh_token", "Refresh token OAuth"),
+       ]),
     _p("slack", "Slack", "connector", "Slack",
        "Messages, canaux et notifications Slack.",
        category="Productivité", direction="outbound", status="available",
@@ -259,13 +293,13 @@ CATALOG: list[dict[str, Any]] = [
        "Accédez à un bucket S3.",
        category="Données", direction="outbound", status="available",
        logo=f"{_PLUG}/donnees/s3.png",
-       scopes=["connector:read"], config=[_url("Endpoint S3"), {"key": "access_key", "label": "Access key", "type": "text", "required": True, "hint": "Identifiant d'accès."}, _key("Secret key")]),
+       scopes=["connector:read"], config=[_url("Endpoint S3"), _text("bucket", "Bucket (optionnel)"), {"key": "access_key", "label": "Access key", "type": "text", "required": True, "hint": "Identifiant d'accès."}, _key("Secret key")]),
     _p("minio", "MinIO", "connector", "MinIO",
        "Stockage objet compatible S3.",
        category="Données", direction="outbound", status="available",
        logo=f"{_PLUG}/donnees/minio.svg",
        logo_dark=f"{_PLUG}/donnees/minio-blanc.svg",
-       scopes=["connector:read"], config=[_url("Endpoint MinIO"), {"key": "access_key", "label": "Access key", "type": "text", "required": True, "hint": "Identifiant d'accès."}, _key("Secret key")]),
+       scopes=["connector:read"], config=[_url("Endpoint MinIO"), _text("bucket", "Bucket (optionnel)"), {"key": "access_key", "label": "Access key", "type": "text", "required": True, "hint": "Identifiant d'accès."}, _key("Secret key")]),
     _p("elasticsearch", "Elasticsearch", "connector", "Elastic",
        "Recherche dans un index Elasticsearch.",
        category="Données", direction="outbound", status="available",
@@ -277,7 +311,17 @@ CATALOG: list[dict[str, Any]] = [
        category="Données", direction="outbound", status="available",
        logo=f"{_PLUG}/donnees/qdrant.svg",
        logo_dark=f"{_PLUG}/donnees/qdrant-blanc.svg",
-       scopes=["connector:read"], config=[_url("URL Qdrant"), _key("Clé API")]),
+       scopes=["connector:read"],
+       config=[
+           _url("URL Qdrant"),
+           _key("Clé API", required=False),
+           _text("collection", "Collection"),
+           _url("Endpoint embeddings (optionnel)", required=False,
+                hint="API OpenAI-compatible /embeddings pour la recherche vectorielle."),
+           _text("embedding_model", "Modèle d'embeddings"),
+           _pw("embedding_key", "Clé embeddings"),
+           _text("text_field", "Champ texte (fallback)"),
+       ]),
 
     # ── MCP (Premium) ────────────────────────────────────────────────────
     _p("mcp-remote", "MCP distant (HTTP/SSE)", "mcp", "NWS",

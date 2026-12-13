@@ -19,5 +19,7 @@ def test_webhooks_are_signed_and_retried():
     events = (ROOT / "core" / "events.py").read_text(encoding="utf-8")
     assert "X-NWS-Signature" in events
     assert "hmac.new" in events
-    assert "for attempt in range(3)" in events
+    assert "for attempt in range(max_attempts)" in events
+    assert "_webhook_events()" in events
+    assert "_webhook_retries()" in events
     assert "WEBHOOK_SECRET" in events

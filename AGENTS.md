@@ -23,6 +23,38 @@
 - Interdit de coder/chercher/éditer/générer avant 1–3. Aucun skill adapté → l'annoncer. Exemption : saluts purs et réponses factuelles d'une phrase.
 - Chaque message = nouvelle classification. Rouge d'abord (test qui échoue) pour tout correctif/feature.
 
+## 0bis. Documentation — où va quoi
+
+Une implémentation n'est **pas finie** tant que la documentation concernée n'est pas à jour.
+
+| Contenu | Destination | Règle |
+|---|---|---|
+| Fonctionnalités, config, API, UI, sécurité, guides **destinés au client** | `docs-users/` | **PUBLIC** : servi par `/guides`, inclus dans l'archive de livraison. **Zéro secret, zéro info d'infra** (hôte, LXC, conteneur, IP interne, domaine interne, chemin perso, email, identifiant). En cas de doute : ne pas l'écrire ici. |
+| Architecture, plans, notes techniques, code généré | `docs/` | **INTERNE**, non publié, non livré. Peut contenir les détails techniques et d'infra. Généré par `./scripts/refresh_docs.sh` ; non versionné. |
+| État réel, décisions, vérifications, infra | brain (hors dépôt) | Mémoire durable : ce qui est vrai maintenant, les choix et leurs preuves. |
+| Vue d'ensemble du projet et de ses fonctionnalités | `README.md` racine | Versionné (git). **Jamais** dans l'archive publique. |
+| Journal des évolutions | `CHANGELOG.md` | Versionné, interne. |
+| Spécifications, dimensionnement | `SCALING.md`, `docs/PLAN/` | Interne / versionné selon le fichier. |
+| Archive livrable | `docs-users/` + `LICENSE`, `EULA.md`, `THIRD_PARTY.md`, `VERSION` | **Docs-only** : jamais le README racine, jamais `CHANGELOG.md`, jamais `docs/`, jamais de code. |
+
+**Après chaque implémentation locale :**
+
+1. code + tests verts ;
+2. `docs-users/` si le comportement est visible par le client ;
+3. `docs/` via `./scripts/refresh_docs.sh` ;
+4. `README.md` si le projet ou une fonctionnalité change ;
+5. brain : état, décisions, preuves ;
+6. vérifier `gen_docs.py --check` et l'absence d'info sensible dans `docs-users/`.
+
+**Contrôle anti-fuite avant livraison** :
+
+```bash
+./venv/bin/python -m pytest -q tests/test_release_hygiene.py tests/test_docs_users.py
+```
+
+Ces tests vérifient les fichiers suivis et `docs-users/` : chemins personnels,
+motifs d'infra locaux (`.publish-deny`) et liens publics.
+
 ## 1. Intention → skill
 
 - **Cadrage** : idée/feature → `brainstorming` ; plan → `writing-plans` ; spec → `to-spec` ; challenge → `grill-with-docs`.

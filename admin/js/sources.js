@@ -376,6 +376,7 @@ async function loadModels() {
         if ($('#set-reasoning-headroom')) $('#set-reasoning-headroom').value = s.reasoning_headroom ?? 1200;
         if ($('#set-tool-timeout')) $('#set-tool-timeout').value = s.tool_timeout ?? 5;
         if ($('#set-synthesis-timeout')) $('#set-synthesis-timeout').value = s.synthesis_timeout ?? 6;
+        if (typeof loadModelsP1 === 'function') loadModelsP1();
     } catch (e) { console.error('[sources.js]', e); }
 }
 

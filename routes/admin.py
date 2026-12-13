@@ -560,7 +560,112 @@ async def get_models():
             "tool_timeout": _get_tool_timeout(),
             "synthesis_timeout": _get_synthesis_timeout(),
         },
+        "budget": _model_budget(),
     }
+
+
+def _model_budget() -> dict:
+    from core import llm_budget
+
+    try:
+        return llm_budget.snapshot()
+    except Exception as exc:  # silent-ok: budget indisponible -> etat neutre
+        logger.warning("budget LLM indisponible: %s", exc)
+        return {"month": "", "spent_usd": 0.0, "cap_usd": 0.0, "remaining_usd": 0.0, "alert": False}
+
+
+@router.get("/admin/models/providers", summary="Etat des providers LLM")
+async def get_model_providers():
+    """Providers connus : cle configuree (booleen), endpoint et modeles."""
+    from core import model_catalog
+    from core.models import PROVIDER_CONFIG, provider_block_remaining
+    from core.secrets import get_secret
+
+    try:
+        catalog = model_catalog.models(ensure_fresh=False)
+    except Exception as exc:  # silent-ok: catalogue indisponible -> compteurs a zero
+        logger.warning("catalogue providers indisponible: %s", exc)
+        catalog = []
+
+    counts: dict[str, int] = {}
+    for item in catalog:
+        provider = str(item.get("provider") or "")
+        if provider:
+            counts[provider] = counts.get(provider, 0) + 1
+
+    labels = {
+        "openrouter": "OpenRouter",
+        "deepseek": "DeepSeek",
+        "groq": "Groq",
+        "nim": "NVIDIA NIM",
+        "cetas": "Cetas / FreeLLMAPI",
+        "go": "OpenCode Go",
+        "zen": "OpenCode Zen",
+        "litellm": "LiteLLM",
+        "custom": "Endpoint custom",
+    }
+    rows = []
+    for provider, cfg in PROVIDER_CONFIG.items():
+        env = cfg["api_key_env"]
+        endpoint = cfg["base_url"] or os.getenv("CETAS_URL", "")
+        rows.append({
+            "id": provider,
+            "label": labels.get(provider, provider),
+            "key_env": env,
+            "configured": bool(get_secret(env)),
+            "endpoint": endpoint,
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    opencode_key = bool(get_secret("OPENCODE_API_KEY"))
+    for provider in ("go", "zen"):
+        rows.append({
+            "id": provider,
+            "label": labels[provider],
+            "key_env": "OPENCODE_API_KEY",
+            "configured": opencode_key,
+            "endpoint": f"https://opencode.ai/inference/{'go/' if provider == 'go' else ''}openai/v1",
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    for provider, key_env, url_env in (
+        ("litellm", "LITELLM_API_KEY", "LITELLM_URL"),
+        ("custom", "CUSTOM_LLM_API_KEY", "CUSTOM_LLM_URL"),
+    ):
+        rows.append({
+            "id": provider,
+            "label": labels[provider],
+            "key_env": key_env,
+            "configured": bool(get_secret(key_env)),
+            "endpoint": os.getenv(url_env, ""),
+            "models": counts.get(provider, 0),
+            "blocked_s": provider_block_remaining(provider),
+        })
+
+    return {"providers": rows}
+
+
+@router.post("/admin/models/test", summary="Tester un modele reellement")
+async def test_model_route(request: Request):
+    from core import model_catalog
+
+    data = await request.json()
+    model = str((data or {}).get("model") or "").strip()
+    if not model:
+        raise HTTPException(status_code=400, detail="Modele requis")
+    try:
+        meta = model_catalog.find(model)
+    except Exception as exc:
+        logger.warning("catalogue indisponible pour le test: %s", exc)
+        meta = None
+    if not meta:
+        raise HTTPException(status_code=400, detail="Modele inconnu ou indisponible")
+
+    from core.model_probe import test_model
+
+    return await test_model(meta)
 
 
 @router.post("/admin/models")
@@ -1110,6 +1215,8 @@ async def update_client_restrictions_route(client_id: str, request: Request):
             client_id,
             body.get("allowed_models"),
             body.get("allowed_sources"),
+            body.get("allowed_plugins"),
+            body.get("allowed_tools"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1118,11 +1225,15 @@ async def update_client_restrictions_route(client_id: str, request: Request):
     detail = json.dumps({
         "allowed_models": client["allowed_models"],
         "allowed_sources": client["allowed_sources"],
+        "allowed_plugins": client["allowed_plugins"],
+        "allowed_tools": client["allowed_tools"],
     })
     await run_in_threadpool(api_calls.log_client_event, client_id, "client.restrictions", detail)
     return {
         "allowed_models": client["allowed_models"],
         "allowed_sources": client["allowed_sources"],
+        "allowed_plugins": client["allowed_plugins"],
+        "allowed_tools": client["allowed_tools"],
     }
 
 
@@ -1159,6 +1270,117 @@ async def update_client_quota_route(client_id: str, request: Request):
     return {
         "concurrency": client["concurrency"],
         "daily_request_cap": client["daily_request_cap"],
+    }
+
+
+def _client_gdpr_bundle(client_id: str) -> dict | None:
+    from sqlalchemy import select
+
+    from clients import get_client, get_client_logs
+    from core import api_calls
+    from infra.db import session_scope
+    from infra.models import Message, Thread
+
+    client = get_client(client_id)
+    if not client:
+        return None
+    threads = []
+    with session_scope() as session:
+        rows = session.execute(
+            select(Thread).where(Thread.client_id == client_id).order_by(Thread.created_at)
+        ).scalars()
+        for thread in rows:
+            messages = session.execute(
+                select(Message).where(Message.thread_id == thread.id).order_by(Message.created_at)
+            ).scalars()
+            threads.append({
+                "id": thread.id,
+                "title": thread.title,
+                "created_at": thread.created_at,
+                "updated_at": thread.updated_at,
+                "summary": thread.summary,
+                "messages": [
+                    {
+                        "role": message.role,
+                        "content": message.content,
+                        "created_at": message.created_at,
+                        "metadata": message.meta,
+                    }
+                    for message in messages
+                ],
+            })
+    safe_keys = (
+        "id", "name", "description", "created_at", "last_used_at", "active",
+        "plan", "scopes", "rate_limit", "concurrency", "daily_request_cap",
+        "allowed_models", "allowed_sources", "allowed_plugins", "allowed_tools",
+    )
+    return {
+        "exported_at": time.time(),
+        "client": {key: client.get(key) for key in safe_keys},
+        "threads": threads,
+        "logs": get_client_logs(client_id, 10_000),
+        "api_calls": api_calls.export_client_calls(client_id, 20_000),
+        "audit": api_calls.client_audit(client_id, 500),
+    }
+
+
+@router.get("/admin/clients/{client_id}/gdpr-export", summary="Export RGPD complet d'une app")
+async def client_gdpr_export(client_id: str):
+    bundle = await run_in_threadpool(_client_gdpr_bundle, client_id)
+    if bundle is None:
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+    return JSONResponse(
+        bundle,
+        headers={"Content-Disposition": f'attachment; filename="client-{client_id}-rgpd.json"'},
+    )
+
+
+@router.post("/admin/clients/{client_id}/gdpr-delete", summary="Supprimer les donnees d'une app")
+async def client_gdpr_delete(client_id: str, request: Request):
+    try:
+        body = await request.json()
+    except Exception:  # silent-ok: corps absent -> refus
+        body = {}
+    if str((body or {}).get("confirm", "")).strip() != "SUPPRIMER":
+        raise HTTPException(status_code=400, detail="Confirmation requise : SUPPRIMER")
+    from sqlalchemy import delete, select
+
+    from clients import delete_client as _delete_client, get_client
+    from core import api_calls
+    from infra.db import session_scope
+    from infra.models import ClientLog, Message, Thread
+
+    if not await run_in_threadpool(get_client, client_id):
+        raise HTTPException(status_code=404, detail="Client non trouve.")
+
+    backup = await _danger_backup("client-gdpr-delete")
+    with session_scope() as session:
+        thread_ids = select(Thread.id).where(Thread.client_id == client_id)
+        messages = session.execute(
+            delete(Message).where(Message.thread_id.in_(thread_ids))
+        ).rowcount
+        threads = session.execute(delete(Thread).where(Thread.client_id == client_id)).rowcount
+        logs = session.execute(delete(ClientLog).where(ClientLog.client_id == client_id)).rowcount
+    calls = await run_in_threadpool(api_calls.delete_client_calls, client_id)
+    deleted_client = False
+    if bool((body or {}).get("delete_client", False)):
+        deleted_client = bool(await run_in_threadpool(_delete_client, client_id))
+    _danger_audit("client-gdpr-delete", {
+        "client_id": client_id,
+        "threads": threads,
+        "messages": messages,
+        "logs": logs,
+        "api_calls": calls,
+        "client_deleted": deleted_client,
+    })
+    return {
+        "status": "ok",
+        "threads": threads,
+        "messages": messages,
+        "logs": logs,
+        "api_calls": calls,
+        "client_deleted": deleted_client,
+        "backup": backup.get("name"),
     }
 
 
@@ -1353,6 +1575,7 @@ _SETTINGS_SCHEMA: dict[str, dict[str, type]] = {
     "privacy": {
         "anonymize_ip": bool,
         "retention_days": int,
+        "auto_purge": bool,
     },
     "alerts": {
         "error_rate_pct": float,
@@ -1703,6 +1926,14 @@ def _plugins_premium() -> bool:
     return premium_enabled("plugins") or premium_enabled("deepsearch")
 
 
+def _require_plugins_premium() -> None:
+    if not _plugins_premium():
+        raise HTTPException(
+            status_code=402,
+            detail="Premium requis pour installer ou configurer un plug-in.",
+        )
+
+
 def _installed_from(settings: dict) -> dict:
     plugins = settings.setdefault("plugins", {})
     installed = plugins.get("installed")
@@ -1758,6 +1989,7 @@ async def install_plugin(plugin_id: str, request: Request):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import set_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1795,6 +2027,7 @@ async def install_plugin(plugin_id: str, request: Request):
 async def toggle_catalog_plugin(plugin_id: str, request: Request):
     from core.plugin_catalog import get as get_plugin
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1815,6 +2048,7 @@ async def uninstall_plugin(plugin_id: str):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import set_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -1835,6 +2069,7 @@ async def test_plugin(plugin_id: str):
     from core.plugin_catalog import get as get_plugin, secret_key
     from core.secrets import get_secret
 
+    _require_plugins_premium()
     item = get_plugin(plugin_id)
     if not item:
         raise HTTPException(status_code=404, detail="Plug-in inconnu")
@@ -2005,26 +2240,128 @@ def _usage_summary(days: int = 30) -> dict:
     }
 
 
-def _developer_payload() -> dict:
-    settings = _load_settings()
-    dev = settings.get("developer", {})
-    from core.secrets import KNOWN_KEYS, get_secret
+def _migrations_status() -> dict:
+    from migrations import registry
+
+    applied = sorted(registry.applied())
+    pending = [item["version"] for item in registry.pending()]
+    alembic = None
+    try:
+        from sqlalchemy import inspect, text
+
+        from infra.db import get_engine
+
+        engine = get_engine()
+        if "alembic_version" in inspect(engine).get_table_names():
+            with engine.connect() as conn:
+                alembic = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    except Exception as exc:  # silent-ok: etat Alembic indisponible
+        logger.debug("etat Alembic indisponible: %s", exc)
+    return {"applied": applied, "pending": pending, "alembic": alembic}
+
+
+def _limits_info() -> dict:
+    from clients import DEFAULT_RATE_LIMIT
+    from core.concurrency import DEFAULT_WAIT, GLOBAL_LIMIT
+    from core.models import _get_synthesis_timeout, _get_tool_timeout
 
     return {
+        "max_concurrent_llm": int(GLOBAL_LIMIT),
+        "concurrency_wait_s": float(DEFAULT_WAIT),
+        "rate_limit_default": int(DEFAULT_RATE_LIMIT),
+        "tool_timeout": float(_get_tool_timeout()),
+        "synthesis_timeout": float(_get_synthesis_timeout()),
+    }
+
+
+def _api_info(request: Request | None) -> dict:
+    docs_url = getattr(getattr(request, "app", None), "docs_url", None)
+    openapi_url = getattr(getattr(request, "app", None), "openapi_url", None)
+    return {
+        "docs_url": docs_url,
+        "openapi_url": openapi_url,
+        "chat_curl": 'curl -X POST http://localhost:4500/chat -H "X-API-Key: <cle>" '
+                     '-H "Content-Type: application/json" -d \'{"message":"Bonjour"}\'',
+        "search_curl": 'curl "http://localhost:4500/search?q=exemple" -H "X-API-Key: <cle>"',
+    }
+
+
+def _vacuum_sqlite() -> dict:
+    import sqlite3
+
+    from infra.db import database_url
+
+    url = database_url()
+    if not url.startswith("sqlite:"):
+        raise HTTPException(status_code=400, detail="VACUUM disponible en mode SQLite uniquement.")
+    raw = url.split("sqlite:///", 1)[-1]
+    path = Path(raw)
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Base SQLite introuvable.")
+    before = path.stat().st_size
+    conn = sqlite3.connect(str(path), timeout=10)
+    try:
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
+    after = path.stat().st_size
+    logger.info("VACUUM SQLite: %s (%d -> %d octets)", path.name, before, after)
+    return {
+        "ok": True,
+        "file": path.name,
+        "before_bytes": before,
+        "after_bytes": after,
+        "saved_bytes": max(0, before - after),
+    }
+
+
+def _developer_payload(request: Request | None = None) -> dict:
+    settings = _load_settings()
+    dev = settings.get("developer", {})
+    from core import features
+    from core.secrets import KNOWN_KEYS, get_secret
+
+    keys = {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)}
+    return {
         "log_level": dev.get("log_level", "INFO"),
-        "log_format": dev.get("log_format", "text"),
+        "log_format": dev.get("log_format", "json"),
         "log_redaction": dev.get("log_redaction", True),
+        "log_sampling": int(dev.get("log_sampling", 100)),
         "webhook_url": dev.get("webhook_url", ""),
         "webhooks_enabled": dev.get("webhooks_enabled", False),
         "webhook_events": dev.get("webhook_events", ["chat.completed", "search.completed", "alert.*"]),
-        "webhook_retries": int(dev.get("webhook_retries", 3)),
+        "webhook_retries": int(dev.get("webhook_retries", 2)),
         "webhook_secret_set": bool(get_secret("WEBHOOK_SECRET") or dev.get("webhook_secret")),
-        "feature_flags": dev.get("feature_flags", {}),
-        "api_keys": {key: bool(get_secret(key)) for key in sorted(KNOWN_KEYS)},
+        "feature_flags": features.snapshot(),
+        "api_keys": keys,
+        "keys_summary": {
+            "configured": sum(1 for value in keys.values() if value),
+            "total": len(keys),
+        },
+        "limits": _limits_info(),
+        "migrations": _migrations_status(),
+        "api": _api_info(request),
         "cache": _cache_stats(),
         "system": _system_info(),
         "usage": _usage_summary(30),
     }
+
+
+def _danger_audit(action: str, detail: object = "") -> None:
+    from core import api_calls
+
+    try:
+        api_calls.log_client_event("admin", f"danger.{action}", json.dumps(detail, ensure_ascii=False)[:1000])
+    except Exception as exc:  # silent-ok: audit indisponible ne bloque pas l'action
+        logger.warning("audit danger indisponible: %s", exc)
+
+
+async def _danger_backup(action: str) -> dict:
+    backup = await create_backup()
+    _danger_audit(action, {"backup": backup.get("name")})
+    return backup
 
 
 async def _confirm(request: Request, expected: str = "SUPPRIMER") -> None:
@@ -2037,8 +2374,80 @@ async def _confirm(request: Request, expected: str = "SUPPRIMER") -> None:
 
 
 @router.get("/admin/developer", summary="Settings developpeur", description="Retourne les settings developpeur (webhooks, log level, streaming, RAG).")
-async def get_developer():
-    return _developer_payload()
+async def get_developer(request: Request):
+    return _developer_payload(request)
+
+
+@router.get("/admin/developer/requests", summary="Dernieres requetes API")
+async def get_recent_requests(limit: int = Query(50, ge=1, le=200)):
+    from clients import list_recent_logs
+
+    return {"requests": await run_in_threadpool(list_recent_logs, limit)}
+
+
+@router.post("/admin/developer/playground", summary="Playground API en lecture")
+async def api_playground(request: Request):
+    body = await request.json()
+    path = str((body or {}).get("path") or "/health").strip()
+    allowed = {"/health", "/search", "/datasets", "/metrics"}
+    if path not in allowed:
+        raise HTTPException(status_code=400, detail="Endpoint non autorise.")
+    params: dict = {}
+    if path == "/search":
+        query = str((body or {}).get("query") or "").strip()
+        if not query:
+            raise HTTPException(status_code=400, detail="query requise pour /search.")
+        try:
+            max_results = max(1, min(int((body or {}).get("max_results") or 5), 10))
+        except (TypeError, ValueError):  # silent-ok: valeur invalide -> defaut
+            max_results = 5
+        params = {"q": query, "max_results": max_results}
+
+    import httpx
+
+    headers = {}
+    cookie = request.headers.get("cookie")
+    if cookie:
+        headers["cookie"] = cookie
+    started = time.perf_counter()
+    try:
+        transport = httpx.ASGITransport(app=request.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://playground") as client:
+            response = await client.get(path, params=params, headers=headers, timeout=30.0)
+    except Exception as exc:
+        logger.warning("playground %s echoue: %s", path, type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Playground indisponible.") from exc
+
+    latency = round((time.perf_counter() - started) * 1000)
+    log_event(logger, "developer.playground", path=path, status=response.status_code)
+    return {
+        "ok": response.status_code < 400,
+        "status": response.status_code,
+        "path": path,
+        "latency_ms": latency,
+        "body": response.text[:4000],
+    }
+
+
+@router.get("/admin/developer/migrations", summary="Etat des migrations")
+async def get_migrations():
+    return _migrations_status()
+
+
+@router.post("/admin/developer/migrations/apply", summary="Appliquer les migrations en attente")
+async def apply_migrations(request: Request):
+    await _confirm(request, "MIGRER")
+    from migrations import registry
+
+    applied = await run_in_threadpool(registry.run_pending)
+    logger.warning("migrations appliquees depuis l'admin: %s", applied)
+    return {"status": "ok", "applied": applied, **_migrations_status()}
+
+
+@router.post("/admin/developer/vacuum", summary="Vacuum SQLite")
+async def vacuum_database(request: Request):
+    await _confirm(request, "VACUUM")
+    return await run_in_threadpool(_vacuum_sqlite)
 
 
 @router.post("/admin/developer", summary="Mettre a jour les settings developpeur", description="Ecrit les settings developpeur (webhooks, log level, streaming, RAG).")
@@ -2058,6 +2467,12 @@ async def update_developer(request: Request):
     for key in ["log_level", "webhook_url", "webhooks_enabled", "log_format", "log_redaction"]:
         if key in data:
             dev[key] = data[key]
+    if "log_sampling" in data:
+        try:
+            dev["log_sampling"] = max(0, min(int(data["log_sampling"]), 100))
+        except (TypeError, ValueError):
+            # silent-ok: valeur de sampling invalide ignoree
+            pass
     if "webhook_events" in data and isinstance(data["webhook_events"], list):
         dev["webhook_events"] = [str(item)[:80] for item in data["webhook_events"]][:20]
     if "webhook_retries" in data:
@@ -2070,12 +2485,11 @@ async def update_developer(request: Request):
         flags = dev.setdefault("feature_flags", {})
         for key, value in data["feature_flags"].items():
             flags[str(key)[:40]] = bool(value)
-    # Apply log level change
-    if "log_level" in data:
-        import logging
-        level = getattr(logging, str(data["log_level"]).upper(), logging.INFO)
-        logging.getLogger().setLevel(level)
     _save_settings(settings)
+    if any(key in data for key in ("log_level", "log_format", "log_redaction", "log_sampling", "feature_flags")):
+        from core.logging_setup import reconfigure_from_settings
+
+        reconfigure_from_settings()
     # Secrets apres sauvegarde pour ne pas ecraser api_keys.
     if "webhook_secret" in data:
         from core.secrets import set_secret
@@ -2161,7 +2575,7 @@ async def update_api_keys(request: Request):
 # ============================================================================
 
 @router.get("/admin/data/export", summary="Exporter les conversations", description="Exporte les conversations en JSON ou CSV.")
-async def export_data(format: str = Query("json", pattern="^(json|csv)$"), days: int = Query(0, ge=0)):
+async def export_data(format: str = Query("json", pattern="^(json|csv|markdown)$"), days: int = Query(0, ge=0)):
     import csv
     import io
     import json
@@ -2197,14 +2611,35 @@ async def export_data(format: str = Query("json", pattern="^(json|csv)$"), days:
             headers={"Content-Disposition": "attachment; filename=conversations.csv"},
         )
 
+    if format == "markdown":
+        lines = ["# Conversations NWS", ""]
+        for thread in threads:
+            lines.append(f"## {thread['title']}")
+            lines.append(f"- id: `{thread['id']}` · créé: {thread.get('created_at')} · màj: {thread.get('updated_at')}")
+            lines.append("")
+            for message in thread["messages"]:
+                lines.append(f"**{message['role']}** ({message.get('created_at')})")
+                lines.append("")
+                lines.append(message["content"])
+                lines.append("")
+            lines.append("---")
+            lines.append("")
+        return StreamingResponse(
+            iter(["\n".join(lines)]),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=conversations.md"},
+        )
+
     return {"threads": threads, "count": len(threads)}
 
 
 @router.delete("/admin/data/history")
 async def delete_history():
+    backup = await _danger_backup("delete-history")
     from infra.repositories.threads import delete_all
     delete_all()
-    return {"status": "ok", "message": "Historique supprimé"}
+    _danger_audit("delete-history", {})
+    return {"status": "ok", "message": "Historique supprimé", "backup": backup.get("name")}
 
 
 
@@ -2238,37 +2673,66 @@ async def data_usage(days: int = 30):
     return _usage_summary(days)
 
 
+@router.post("/admin/data/import", summary="Importer conversations ou reglages")
+async def import_data(request: Request):
+    from core.data_transfer import import_conversations
+
+    body = await request.json()
+    kind = str((body or {}).get("kind") or "")
+    data = (body or {}).get("data")
+    dry = bool((body or {}).get("dry_run", True))
+
+    if kind == "conversations":
+        try:
+            result = await run_in_threadpool(import_conversations, data, dry)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        log_event(logger, "data.import.conversations", dry_run=dry, threads=result.get("threads", 0))
+        return {"kind": kind, **result}
+
+    if kind == "settings":
+        if not isinstance(data, dict):
+            raise HTTPException(status_code=400, detail="Reglages invalides.")
+        allowed = (
+            "general", "appearance", "ai", "agent", "models", "chat",
+            "privacy", "alerts", "search_enrich", "sources", "source_groups",
+        )
+        accepted: dict = {}
+        rejected: list[str] = []
+        for section, payload in data.items():
+            if section not in allowed or not isinstance(payload, dict):
+                rejected.append(str(section))
+                continue
+            clean = _clean_section(str(section), payload)
+            if clean is None:
+                rejected.append(str(section))
+                continue
+            accepted[str(section)] = clean
+        if not dry and accepted:
+            settings = _load_settings()
+            for section, values in accepted.items():
+                settings[section] = {**settings.get(section, {}), **values}
+            _save_settings(settings)
+        log_event(logger, "data.import.settings", dry_run=dry, sections=len(accepted))
+        return {
+            "kind": kind,
+            "dry_run": dry,
+            "sections": sorted(accepted),
+            "rejected": sorted(rejected),
+            "imported": bool(not dry and accepted),
+        }
+
+    raise HTTPException(status_code=400, detail="kind doit etre 'conversations' ou 'settings'.")
+
+
 @router.post("/admin/data/purge", summary="Purger les donnees anciennes")
 async def purge_data(request: Request):
-    import sqlite3
-
-    from sqlalchemy import delete
-
-    from infra.db import session_scope
-    from infra.models import ClientLog, Message, Thread
-
     body = await request.json()
     days = max(1, min(int(body.get("days", 30)), 3650))
     dry = bool(body.get("dry_run", False))
-    cutoff = time.time() - days * 86400
-    with session_scope() as session:
-        messages = session.execute(delete(Message).where(Message.created_at < cutoff)).rowcount
-        threads = session.execute(delete(Thread).where(Thread.updated_at < cutoff)).rowcount
-        client_logs = session.execute(delete(ClientLog).where(ClientLog.timestamp < cutoff)).rowcount
-        if dry:
-            session.rollback()
-    api_calls = 0
-    api_path = BASE_DIR / "data" / "api_calls.db"
-    if api_path.exists():
-        conn = sqlite3.connect(api_path)
-        if dry:
-            api_calls = conn.execute("SELECT COUNT(*) FROM api_calls WHERE ts<?", (cutoff,)).fetchone()[0]
-        else:
-            api_calls = conn.execute("DELETE FROM api_calls WHERE ts<?", (cutoff,)).rowcount
-            conn.commit()
-        conn.close()
-    return {"days": days, "dry_run": dry, "messages": messages, "threads": threads,
-            "client_logs": client_logs, "api_calls": api_calls}
+    from core.retention import purge_older_than
+
+    return await run_in_threadpool(purge_older_than, days, dry)
 
 
 @router.post("/admin/data/backup", summary="Creer une sauvegarde")
@@ -2289,6 +2753,56 @@ async def create_backup():
     (backups_dir / f"{name}.sha256").write_text(digest, encoding="utf-8")
     return {"status": "ok", "name": name,
             "size_mb": round(path.stat().st_size / (1024 * 1024), 1), "sha256": digest}
+
+
+def _backup_path(name: str) -> Path:
+    if not name.endswith(".tar.gz") or "/" in name or "\\" in name or ".." in name:
+        raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
+    root = (BASE_DIR / "backups").resolve()
+    target = (root / name).resolve()
+    if target.parent != root:
+        raise HTTPException(status_code=400, detail="Nom de sauvegarde invalide.")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Sauvegarde introuvable.")
+    return target
+
+
+@router.get("/admin/data/backups/{name}", summary="Telecharger une sauvegarde")
+async def download_backup(name: str):
+    path = _backup_path(name)
+    return FileResponse(path, media_type="application/gzip", filename=name)
+
+
+@router.post("/admin/data/backups/{name}/restore", summary="Preparer une restauration")
+async def stage_backup_restore(name: str, request: Request):
+    await _confirm(request, "RESTAURER")
+    import hashlib
+    import tarfile
+
+    path = _backup_path(name)
+    sidecar = path.with_name(f"{path.name}.sha256")
+    if sidecar.is_file():
+        expected = sidecar.read_text(encoding="utf-8").strip()
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if expected and actual != expected:
+            raise HTTPException(status_code=400, detail="Checksum de sauvegarde invalide.")
+    dest = BASE_DIR / "data" / f"restore-{time.strftime('%Y%m%d-%H%M%S')}"
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(path, "r:gz") as tar:
+        members = tar.getmembers()
+        for member in members:
+            parts = Path(member.name).parts
+            if member.name.startswith("/") or ".." in parts:
+                raise HTTPException(status_code=400, detail="Archive non sure.")
+        tar.extractall(dest, members=members, filter="data")
+    log_event(logger, "data.restore.staged", backup=name, dest=str(dest.relative_to(BASE_DIR)))
+    return {
+        "status": "staged",
+        "backup": name,
+        "path": str(dest.relative_to(BASE_DIR)),
+        "files": [member.name for member in members][:50],
+        "message": "Restauration preparee hors ligne. Arreter le service avant de remplacer data/.",
+    }
 
 
 @router.get("/admin/data/backups", summary="Lister les sauvegardes")
@@ -2348,6 +2862,7 @@ async def reset_settings():
 @router.post("/admin/danger/purge-logs", summary="Purger les journaux")
 async def purge_logs(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("purge-logs")
     from sqlalchemy import delete
 
     from infra.db import session_scope
@@ -2361,12 +2876,14 @@ async def purge_logs(request: Request):
         for path in logs_dir.glob("*.jsonl"):
             path.write_text("", encoding="utf-8")
             files += 1
-    return {"status": "ok", "client_logs": removed, "files": files}
+    _danger_audit("purge-logs", {"client_logs": removed, "files": files})
+    return {"status": "ok", "client_logs": removed, "files": files, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/reset-usage", summary="Reinitialiser l'usage")
 async def reset_usage(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("reset-usage")
     import sqlite3
 
     path = BASE_DIR / "data" / "api_calls.db"
@@ -2380,12 +2897,14 @@ async def reset_usage(request: Request):
     deepsearch = BASE_DIR / "data" / "deepsearch_usage.jsonl"
     if deepsearch.exists():
         deepsearch.write_text("", encoding="utf-8")
-    return {"status": "ok", "api_calls": removed}
+    _danger_audit("reset-usage", {"api_calls": removed})
+    return {"status": "ok", "api_calls": removed, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/delete-clients", summary="Supprimer toutes les apps")
 async def delete_all_clients(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("delete-clients")
     import clients as clients_mod
     from sqlalchemy import delete
 
@@ -2398,12 +2917,14 @@ async def delete_all_clients(request: Request):
     for item in clients_mod.list_clients(include_inactive=True):
         if clients_mod.delete_client(item["id"]):
             removed += 1
-    return {"status": "ok", "clients": removed}
+    _danger_audit("delete-clients", {"clients": removed})
+    return {"status": "ok", "clients": removed, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/rotate-keys", summary="Regenerer les cles API")
 async def rotate_keys(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("rotate-keys")
     import clients as clients_mod
 
     rotated = []
@@ -2412,23 +2933,72 @@ async def rotate_keys(request: Request):
         if updated:
             rotated.append({"id": updated["id"], "name": updated["name"],
                             "api_key": updated["api_key"], "client_secret": updated["client_secret"]})
-    return {"status": "ok", "rotated": rotated}
+    _danger_audit("rotate-keys", {"count": len(rotated)})
+    return {"status": "ok", "rotated": rotated, "backup": backup.get("name")}
 
 
 @router.post("/admin/danger/reset-2fa", summary="Desactiver la 2FA")
 async def reset_2fa(request: Request):
-    await _confirm(request)
+    import hmac
+
+    try:
+        body = await request.json()
+    except Exception:  # silent-ok: corps absent -> refus
+        body = {}
+    if str((body or {}).get("confirm", "")).strip() != "SUPPRIMER":
+        raise HTTPException(status_code=400, detail="Confirmation requise : SUPPRIMER")
+    expected = os.getenv("ADMIN_RECOVERY_CODE", "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=400,
+            detail="ADMIN_RECOVERY_CODE non configure : reinitialisation 2FA refusee.",
+        )
+    code = str((body or {}).get("recovery_code", "")).strip()
+    if not hmac.compare_digest(code, expected):
+        raise HTTPException(status_code=403, detail="Code de recuperation invalide.")
     auth_mod.ADMIN_TOTP_SECRET = ""
     os.environ.pop("ADMIN_TOTP_SECRET", None)
     settings = _load_settings()
     settings.setdefault("security", {})["two_factor_enabled"] = False
     _save_settings(settings)
+    _danger_audit("reset-2fa", {})
     return {"status": "ok", "warning": "2FA desactivee pour ce processus ; retirez ADMIN_TOTP_SECRET de l'environnement pour la desactiver durablement."}
+
+
+@router.get("/admin/danger/audit", summary="Journal d'audit de la zone danger")
+async def danger_audit(limit: int = Query(50, ge=1, le=200)):
+    from core import api_calls
+
+    return {"events": await run_in_threadpool(api_calls.recent_audit, limit)}
+
+
+@router.post("/admin/danger/vacuum", summary="Vacuum SQLite")
+async def danger_vacuum(request: Request):
+    await _confirm(request, "VACUUM")
+    result = await run_in_threadpool(_vacuum_sqlite)
+    _danger_audit("vacuum", result)
+    return result
+
+
+@router.post("/admin/danger/reset-db", summary="Reinitialiser le schema (gated)")
+async def danger_reset_db(request: Request):
+    if os.getenv("ALLOW_DB_RESET", "").strip().lower() not in ("1", "true", "yes", "on"):
+        raise HTTPException(status_code=403, detail="ALLOW_DB_RESET non active.")
+    await _confirm(request, "RESET")
+    from infra.db import get_engine
+    from infra.models import Base
+
+    engine = get_engine()
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    _danger_audit("reset-db", {})
+    return {"status": "ok", "message": "Schema recree ; donnees applicatives supprimees."}
 
 
 @router.post("/admin/danger/factory-reset", summary="Reinitialisation usine")
 async def factory_reset(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("factory-reset")
     import sqlite3
 
     import clients as clients_mod
@@ -2458,13 +3028,15 @@ async def factory_reset(request: Request):
     settings = _load_settings()
     preserved = {key: settings[key] for key in ("license", "api_keys", "security") if key in settings}
     _save_settings(preserved)
-    return {"status": "ok", "clients": removed_clients,
+    _danger_audit("factory-reset", {"clients": removed_clients})
+    return {"status": "ok", "clients": removed_clients, "backup": backup.get("name"),
             "message": "Donnees applicatives supprimees ; licence, cles et securite conservees."}
 
 
 @router.post("/admin/danger/wipe-corpus-overlay", summary="Vider l'overlay corpus")
 async def wipe_corpus_overlay(request: Request):
     await _confirm(request)
+    backup = await _danger_backup("wipe-corpus-overlay")
     import shutil
 
     overlay = BASE_DIR / "data" / "corpus-overlay"
@@ -2476,7 +3048,8 @@ async def wipe_corpus_overlay(request: Request):
             else:
                 child.unlink()
             removed += 1
-    return {"status": "ok", "removed": removed}
+    _danger_audit("wipe-corpus-overlay", {"removed": removed})
+    return {"status": "ok", "removed": removed, "backup": backup.get("name")}
 
 
 @router.get("/admin/docs", summary="Documentation interactive")

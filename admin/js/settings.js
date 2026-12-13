@@ -148,6 +148,7 @@ async function loadSettings() {
         if (anon) anon.checked = privacy.anonymize_ip !== false;
         const retention = $('#set-retention-days');
         if (retention) retention.value = privacy.retention_days || 30;
+        if ($('#set-auto-purge')) $('#set-auto-purge').checked = !!privacy.auto_purge;
 
         const searchSpeed = data.ai?.search_speed || 'normal';
         $$(`#search-speed-selector .radio-card`).forEach(c => {
@@ -156,6 +157,7 @@ async function loadSettings() {
         });
 
         initIcons();
+        if (typeof loadAIModelSummary === 'function') loadAIModelSummary();
     } catch (e) {
         toast('Erreur de chargement des parametres', 'error');
     }
@@ -168,6 +170,7 @@ async function loadSettings() {
     loadDataOverview();
     loadBackups();
     loadUsage();
+    loadDangerAudit();
     loadWebhookDeliveries();
 }
 
@@ -216,6 +219,7 @@ async function toggleModule(name, enabled) {
 
 // ── Catalogue de plug-ins ──────────────────────────────────────────────
 let pluginCatalog = [];
+let pluginCatalogPremium = true;
 let pluginFilter = 'all';
 let pluginEditingId = null;
 
@@ -223,7 +227,9 @@ async function loadCatalog() {
     try {
         const data = await api('/admin/plugins/catalog');
         pluginCatalog = data.plugins || [];
+        pluginCatalogPremium = data.premium !== false;
         renderCatalog();
+        if (typeof loadCodePlugins === 'function') loadCodePlugins();
     } catch (e) {
         console.error('[settings.js] catalog', e);
         const list = document.getElementById('plugin-catalog-list');
@@ -269,7 +275,11 @@ function pluginRow(p) {
     const verified = p.verified ? '<i data-lucide="badge-check" class="plugin-verified" title="Vérifié"></i>' : '';
     const locked = p.locked ? '<span class="plugin-locked">Premium</span>' : '';
     let actions;
-    if (p.status === 'coming_soon') {
+    if (!pluginCatalogPremium) {
+        actions = p.status === 'included'
+            ? '<span class="plugin-included">Inclus</span>'
+            : '<span class="plugin-locked">Lecture seule</span>';
+    } else if (p.status === 'coming_soon') {
         actions = '<span class="plugin-soon">Bientôt</span>';
     } else if (p.installed) {
         actions = `<label class="toggle"><input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="catalogToggle('${p.id}', this.checked)"><span class="toggle-slider"></span></label>
@@ -302,6 +312,9 @@ function renderCatalog() {
     }
     const order = ['Inclus', 'Recherche web', 'Productivité', 'Données', 'MCP', 'Skills'];
     let html = '';
+    if (!pluginCatalogPremium) {
+        html += '<div class="plugin-catalog-empty">Catalogue en lecture seule — une licence Premium est requise pour installer ou configurer un plug-in.</div>';
+    }
     const seen = new Set();
     for (const category of order) {
         const rows = items.filter((p) => p.category === category);
@@ -320,6 +333,7 @@ function renderCatalog() {
 function catalogOpenConfig(id) {
     const p = pluginCatalog.find((x) => x.id === id);
     if (!p) return;
+    if (!pluginCatalogPremium) { toast('Catalogue en lecture seule — Premium requis', 'warning'); return; }
     if (p.locked) { toast('Premium requis pour ce plug-in', 'warning'); return; }
     if (p.status === 'coming_soon') { toast('Ce plug-in sera disponible en v2', 'info'); return; }
     pluginEditingId = id;
@@ -417,6 +431,7 @@ async function loadDeveloper() {
         if ($('#set-log-level')) $('#set-log-level').value = data.log_level || 'INFO';
         if ($('#set-log-format')) $('#set-log-format').value = data.log_format || 'text';
         if ($('#set-log-redaction')) $('#set-log-redaction').checked = data.log_redaction !== false;
+        if ($('#set-log-sampling')) $('#set-log-sampling').value = data.log_sampling ?? 100;
         if ($('#set-webhook-url')) $('#set-webhook-url').value = data.webhook_url || '';
         if ($('#set-webhook-secret')) $('#set-webhook-secret').placeholder = data.webhook_secret_set ? '•••••• (configuré)' : 'Secret HMAC';
         if ($('#set-webhook-retries')) $('#set-webhook-retries').value = data.webhook_retries ?? 3;
@@ -435,7 +450,156 @@ async function loadDeveloper() {
         const sys = data.system || {};
         const sysEl = $('#developer-system');
         if (sysEl) sysEl.textContent = `${sys.version || '?'} (${sys.commit || 'dev'}) · ${sys.db_mode || '?'} · Redis ${sys.redis ? (sys.redis_ok ? 'OK' : 'KO') : 'non configuré'} · uptime ${Math.floor((sys.uptime_s || 0) / 60)} min`;
+
+        const limits = data.limits || {};
+        const limitsEl = $('#developer-limits');
+        if (limitsEl) {
+            limitsEl.textContent = `Concurrence LLM ${limits.max_concurrent_llm ?? '?'} · attente ${limits.concurrency_wait_s ?? '?'} s · rate-limit defaut ${limits.rate_limit_default ?? '?'}/min · outils ${limits.tool_timeout ?? '?'} s · synthese ${limits.synthesis_timeout ?? '?'} s`;
+        }
+        const api = data.api || {};
+        const links = $('#developer-api-links');
+        if (links) {
+            const parts = [];
+            if (api.docs_url) parts.push(`<a href="${api.docs_url}" target="_blank" rel="noopener">OpenAPI / Docs</a>`);
+            if (api.openapi_url) parts.push(`<a href="${api.openapi_url}" target="_blank" rel="noopener">openapi.json</a>`);
+            links.innerHTML = parts.length ? parts.join(' · ') : 'OpenAPI desactive en production.';
+        }
+        const examples = $('#developer-api-examples');
+        if (examples) {
+            examples.innerHTML = `<pre style="white-space:pre-wrap;margin:0">${escapeHtml(api.chat_curl || '')}\n${escapeHtml(api.search_curl || '')}</pre>`;
+        }
+        const mig = data.migrations || {};
+        const migEl = $('#developer-migrations');
+        if (migEl) {
+            migEl.textContent = `Migrations appliquees : ${(mig.applied || []).join(', ') || '—'} · en attente : ${(mig.pending || []).join(', ') || 'aucune'} · Alembic : ${mig.alembic || '—'}`;
+        }
+        loadDeveloperKeys();
+        loadDeveloperRequests();
     } catch (e) { console.error('[settings.js]', e); }
+}
+
+function playgroundEndpointChanged() {
+    const path = document.getElementById('developer-playground-path')?.value;
+    const query = document.getElementById('developer-playground-query');
+    if (query) query.style.display = path === '/search' ? 'block' : 'none';
+}
+
+async function runPlayground(btn) {
+    const path = document.getElementById('developer-playground-path')?.value || '/health';
+    const query = document.getElementById('developer-playground-query')?.value || '';
+    const out = document.getElementById('developer-playground-result');
+    if (btn) btn.disabled = true;
+    if (out) out.textContent = 'Appel en cours...';
+    try {
+        const payload = { path };
+        if (path === '/search') payload.query = query;
+        const data = await api('/admin/developer/playground', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+        if (out) {
+            out.textContent = `HTTP ${data.status} · ${data.latency_ms} ms\n\n${data.body || ''}`;
+        }
+    } catch (e) {
+        if (out) out.textContent = `Echec · ${e.message || 'erreur'}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function loadDeveloperRequests(btn) {
+    const host = document.getElementById('developer-requests');
+    if (!host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/developer/requests?limit=50');
+        const rows = data.requests || [];
+        if (!rows.length) {
+            host.textContent = 'Aucune requete enregistree.';
+            return;
+        }
+        host.innerHTML = rows.map((r) => {
+            const status = r.status_code || 0;
+            const badge = status >= 500 ? 'error' : status >= 400 ? 'warning' : 'success';
+            const when = r.timestamp ? new Date(r.timestamp * 1000).toLocaleTimeString() : '—';
+            return `<div class="code-plugin-row">
+                <div>
+                    <div><strong>${escapeHtml(r.method || 'GET')} ${escapeHtml(r.endpoint || '')}</strong></div>
+                    <div class="input-hint">${escapeHtml(r.client_id || 'anonyme')} · ${when} · ${r.response_time_ms || 0} ms${r.models_used ? ' · ' + escapeHtml(r.models_used) : ''}</div>
+                </div>
+                <div><span class="status-badge ${badge}">${status || '—'}</span></div>
+            </div>`;
+        }).join('');
+    } catch (e) {
+        host.textContent = 'Requetes indisponibles.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function loadDeveloperKeys(btn) {
+    const summary = document.getElementById('developer-keys-summary');
+    const host = document.getElementById('developer-keys');
+    if (!summary || !host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const [dev, providers] = await Promise.all([
+            api('/admin/developer'),
+            api('/admin/models/providers').catch(() => ({ providers: [] })),
+        ]);
+        const keys = dev.api_keys || {};
+        const configured = Object.entries(keys).filter(([, ok]) => ok).map(([name]) => name);
+        const counts = dev.keys_summary || { configured: configured.length, total: Object.keys(keys).length };
+        summary.textContent = `${counts.configured}/${counts.total} cles configurees`;
+        const providerRows = (providers.providers || []).map((p) => {
+            const badge = p.blocked_s > 0
+                ? `<span class="status-badge error">Bloque ${Math.ceil(p.blocked_s)} s</span>`
+                : p.configured
+                    ? '<span class="status-badge success">Configure</span>'
+                    : '<span class="status-badge warning">Cle absente</span>';
+            return `<div class="models-provider-row"><div class="models-provider-name">${escapeHtml(p.label || p.id)}</div><div class="models-provider-meta">${escapeHtml(p.key_env || '')}</div><div>${badge}</div></div>`;
+        }).join('');
+        host.innerHTML = `${providerRows || '<div>Aucun provider.</div>'}<div class="settings-form-hint" style="margin-top:8px">Cles configurees : ${configured.length ? configured.map(escapeHtml).join(', ') : 'aucune'}.</div>`;
+    } catch (e) {
+        host.textContent = 'Cles et providers indisponibles.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function applyMigrations(btn) {
+    const confirm = prompt('Tapez MIGRER pour appliquer les migrations en attente');
+    if (confirm !== 'MIGRER') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/migrations/apply', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Migrations appliquees : ${(result.applied || []).join(', ') || 'aucune'}`, 'success');
+        loadDeveloper();
+    } catch (e) {
+        toast(e.message || 'Erreur migrations', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function vacuumDatabase(btn) {
+    const confirm = prompt('Tapez VACUUM pour compacter la base SQLite');
+    if (confirm !== 'VACUUM') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/developer/vacuum', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Vacuum : ${result.file} (${Math.round((result.saved_bytes || 0) / 1024)} Ko liberes)`, 'success');
+    } catch (e) {
+        toast(e.message || 'Erreur vacuum', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function applyTheme(theme) {
@@ -569,6 +733,7 @@ async function saveSettings() {
         privacy: {
             anonymize_ip: $('#set-anonymize-ip')?.checked ?? true,
             retention_days: parseInt($('#set-retention-days')?.value || '30', 10) || 30,
+            auto_purge: $('#set-auto-purge')?.checked ?? false,
         },
     };
 
@@ -692,6 +857,7 @@ async function saveDeveloper() {
         log_level: $('#set-log-level')?.value || 'INFO',
         log_format: $('#set-log-format')?.value || 'text',
         log_redaction: $('#set-log-redaction')?.checked ?? true,
+        log_sampling: Number($('#set-log-sampling')?.value ?? 100),
         webhooks_enabled: $('#set-webhooks')?.checked ?? false,
         webhook_url: $('#set-webhook-url')?.value || '',
         webhook_events: events,
@@ -846,11 +1012,67 @@ async function loadBackups(btn) {
         const data = await api('/admin/data/backups');
         const list = data.backups || [];
         const el = document.getElementById('data-backups');
-        if (el) el.textContent = list.length
-            ? list.slice(0, 3).map((b) => `${b.name} (${b.size_mb} Mo)`).join(' · ')
-            : 'Aucune sauvegarde.';
+        if (el) el.textContent = list.length ? `${list.length} sauvegarde(s)` : 'Aucune sauvegarde.';
+        const host = document.getElementById('data-backups-list');
+        if (host) {
+            host.innerHTML = list.length
+                ? list.slice(0, 10).map((b) => `<div class="code-plugin-row">
+                    <div>
+                        <div class="code-plugin-name">${escapeHtml(b.name)}</div>
+                        <div class="input-hint">${b.size_mb} Mo · ${b.sha256 ? 'SHA256 verifie' : 'sans checksum'}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        <a class="btn btn-sm btn-ghost" href="/admin/data/backups/${encodeURIComponent(b.name)}">Telecharger</a>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="stageRestore('${escapeHtml(b.name)}', this)">Restaurer</button>
+                    </div>
+                </div>`).join('')
+                : 'Aucune sauvegarde.';
+        }
     } catch (e) { toast(e.message || 'Erreur', 'error'); }
     finally { if (btn) btn.disabled = false; }
+}
+
+async function importData(dryRun, btn) {
+    const kind = document.getElementById('data-import-kind')?.value || 'conversations';
+    const file = document.getElementById('data-import-file')?.files?.[0];
+    const out = document.getElementById('data-import-result');
+    if (!file) { if (out) out.textContent = 'Choisir un fichier JSON.'; return; }
+    if (btn) btn.disabled = true;
+    if (out) out.textContent = 'Lecture...';
+    try {
+        const data = JSON.parse(await file.text());
+        const result = await api('/admin/data/import', {
+            method: 'POST',
+            body: JSON.stringify({ kind, data, dry_run: !!dryRun }),
+        });
+        if (out) {
+            out.textContent = dryRun
+                ? `Validation OK · ${result.threads ?? 0} conversation(s), ${result.messages ?? 0} message(s) · sections ${(result.sections || []).join(', ') || '—'}`
+                : `Importe · conversations ${result.threads ?? 0}, messages ${result.messages ?? 0}, sections ${(result.sections || []).join(', ') || '—'}`;
+        }
+        if (!dryRun) { toast('Import termine', 'success'); loadBackups(); }
+    } catch (e) {
+        if (out) out.textContent = `Echec · ${e.message || 'JSON invalide'}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function stageRestore(name, btn) {
+    const confirm = prompt('Tapez RESTAURER pour preparer la restauration hors ligne');
+    if (confirm !== 'RESTAURER') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api(`/admin/data/backups/${encodeURIComponent(name)}/restore`, {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Restauration preparee : ${result.path}`, 'success');
+    } catch (e) {
+        toast(e.message || 'Erreur restauration', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function reindexCorpus(btn) {
@@ -879,7 +1101,47 @@ function dangerConfirm(label) {
 }
 
 async function dangerPost(path, payload = {}) {
+    toast('Action dans 3 s — rechargez la page pour annuler', 'warning');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     return api(path, { method: 'POST', body: JSON.stringify({ confirm: 'SUPPRIMER', ...payload }) });
+}
+
+async function vacuumDanger(btn) {
+    const confirm = prompt('Tapez VACUUM pour compacter la base SQLite');
+    if (confirm !== 'VACUUM') return;
+    if (btn) btn.disabled = true;
+    try {
+        const result = await api('/admin/danger/vacuum', {
+            method: 'POST',
+            body: JSON.stringify({ confirm }),
+        });
+        toast(`Vacuum : ${Math.round((result.saved_bytes || 0) / 1024)} Ko liberes`, 'success');
+        loadDangerAudit();
+    } catch (e) { toast(e.message || 'Erreur vacuum', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function loadDangerAudit(btn) {
+    const host = document.getElementById('danger-audit');
+    if (!host) return;
+    if (btn) btn.disabled = true;
+    try {
+        const data = await api('/admin/danger/audit?limit=50');
+        const events = data.events || [];
+        host.innerHTML = events.length
+            ? events.map((e) => `<div class="code-plugin-row">
+                <div>
+                    <div class="code-plugin-name">${escapeHtml(e.event)}</div>
+                    <div class="input-hint">${e.ts ? new Date(e.ts * 1000).toLocaleString() : ''} · ${escapeHtml(e.client_id || '')}</div>
+                </div>
+                <div class="input-hint" style="max-width:50%;word-break:break-all">${escapeHtml((e.detail || '').slice(0, 160))}</div>
+            </div>`).join('')
+            : 'Aucune action enregistree.';
+    } catch (e) {
+        host.textContent = 'Journal indisponible.';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function purgeLogs(btn) {
@@ -927,9 +1189,11 @@ async function rotateKeys(btn) {
 
 async function reset2FA(btn) {
     if (!dangerConfirm('desactiver la 2FA')) return;
+    const code = prompt('Code de recuperation 2FA (ADMIN_RECOVERY_CODE)');
+    if (!code) return;
     if (btn) btn.disabled = true;
     try {
-        const result = await dangerPost('/admin/danger/reset-2fa');
+        const result = await dangerPost('/admin/danger/reset-2fa', { recovery_code: code });
         toast(result.warning || '2FA desactivee', 'warning');
         loadSecurity();
     } catch (e) { toast(e.message || 'Erreur', 'error'); }

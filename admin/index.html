@@ -971,6 +971,30 @@
                         <div class="settings-form-hint" id="models-current-hint"></div>
                         <div class="settings-form-hint" id="models-last-served"></div>
                     </div>
+                    <div class="flex gap-3 mt-4">
+                        <button onclick="testSelectedModel(this)" class="btn btn-secondary" id="models-test-btn">
+                            <i data-lucide="flask-conical"></i> Tester le modele
+                        </button>
+                        <div class="settings-form-hint" id="models-test-result"></div>
+                    </div>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="activity"></i> Providers</div>
+                    </div>
+                    <div id="models-providers" class="models-providers">
+                        <div class="settings-form-hint">Chargement...</div>
+                    </div>
+                </div>
+
+                <div class="card-static mb-6">
+                    <div class="card-header">
+                        <div class="card-title"><i data-lucide="wallet"></i> Budget mensuel</div>
+                    </div>
+                    <div id="models-budget" class="models-budget">
+                        <div class="settings-form-hint">Chargement...</div>
+                    </div>
                 </div>
 
                 <div class="card-static">
@@ -1710,7 +1734,7 @@
                             <button class="settings-sidebar-item" data-settings="modules" data-premium-only data-group="Application">
                                 <i data-lucide="blocks"></i> Modules
                             </button>
-                            <button class="settings-sidebar-item" data-settings="plugins" data-premium-only data-group="Application">
+                            <button class="settings-sidebar-item" data-settings="plugins" data-group="Application">
                                 <i data-lucide="puzzle"></i> Plug-ins
                             </button>
                             <button class="settings-sidebar-item" data-settings="developer" data-premium-only data-group="Application">
@@ -1950,6 +1974,19 @@
                                         <div class="radio-card-desc">3 modeles, plus lent</div>
                                     </label>
                                 </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Modèle et budgets</div>
+                                        <div class="settings-card-desc">Modèle servi et enveloppe mensuelle</div>
+                                    </div>
+                                </div>
+                                <div class="settings-form-hint" id="set-ai-model-current">Chargement...</div>
+                                <button class="btn-save-settings" style="margin-top:var(--sp-3)" onclick="premiumNavigate('models')">
+                                    <i data-lucide="brain"></i> Gérer les modèles
+                                </button>
                             </div>
 
                             <div class="settings-card">
@@ -2215,7 +2252,7 @@
                         </div>
 
                         <!-- ═══ Plug-ins (catalogue) ═══ -->
-                        <div class="settings-section" data-premium-only id="settings-plugins">
+                        <div class="settings-section" id="settings-plugins">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
@@ -2238,6 +2275,21 @@
                                 <div id="plugin-catalog-list" class="plugin-catalog-list">
                                     <div class="plugin-catalog-empty">Chargement...</div>
                                 </div>
+                            </div>
+
+                            <div class="settings-card" id="code-plugins-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Plug-ins code (v2)</div>
+                                        <div class="settings-card-desc">Manifeste signe, execution sandboxee</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-code-plugins" onchange="toggleCodePlugins(this.checked)"><span class="toggle-slider"></span></label>
+                                </div>
+                                <div id="code-plugins-list" class="code-plugins-list">
+                                    <div class="settings-form-hint">Chargement...</div>
+                                </div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadCodePlugins(this)">Rafraichir</button>
+                                <div class="settings-form-hint">Installation, execution et signature via l'API admin et <code>scripts/code_plugin_sign.py</code>. Les plug-ins code sont desactives par defaut.</div>
                             </div>
                         </div>
 
@@ -2263,6 +2315,7 @@
                                 <div class="settings-form-group">
                                     <label class="settings-form-label">Retries (0-5)</label>
                                     <input id="set-webhook-retries" type="number" min="0" max="5" class="settings-form-input" style="width:90px" onchange="saveDeveloper()">
+                                    <div class="settings-form-hint">Tentatives supplementaires (0 = une seule tentative).</div>
                                 </div>
                                 <div class="settings-form-group">
                                     <label class="settings-form-label">Evenements</label>
@@ -2302,6 +2355,7 @@
                                         <option value="text">Texte</option>
                                         <option value="json">JSON</option>
                                     </select>
+                                    <div class="settings-form-hint">JSON = logs structures (recommande). Texte desactive les vues structurees (logs, dernier modele). Les secrets restent toujours masques.</div>
                                 </div>
                                 <div class="toggle-row">
                                     <div class="toggle-row-left">
@@ -2310,6 +2364,22 @@
                                     </div>
                                     <label class="toggle"><input type="checkbox" id="set-log-redaction" onchange="saveDeveloper()"><span class="toggle-slider"></span></label>
                                 </div>
+                                <div class="settings-form-group">
+                                    <label class="settings-form-label">Echantillonnage INFO/DEBUG (%)</label>
+                                    <input id="set-log-sampling" type="number" min="0" max="100" class="settings-form-input" style="width:90px" onchange="saveDeveloper()">
+                                    <div class="settings-form-hint">100 = tout, 0 = uniquement WARNING et erreurs.</div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Cles &amp; providers</div>
+                                        <div class="settings-card-desc" id="developer-keys-summary">Chargement...</div>
+                                    </div>
+                                </div>
+                                <div id="developer-keys" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDeveloperKeys(this)">Rafraichir</button>
                             </div>
 
                             <div class="settings-card">
@@ -2349,15 +2419,62 @@
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
+                                        <div class="settings-card-title">Limites effectives</div>
+                                        <div class="settings-card-desc" id="developer-limits">Chargement...</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">API</div>
+                                        <div class="settings-card-desc" id="developer-api-links">Chargement...</div>
+                                    </div>
+                                </div>
+                                <div id="developer-api-examples" class="settings-form-hint"></div>
+                                <div class="settings-form-group" style="margin-top:var(--sp-4)">
+                                    <label class="settings-form-label">Playground (lecture)</label>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                        <select id="developer-playground-path" class="settings-form-select" style="width:160px" onchange="playgroundEndpointChanged()">
+                                            <option value="/health">/health</option>
+                                            <option value="/search">/search</option>
+                                            <option value="/datasets">/datasets</option>
+                                            <option value="/metrics">/metrics</option>
+                                        </select>
+                                        <input id="developer-playground-query" class="settings-form-input" style="display:none;flex:1;min-width:180px" placeholder="Requete">
+                                        <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="runPlayground(this)">Envoyer</button>
+                                    </div>
+                                    <pre id="developer-playground-result" class="developer-pre">Aucun appel.</pre>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Dernieres requetes</div>
+                                        <div class="settings-card-desc">Inspecteur des appels API recents</div>
+                                    </div>
+                                </div>
+                                <div id="developer-requests" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDeveloperRequests(this)">Rafraichir</button>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
                                         <div class="settings-card-title">Maintenance</div>
-                                        <div class="settings-card-desc">Sauvegarde, corpus, reinitialisation</div>
+                                        <div class="settings-card-desc">Sauvegarde, corpus, migrations, vacuum</div>
                                     </div>
                                 </div>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Sauvegarder</button>
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer le corpus</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="applyMigrations(this)">Migrations</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="vacuumDatabase(this)">Vacuum</button>
                                     <button type="button" class="btn-danger" onclick="resetDeveloper(this)">Reinitialiser dev</button>
                                 </div>
+                                <div class="settings-form-hint" id="developer-migrations" style="margin-top:var(--sp-3)"></div>
                             </div>
 
                             <div class="settings-card">
@@ -2395,11 +2512,33 @@
                                     <select id="data-export-format" class="settings-form-select" style="width:120px">
                                         <option value="json">JSON</option>
                                         <option value="csv">CSV</option>
+                                        <option value="markdown">Markdown</option>
                                     </select>
                                     <input id="data-export-days" type="number" min="0" value="0" class="settings-form-input" style="width:90px" title="0 = tout">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="exportDataFormat(this)">Exporter</button>
                                 </div>
                                 <div class="settings-form-hint">Jours : 0 pour tout exporter.</div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Import</div>
+                                        <div class="settings-card-desc">Conversations ou reglages (JSON), validation avant ecriture</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                    <select id="data-import-kind" class="settings-form-select" style="width:160px">
+                                        <option value="conversations">Conversations</option>
+                                        <option value="settings">Reglages</option>
+                                    </select>
+                                    <input id="data-import-file" type="file" accept=".json,application/json" class="settings-form-input" style="flex:1;min-width:200px">
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--sp-2)">
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="importData(true, this)">Valider</button>
+                                    <button type="button" class="btn-danger" onclick="importData(false, this)">Importer</button>
+                                </div>
+                                <div class="settings-form-hint" id="data-import-result"></div>
                             </div>
 
                             <div class="settings-card">
@@ -2425,6 +2564,7 @@
                                     </div>
                                 </div>
                                 <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="createBackup(this)">Creer une sauvegarde</button>
+                                <div id="data-backups-list" class="settings-form-hint" style="margin-top:var(--sp-3)">Chargement...</div>
                             </div>
 
                             <div class="settings-card">
@@ -2447,6 +2587,7 @@
                                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="reindexCorpus(this)">Reindexer</button>
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="dedupCorpus(this)">Dedupliquer</button>
+                                    <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="vacuumDatabase(this)">Vacuum</button>
                                 </div>
                             </div>
 
@@ -2473,6 +2614,13 @@
                                         <input class="settings-form-input" id="set-retention-days" type="number" min="1" max="365" step="1" value="30" style="width:90px">
                                         <span class="text-sm text-muted">jours</span>
                                     </div>
+                                </div>
+                                <div class="toggle-row">
+                                    <div class="toggle-row-left">
+                                        <div class="toggle-row-title">Purge automatique quotidienne</div>
+                                        <div class="toggle-row-desc">Applique la retention ci-dessus une fois par jour</div>
+                                    </div>
+                                    <label class="toggle"><input type="checkbox" id="set-auto-purge"><span class="toggle-slider"></span></label>
                                 </div>
                                 <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)">
                                     <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary)" onclick="anonymizeExistingIps(this)">Anonymiser les IP existantes</button>
@@ -2528,6 +2676,21 @@
                                     <div class="danger-item-info"><div class="danger-item-title">Reinitialisation usine</div><div class="danger-item-desc">Conversations, clients, logs et usage. Licence, cles et securite conservees.</div></div>
                                     <button type="button" class="btn-danger" onclick="factoryReset(this)">Reinitialiser</button>
                                 </div>
+                                <div class="danger-item">
+                                    <div class="danger-item-info"><div class="danger-item-title">Vacuum base SQLite</div><div class="danger-item-desc">Compacte le fichier de base (mode Simple)</div></div>
+                                    <button type="button" class="btn-danger" onclick="vacuumDanger(this)">Vacuum</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-card" style="margin-top:var(--sp-5)">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <div class="settings-card-title">Journal d'audit</div>
+                                        <div class="settings-card-desc">Dernieres actions de la zone danger</div>
+                                    </div>
+                                </div>
+                                <div id="danger-audit" class="settings-form-hint">Chargement...</div>
+                                <button type="button" class="btn-save-settings" style="background:var(--bg-elevated);color:var(--text-secondary);margin-top:var(--sp-3)" onclick="loadDangerAudit(this)">Rafraichir</button>
                             </div>
                         </div>
 
@@ -2601,6 +2764,8 @@
     <script src="/admin/js/apikeys-basic.js?v=2"></script>
     <script src="/admin/js/sources.js?v=20261212f"></script>
     <script src="/admin/js/models-basic.js?v=1"></script>
+    <script src="/admin/js/models-premium.js?v=1"></script>
+    <script src="/admin/js/code-plugins.js?v=1"></script>
     <script src="/admin/js/threads.js"></script>
     <script src="/admin/js/activity.js?v=20261212c"></script>
     <script src="/admin/js/activity-basic.js?v=3"></script>
