@@ -108,3 +108,7 @@ La sauvegarde complète et la purge sont détaillées dans [DATA](./DATA.md).
 - L'URL de webhook est validée contre le SSRF à chaque livraison.
 - Les logs ne contiennent ni prompt complet ni secret.
 - Le mode `debug` est temporaire : le désactiver après diagnostic.
+- **Rotation des clés providers** : elle se fait chez le fournisseur
+  (OpenAI, Groq, Tavily…), car NWS ne peut pas régénérer une clé distante. La
+  rotation globale ne concerne que les clés API des apps ; remplacer ensuite la
+  valeur dans **Clés API**.

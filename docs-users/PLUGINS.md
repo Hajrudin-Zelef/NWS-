@@ -88,8 +88,8 @@ Configuration : **Apps → Scopes & restrictions**.
 
 ## 6. Skills à la demande
 
-Les skills sont des prompts. Une fois installés et activés, ils peuvent être
-appelés sur un tour de chat :
+Les skills sont des prompts, **tous Premium**. Une fois installés et activés,
+ils peuvent être appelés sur un tour de chat :
 
 ```json
 POST /chat
