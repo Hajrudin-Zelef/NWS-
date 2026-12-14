@@ -487,6 +487,13 @@ Voir `docs-users/TROUBLESHOOT.md`.
   masqués.
 - En production : TLS terminé par un reverse proxy, port applicatif non exposé,
   docs restreintes, CORS explicite.
+- IP client non usurpable : `X-Forwarded-For` n'est accepté que des proxys listés
+  (`FORWARDED_ALLOW_IPS`) et le port applicatif est publié sur `127.0.0.1` par défaut.
+- Réglages d'environnement restreints : les clés d'authentification et de sécurité
+  ne sont pas modifiables depuis l'interface ; elles passent par leurs écrans dédiés.
+- Sauvegardes cohérentes des bases SQLite (WAL inclus) dans `data/backups/`.
+- Dépendances épinglées et auditées (`pip-audit` : aucune vulnérabilité connue
+  au 2026-12-13).
 
 ---
 
