@@ -1,4 +1,4 @@
-const SW_VERSION = 'v64';
+const SW_VERSION = 'v76';
 const STATIC_CACHE = `websearch-static-${SW_VERSION}`;
 const RUNTIME_CACHE = `websearch-runtime-${SW_VERSION}`;
 
@@ -6,6 +6,8 @@ const STATIC_ASSETS = [
   '/admin/index.html',
   '/admin/login.html',
   '/admin/styles.css',
+  '/admin/nws-theme.css',
+  '/admin/js/nws-shell.js',
   '/admin/utils.js',
   '/admin/js/init.js',
   '/admin/js/apikeys.js',
@@ -15,7 +17,9 @@ const STATIC_ASSETS = [
   '/admin/img/icon-512.png',
   '/admin/img/icon-512-maskable.png',
   '/admin/img/icon-180.png',
-  '/admin/img/web.svg',
+  '/admin/img/nws-mark.png',
+  '/admin/img/nws-mark-64.png',
+  '/admin/img/nws-logo.png',
   '/admin/manifest.json'
 ];
 

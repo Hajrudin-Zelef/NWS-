@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation — WebSearch Agent</title>
+    <title>Documentation — NWS — Agent</title>
     <script src="/admin/vendor/lucide.js"></script>
     <script src="/admin/vendor/marked.min.js"></script>
     <script>if ("scrollRestoration" in history) history.scrollRestoration = "manual";</script>
@@ -312,8 +312,8 @@
         }
 
     /* nws-ds-theme */
-html.ds{--bg:#fff;--fg:#1c1e21;--tx:#3c3c43;--mu:#6b7280;--bd:#e5e7eb;--ac:#4d6bfe;--acbg:#eef2ff;--cbg:#f3f4f6;--pre:#f6f8fa;--pretx:#1f2328}
-html.ds.ds-dark{--bg:#0f1117;--fg:#e4e4e7;--tx:#c9c9d1;--mu:#8b8b96;--bd:#262833;--ac:#7c93ff;--acbg:#1c2140;--cbg:#1b1d26;--pre:#16181f;--pretx:#e4e4e7}
+html.ds{--bg:#fff;--fg:#222;--tx:#333;--mu:#666;--bd:#dddddd;--ac:#c04e12;--acbg:#fbeee6;--cbg:#f5f5f5;--pre:#f6f6f6;--pretx:#222}
+html.ds.ds-dark{--bg:#1b1b1b;--fg:#ececec;--tx:#d0d0d0;--mu:#a3a3a3;--bd:#3a3a3a;--ac:#e8742c;--acbg:#3a2a1f;--cbg:#262626;--pre:#232323;--pretx:#e6e6e6}
 html.ds body,html.ds .doc-main,html.ds .doc-content,html.ds .doc-sidebar,html.ds .doc-header,html.ds .doc-sidebar-header,html.ds .doc-mobile-header{background:var(--bg)!important;color:var(--tx)!important}
 html.ds .doc-sidebar{border-right:1px solid var(--bd)!important}
 html.ds .doc-sidebar-header *{color:var(--fg)!important}
@@ -369,6 +369,7 @@ html.ds #doc-content th,html.ds #doc-content td{border:1px solid var(--bd)!impor
   html.ds #doc-content h1,html.ds #doc-content h2,html.ds #doc-content h3{scroll-margin-top:130px}
 }
 @media (max-width:768px){html.ds #doc-scroll{padding:20px 16px!important}html.ds #doc-content th,html.ds #doc-content td{font-size:14px!important}.ds-tabs button{padding:14px 10px;font-size:14px}}
+html.ds .doc-header{background:#3a3a3a!important;border-bottom:3px solid #e8742c!important}html.ds.ds-dark .doc-header{background:#121212!important}html.ds .doc-header,html.ds .doc-header *{color:#fff!important}html.ds .doc-header .btn{border-color:rgba(255,255,255,.3)!important}
 </style>
 </head>
 <body>
@@ -382,7 +383,7 @@ html.ds #doc-content th,html.ds #doc-content td{border:1px solid var(--bd)!impor
     <nav class="doc-sidebar" id="doc-sidebar" aria-label="Navigation documentation">
         <div class="doc-sidebar-header">
             <a href="/admin" class="doc-sidebar-brand">
-                <img src="/admin/img/web.svg" alt="Logo WebSearch">
+                <img src="/admin/img/nws-mark.png" alt="Logo WebSearch">
                 <div>
                     <h1>WebSearch</h1>
                     <small>Documentation publique</small>

@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head><script>(function(){var t=null;try{t=localStorage.getItem("nws-theme")}catch(e){}document.documentElement.dataset.theme=t==="light"?"light":"dark"})()</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WebSearch Admin — Connexion</title>
-  <link rel="icon" type="image/svg+xml" href="/admin/img/web.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/admin/img/nws-mark-64.png">
   <link rel="stylesheet" href="/admin/styles.css">
   <style>
     body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); }
     .login-container { width: 100%; max-width: 400px; padding: var(--sp-8); }
     .login-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--sp-8); }
-    .login-logo { width: 72px; height: 72px; border-radius: var(--radius-xl); margin-bottom: var(--sp-4); box-shadow: 0 0 40px rgba(59, 130, 246, 0.3); }
+    .login-logo { width: 176px; height: 176px; border-radius: var(--radius-xl); margin-bottom: var(--sp-4); box-shadow: 0 0 40px rgba(59, 130, 246, 0.3); }
     .login-title { font-size: var(--text-2xl); font-weight: 700; color: var(--text); margin-bottom: var(--sp-2); }
     .login-subtitle { font-size: var(--text-sm); color: var(--text-muted); }
     .login-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--sp-6); }
@@ -29,11 +29,11 @@
     .login-footer { text-align: center; margin-top: var(--sp-6); font-size: var(--text-xs); color: var(--text-faint); }
     .login-2fa-hint { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--sp-2); text-align: center; }
   </style>
-</head>
-<body>
+<link rel="stylesheet" href="/admin/nws-theme.css?v=9"><script src="/admin/js/nws-shell.js?v=1"></script></head>
+<body class="nws-auth">
   <div class="login-container">
     <div class="login-brand">
-      <img src="/admin/img/web.svg" alt="Logo" class="login-logo">
+      <img src="/admin/img/nws-logo.png" alt="Logo" class="login-logo">
       <h1 class="login-title">WebSearch Agent</h1>
       <p class="login-subtitle">Administration</p>
     </div>

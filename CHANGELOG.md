@@ -50,6 +50,15 @@ Toutes les évolutions notables du logiciel. Format inspiré de
   par SHA-256 (nom d'asset en minuscules).
 - Hash non cryptographiques en `usedforsecurity=False` (compatibles FIPS).
 - Tests hermétiques (DNS simulé pour `example.com`, test chmod sauté en root).
+### Design — nouveau logo NWS
+
+- Emblème transparent `nws-mark.png` pour les petites tailles (header,
+  sidebar, Premium, chat) et logo complet `nws-logo.png` pour le login et
+  le README.
+- Icônes PWA 180/192/512/maskable fournies avec le pack ; fonds dégradés
+  retirés derrière le logo, tailles Premium contraintes.
+- Header 40 px, mobile 32 px, login 176 px, accueil chat 96 px ; manifest
+  renommé « NWS Agent », service worker `v75`.
 
 ### P4.9 — RGPD par client
 

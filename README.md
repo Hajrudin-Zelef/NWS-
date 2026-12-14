@@ -1,5 +1,7 @@
 # NWS — WebSearch Agent
 
+<p align="center"><img src="admin/img/nws-logo.png" alt="NWS" width="320"></p>
+
 Agent IA de recherche web avec *function-calling*, routage par intention, sources
 multiples, API authentifiée (jetons JWT + clés API) et panneau d'administration
 complet (2FA). Conçu pour tourner **aussi bien sur une seule petite machine que

@@ -1,7 +1,7 @@
 {
   "id": "/admin/",
-  "name": "WebSearch Agent",
-  "short_name": "WebSearch",
+  "name": "NWS Agent",
+  "short_name": "NWS",
   "description": "Assistant IA de recherche web — Administration",
   "start_url": "/admin/index.html",
   "scope": "/",
