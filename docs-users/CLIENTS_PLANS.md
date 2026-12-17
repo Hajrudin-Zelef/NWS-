@@ -45,13 +45,19 @@ Via le code, les fonctions de `clients.py` créent le client, génèrent les cre
 
 | Scope | Accès |
 |---|---|
-| `read` | `/search`, `/rag/*`, `/deepsearch`, lectures de threads |
+| `read` | `/search`, `/rag/*`, `/deepsearch`, lectures de threads, `/mcp` |
 | `write` | `/chat`, suppression de thread |
 | `admin` | Alternative à `read` pour `/metrics` |
+| `connector:read` | Utiliser les connecteurs installés (`connector_search`) |
+| `mcp:tools` | Appeler les serveurs MCP installés (`mcp_list_tools`, `mcp_call`) |
 
 Les scopes effectifs sont lus en base. Le JWT ne fait que transporter l'identité ; il ne peut pas élargir les droits.
 
 Un scope manquant produit `403 {"detail":"Scope insuffisant."}`.
+
+Les scopes se modifient via `PUT /admin/clients/{id}/scopes` ; les
+restrictions via `PUT /admin/clients/{id}/restrictions` (`allowed_models`,
+`allowed_sources`, `allowed_plugins`, `allowed_tools`).
 
 ---
 

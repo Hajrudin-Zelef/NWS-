@@ -4,6 +4,15 @@ Toutes les évolutions notables du logiciel. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage
 [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Documentation — MCP
+
+- Guide « Brancher une application en 5 étapes », exemple de configuration
+  client, handshake JSON-RPC et table de dépannage dans `docs-users/MCP.md`.
+- Scopes `connector:read` et `mcp:tools` ajoutés à `CLIENTS_PLANS.md`.
+- Catalogue : `mcp-local` décrit comme endpoint HTTP (pas de stdio).
+
 ## [1.1.0] - 2026-12-14
 
 ### Durcissement — audit stabilité / Linux / sécurité (2026-12)

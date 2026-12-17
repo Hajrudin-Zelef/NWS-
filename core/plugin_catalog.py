@@ -124,7 +124,7 @@ CATALOG: list[dict[str, Any]] = [
        category="Inclus", tier="free", status="included",
        logo=f"{_PLUG}/inclus/filesystem.svg"),
     _p("mcp-local", "MCP local générique", "mcp", "NWS",
-       "Connectez un serveur MCP local (stdio) à l'agent.",
+       "Connectez un serveur MCP local (endpoint HTTP) à l'agent.",
        category="Inclus", tier="free", status="included",
        logo=f"{_PLUG}/inclus/mcp-local.svg",
        logo_dark=f"{_PLUG}/inclus/mcp-local-blanc.svg",

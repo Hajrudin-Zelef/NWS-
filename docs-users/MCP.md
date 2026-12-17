@@ -29,6 +29,56 @@ Content-Type: application/json
 Le serveur parle **JSON-RPC 2.0**. Auth : clé API `ws_...` ou jeton JWT, scope
 `read`. Rate-limit par client.
 
+### Brancher une application en 5 étapes
+
+1. **Créer l'application** : Admin → **Apps** → nouvelle app (nom, plan).
+   Copier la clé API `ws_...` (affichée une seule fois) et le secret `cs_...`.
+2. **Donner les scopes** (Apps → **Scopes & restrictions**) :
+   - `read` — **obligatoire** pour `/mcp` ;
+   - `connector:read` — pour `connector_search` ;
+   - `mcp:tools` — pour `mcp_list_tools` et `mcp_call`.
+3. **Régler les restrictions** :
+   - `allowed_plugins` : `*` ou liste d'identifiants de connecteurs / serveurs MCP ;
+   - `allowed_tools` : vide = tous les outils des serveurs autorisés ; sinon
+     `serveur:outil`, `serveur:*` ou `*`.
+4. **Vérifier le plan et la licence** : `deepsearch` exige une licence
+   d'instance premium active, un plan `standard` ou `unlimited` et la
+   fonctionnalité activée. Les connecteurs premium dépendent aussi de la licence.
+5. **Configurer le client MCP** : URL `https://<domaine>/mcp`, en-tête
+   `Authorization: Bearer ws_...` (ou `X-API-Key`), transport HTTP JSON-RPC
+   (pas de SSE côté serveur).
+
+#### Exemple de configuration client
+
+```json
+{
+  "mcpServers": {
+    "nws": {
+      "type": "http",
+      "url": "https://votre-instance/mcp",
+      "headers": {
+        "Authorization": "Bearer ws_votre_cle"
+      }
+    }
+  }
+}
+```
+
+Selon le client MCP, les clés peuvent être `transport: "http"`, `url` et
+`headers` ; l'essentiel est l'URL `/mcp` et l'en-tête d'authentification.
+
+### Handshake et appels
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mon-app","version":"1.0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search","arguments":{"query":"actualite IA","max_results":5}}}
+```
+
+Les réponses sont des objets JSON (pas de flux SSE). Le résultat d'un outil
+est dans `result.content[0].text`.
+
 ### Méthodes
 
 | Méthode | Rôle |
@@ -49,6 +99,10 @@ Le serveur parle **JSON-RPC 2.0**. Auth : clé API `ws_...` ou jeton JWT, scope
 | `mcp_list_tools` | `server` | Outils d'un serveur MCP distant installé |
 | `mcp_call` | `server`, `tool`, `arguments` | Appel d'un outil MCP distant |
 | `deepsearch` | `question`, `max_sources` | Recherche consolidée + synthèse citée |
+
+> `deepsearch` exige une licence d'instance premium active, un plan
+> `standard`/`unlimited` et la fonctionnalité activée. Sans cela, l'outil
+> n'apparaît pas dans `tools/list`.
 
 ### Exemple
 
@@ -75,6 +129,19 @@ curl -s -X POST https://votre-instance/mcp \
   }
 }
 ```
+
+### Dépannage MCP
+
+| Symptôme | Cause probable | Solution |
+|---|---|---|
+| `401` | clé absente ou invalide | vérifier `Authorization: Bearer ws_...` ou `X-API-Key` |
+| `403 Scope insuffisant` | scope manquant | ajouter `read` (obligatoire), `connector:read` ou `mcp:tools` |
+| Outil absent de `tools/list` | scope, plugin désactivé ou allowlist | activer le plugin, ajouter le scope, ajuster `allowed_plugins` / `allowed_tools` |
+| `connector_search` refusé | connecteur non installé/désactivé ou non autorisé | installer/activer le connecteur, l'ajouter dans `allowed_plugins`, scope `connector:read` |
+| `deepsearch` absent | licence, plan ou fonctionnalité | activer la licence premium, plan `standard`/`unlimited`, vérifier la feature |
+| `mcp_list_tools` / `mcp_call` refusé | scope `mcp:tools` ou serveur non autorisé | ajouter le scope, installer le serveur MCP, autoriser le plugin/outil |
+| Réponse illisible / client en attente de SSE | client SSE strict | NWS répond en JSON ; utiliser un client HTTP JSON-RPC |
+| `isError: true` | erreur d'outil | lire le message dans `content[0].text` |
 
 ---
 
@@ -221,6 +288,8 @@ inconnu, `403` s'il n'est pas installé ou désactivé.
 ## 6. Limites connues
 
 - MCP : transport HTTP JSON-RPC (pas de SSE côté serveur).
+- `mcp-local` : le catalogue mentionne « stdio », mais NWS ne lance pas de
+  processus local ; fournir un endpoint MCP HTTP.
 - Google Drive / Gmail : jeton OAuth fourni par le client ; le flux de
   consentement OAuth2 n'est pas intégré.
 - Docker/Kubernetes/Playwright/Sequential : nécessitent un endpoint MCP HTTP
